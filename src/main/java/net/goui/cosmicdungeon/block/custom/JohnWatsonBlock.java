@@ -1,7 +1,6 @@
 package net.goui.cosmicdungeon.block.custom;
 
 import net.goui.cosmicdungeon.auth.AccessPolicy;
-import net.goui.cosmicdungeon.dungeon.DungeonDefinitions;
 import net.goui.cosmicdungeon.dungeon.d1.WatsonMarkerData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -32,7 +31,7 @@ public final class JohnWatsonBlock extends Block {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         if (context.getLevel() instanceof ServerLevel level) {
             if (!(context.getPlayer() instanceof ServerPlayer player) || !AccessPolicy.isDeveloper(player)) return null;
-            if (!DungeonDefinitions.DUNGEON_1.containsDimension(level.dimension())) {
+            if (!WatsonMarkerData.isTemplateLevel(level)) {
                 player.sendSystemMessage(Component.literal("Place John_Watson in a Dungeon 1 template world."));
                 return null;
             }
@@ -61,7 +60,7 @@ public final class JohnWatsonBlock extends Block {
         super.onPlace(state, level, pos, oldState, moved);
         if (!(level instanceof ServerLevel serverLevel) || oldState.is(this)) return;
         var existing = WatsonMarkerData.templateSite(serverLevel.getServer());
-        if (!DungeonDefinitions.DUNGEON_1.containsDimension(level.dimension())
+        if (!WatsonMarkerData.isTemplateLevel(serverLevel)
                 || existing.filter(site -> !site.matches(level, pos)).isPresent()) {
             serverLevel.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             return;
@@ -72,7 +71,7 @@ public final class JohnWatsonBlock extends Block {
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
         super.affectNeighborsAfterRemoval(state, level, pos, moved);
-        if (DungeonDefinitions.DUNGEON_1.containsDimension(level.dimension()) && !level.getBlockState(pos).is(this)) {
+        if (WatsonMarkerData.isTemplateLevel(level) && !level.getBlockState(pos).is(this)) {
             WatsonMarkerData.get(level).remove(pos);
         }
     }

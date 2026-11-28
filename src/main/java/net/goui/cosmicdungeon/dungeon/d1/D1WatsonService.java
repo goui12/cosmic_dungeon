@@ -68,6 +68,8 @@ public final class D1WatsonService {
             net.goui.cosmicdungeon.achievement.plantflags.WatsonFlagPads.initialize(site, run);
             index.preparedRun = run.runId();
             starting = true;
+        } else {
+            net.goui.cosmicdungeon.achievement.plantflags.WatsonFlagPads.reconcile(site, run, false);
         }
         if (current != null && !site.matches(current.level(), current.blockPosition())) {
             retire(data, run.runId(), current);

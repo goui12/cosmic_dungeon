@@ -54,6 +54,11 @@ public final class WatsonMarkerData extends SavedData {
         }
     }
 
+    public static boolean isTemplateLevel(ServerLevel level) {
+        var server = level.getServer();
+        return DungeonDefinitions.DUNGEON_1.dimensions().stream().anyMatch(key -> server.getLevel(key) == level);
+    }
+
     public static Optional<Site> templateSite(MinecraftServer server) {
         for (var dimension : DungeonDefinitions.DUNGEON_1.dimensions()) {
             var level = server.getLevel(dimension);

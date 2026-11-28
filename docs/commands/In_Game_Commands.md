@@ -231,7 +231,7 @@ Scope boundary:
 
 - In the template, place the **John_Watson** block at Watson’s feet. A duplicate placement gives the Developer a teleport link to the existing marker. Break that marker to move it.
 - Run `/world save dungeon_1` to capture the placement. Each new instance replaces its marker with Watson and generates wool pads five blocks around him.
-- `/d1 watson status` reports the authored location.
+- `/d1 watson status` reports the authored location. `/d1 watson goto` visits the marker and is also available from the duplicate-placement message.
 - `/d1 tamsin bind <npc> <selectorX> <selectorY> <selectorZ>`: bind a living starting-area NPC beside the selector; replaces the previous Tamsin.
 - `/d1 tamsin status`: show the current identity and retained legacy binding records.
 - `/d1 tamsin unbind <uuid>`: remove that role assignment; previous copies remain retired.

@@ -91,6 +91,13 @@ public final class PlantFlagService {
         if (online.isEmpty()) return false;
         Set<UUID> planted = data.planted(runId);
         if (!online.stream().map(ServerPlayer::getUUID).allMatch(planted::contains)) return false;
+        for (var hire : run.mercenaries()) {
+            if (planted.contains(hire.id())) continue;
+            var hirer = online.stream().filter(player -> player.getUUID().equals(hire.hirer())).findFirst();
+            if (hirer.isEmpty()) continue;
+            WatsonFlagPads.plantHiredFlags(hirer.get(), run, data);
+            if (!data.planted(runId).contains(hire.id())) return false;
+        }
         for (ServerPlayer sp : online) CosmicAdvancementUtil.grant(sp, CosmicAchievementIds.PLANT_FLAGS);
         for(var member:online)member.sendSystemMessage(Component.literal("The planted banners stir. Gather near Watson.").withStyle(ChatFormatting.GOLD));
         data.setCompleted(runId, true);

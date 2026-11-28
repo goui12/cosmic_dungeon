@@ -11,6 +11,16 @@ Base commit `0b575b034c821c49cdfc69b331b508b8c25aeb30`. One manager integrates i
 | Rift commands | Both teleport spellings, rank enforcement and instance routing |
 | Manager | Registration, shared packet dispatch, game test suite, English strings, integration, guides and release |
 
+## Existing worlds
+
+A saved authoring marker travels with its template dimension. A physical instance uses the copy in its own snapshot. A legacy snapshot without a marker index can use its existing D1 Watson coordinate. Older per-run planting records, advancement IDs, and account balances retain their existing storage. The server uses individual pickup and mining statistics, Tamsin history and saved flag evidence when restoring tutorial progress for existing players. Each Watson ending has a separate permanent account receipt. If a wallet reaches capacity, the unpaid portion can settle when space becomes available.
+
+For a rollback to an older mod version, restore the corresponding pre-upgrade world and player backup together. An older runtime cannot read the new marker as a registered block or display the new achievements.
+
+## Standalone review
+
+The combined audit follows the actual block placement through region protection, the item click, the native place event, committed world state, personal flag credit and hired banners. It also checks that the template and instance use separate saved positions, that ordinary payment retries preserve account balances, and that both command spellings repeat the Developer check at execution. The operator-facing test list below is distinct from the automated fixtures.
+
 ## Acceptance
 
 1. With two human players in different runs, approach planted and dropped spectral Blooms at five blocks and then just outside. Verify the current team count, first personal pickup and the Lesser Bloom prerequisite. Toggle hints on one client and verify the other client's display.
