@@ -9,6 +9,10 @@ on:
         description: 'Existing version tag, for example v1.6.0-beta'
         required: true
         type: string
+      cosmicvideos_only:
+        description: Submit only the verified CosmicVideos asset from an existing release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +23,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !inputs.cosmicvideos_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -158,3 +163,31 @@ jobs:
         with:
           name: curseforge-upload-receipt
           path: build/release/curseforge-receipt.json
+
+  publish-cosmicvideos:
+    if: github.event_name == 'workflow_dispatch' && inputs.cosmicvideos_only && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check publication safeguards
+        run: python -m unittest discover -s scripts/tests -p test_publish_cosmicvideos.py -v
+      - name: Verify and submit the existing client JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python scripts/publish_cosmicvideos.py "$RELEASE_TAG"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmicvideos-curseforge-receipts
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/cosmicvideos-curseforge-*.json
