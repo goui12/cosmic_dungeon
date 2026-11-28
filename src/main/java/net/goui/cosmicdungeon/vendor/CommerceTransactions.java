@@ -59,6 +59,8 @@ public final class CommerceTransactions {
                 var next=root(p).copy();next.put(RECEIPT,RepairTransactions.receiptImage(p.getUUID(),id,outcome));p.getPersistentData().put(ClassData.ROOT_TAG,next);
             }
             if(!PlayerSaveProof.save(p))throw new IllegalStateException("owner commerce receipt not verified");
+            if (committed && op.plan().getCompoundOrEmpty("details").getBooleanOr("tutorial_dungeon_villager", false))
+                net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements.traded(p);
             data.acknowledgeOperation(id,p.getUUID());if(!data.flushVerified())throw new IllegalStateException("commerce acknowledgement not verified");
             p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();p.containerMenu.broadcastChanges();return true;
         }catch(RuntimeException failure){hold(p,failure.getMessage());return false;}

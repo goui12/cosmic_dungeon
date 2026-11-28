@@ -82,6 +82,16 @@ public final class DungeonWorldSnapshotService {
                 }
             }
 
+            if (def == DungeonDefinitions.DUNGEON_1) {
+                var site = net.goui.cosmicdungeon.dungeon.d1.WatsonMarkerData.templateSite(server);
+                if (site.isPresent()) {
+                    var marker = site.get();
+                    var blocked = net.goui.cosmicdungeon.achievement.plantflags.WatsonFlagPads.blockedColumn(marker.level(), marker.pos());
+                    if (blocked.isPresent()) return new SnapshotResult.Error("Cannot save the Watson room: give the flag pad near "
+                            + blocked.get().toShortString() + " solid ground with two clear blocks above it.");
+                }
+            }
+
             String snapshotId = buildSnapshotId(def.id());
             Path dungeonSnapshotRoot = getSnapshotRoot(server).resolve(def.id());
             Files.createDirectories(dungeonSnapshotRoot);

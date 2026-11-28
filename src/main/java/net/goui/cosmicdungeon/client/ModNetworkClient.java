@@ -38,6 +38,11 @@ public final class ModNetworkClient {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private ModNetworkClient() {}
+
+    public static void onTutorialHints(net.goui.cosmicdungeon.network.TutorialHintsPayload payload) {
+        net.goui.cosmicdungeon.client.tutorial.TutorialHintsClient.accept(payload);
+    }
+
     public static void onClassSkills(net.goui.cosmicdungeon.network.ClassSkillPayloads.View payload){
         net.goui.cosmicdungeon.client.screen.skills.ClassAbilityClient.actions(ModNetworkClient::sendToServer);
         net.goui.cosmicdungeon.client.screen.skills.ClassAbilityClient.receive(payload);

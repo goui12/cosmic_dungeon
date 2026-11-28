@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,7 +34,9 @@ class AdvancementCatalogTest {
         assertEquals(30, CosmicAchievementIds.ALL.size());
         expected.addAll(Set.of("achievements/dungeon_1_easy", "achievements/dungeon_1_hard",
                 "achievements/dungeon_1_insane", "achievements/dungeon_1_ridiculous"));
-        assertEquals(42, expected.size());
+        expected.add(TutorialAchievements.ROOT.getPath());
+        for (var row : TutorialAchievements.PATH) for (var id : row) assertTrue(expected.add(id.getPath()));
+        assertEquals(51, expected.size());
         Set<String> actual = new HashSet<>();
         try (var paths = Files.walk(ROOT)) {
             for (Path path : paths.filter(p -> p.toString().endsWith(".json")).toList()) {
@@ -63,6 +66,26 @@ class AdvancementCatalogTest {
                 assertNotEquals("minecraft:paper", display.getAsJsonObject("icon").get("id").getAsString(), path.toString());
             }
         }
+    }
+
+    @Test void lockedTutorialObjectivesAreVisibleFromTheTickRootOnAFreshProfile() throws Exception {
+        var tutorial = ROOT.resolve("tutorial");
+        assertEquals("minecraft:tick", json(tutorial.resolve("root.json")).getAsJsonObject("criteria")
+                .getAsJsonObject("tick").get("trigger").getAsString());
+        for (var row : TutorialAchievements.PATH) for (var id : row) {
+            var definition = json(ROOT.resolve(id.getPath() + ".json"));
+            assertFalse(definition.getAsJsonObject("display").has("hidden"), id.toString());
+            assertEquals("minecraft:impossible", definition.getAsJsonObject("criteria").getAsJsonObject("triggered").get("trigger").getAsString());
+            int depth = 0;
+            while (definition.has("parent")) {
+                String parent = definition.get("parent").getAsString();
+                assertTrue(parent.startsWith("cosmicdungeon:tutorial/") && ++depth <= 2, id.toString());
+                definition = json(ROOT.resolve(parent.substring("cosmicdungeon:".length()) + ".json"));
+            }
+        }
+        assertEquals(TutorialAchievements.ONE_OF_SIX.toString(), json(tutorial.resolve("one_of_many.json")).get("parent").getAsString());
+        assertEquals(TutorialAchievements.FIRST_FLAG.toString(), json(tutorial.resolve("success.json")).get("parent").getAsString());
+        assertEquals(TutorialAchievements.FIRST_FLAG.toString(), json(tutorial.resolve("failure.json")).get("parent").getAsString());
     }
 
     @Test void retiredIdsRetainCriteriaWithoutPlayerFacingAwards() throws Exception {

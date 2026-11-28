@@ -44,8 +44,10 @@ public class CosmicMobSpawnerBlock extends Block implements EntityBlock {
     public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
             @Nullable BlockEntity blockEntity, ItemStack tool) {
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             net.goui.cosmicdungeon.dungeon.metrics.DungeonMetricsService.spawner(serverPlayer);
+            net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements.brokeSpawner(serverPlayer);
+        }
     }
 
     @Override

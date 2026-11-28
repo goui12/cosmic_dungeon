@@ -2,6 +2,7 @@ package net.goui.cosmicdungeon.protection;
 
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.goui.cosmicdungeon.auth.AccessPolicy;
+import net.goui.cosmicdungeon.achievement.plantflags.PlantFlagEvents;
 import net.goui.cosmicdungeon.region.RegionRegistryData;
 import net.goui.cosmicdungeon.util.ModTags;
 import net.minecraft.core.BlockPos;
@@ -262,6 +263,8 @@ public final class DungeonProtectionEvents {
             boolean placeAllowed = resolveFlag(level, region, FLAG_PLACE, false);
             if (placeAllowed) return;
 
+            if (PlantFlagEvents.mayPlant(sp, held, placePos)) return;
+
             if (isTorchItem(held)) {
                 boolean torchEx = resolveException(level, region, "place", EX_TORCH, true);
                 if (torchEx) return;
@@ -294,6 +297,7 @@ public final class DungeonProtectionEvents {
         BlockState placed = e.getPlacedBlock();
         if (resolveFlag(level, region, FLAG_PLACE, false)) return;
 
+        if (PlantFlagEvents.acceptedClick(sp, pos, placed)) return;
         if (isTorchLike(placed) && resolveException(level, region, "place", EX_TORCH, true)) return;
         if (isLadderLike(placed) && resolveException(level, region, "place", EX_LADDER, false)) return;
         if (isWaterLike(placed) && resolveException(level, region, "place", EX_WATER, false)) return;

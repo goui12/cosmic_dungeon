@@ -57,6 +57,12 @@ public class ModModelProvider extends ModelProvider {
         chestLikeBlockstate(blockModels, ModBlocks.THEURGIST_CHEST.get());
         chestLikeBlockstate(blockModels, ModBlocks.VENEFEX_CHEST.get());
 
+        var marker = ModBlocks.JOHN_WATSON.get();
+        var markerModel = rlMod("block/john_watson");
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(marker,
+                new MultiVariant(WeightedList.of(new Variant(markerModel)))));
+        registerExternalItem(itemModels, marker.asItem(), markerModel);
+
         // ===== Dungeon 1: Lesser Bloom + Spectral Blooms =====
         simpleCrossPlant(blockModels, itemModels, ModBlocks.LESSER_BLOOM.get());
         simpleCrossPlant(blockModels, itemModels, ModBlocks.BLOOM_OF_QUIET_ASSURANCE.get());

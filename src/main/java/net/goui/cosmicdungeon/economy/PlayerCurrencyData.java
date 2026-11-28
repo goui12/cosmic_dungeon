@@ -8,6 +8,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.goui.cosmicdungeon.playerclass.dragoon.repair.RepairCommitPlan;
 import net.goui.cosmicdungeon.trade.TradeCommitPlan;
+import net.goui.cosmicdungeon.dungeon.d1.WatsonReceipt;
 
 import java.util.*;
 import java.nio.file.*;
@@ -47,6 +48,7 @@ public final class PlayerCurrencyData extends SavedData {
     private final Map<UUID, Long> capacityOverrideByPlayer = new HashMap<>();
 
     private final Map<String,Long> receipts=new HashMap<>();
+    private final LinkedHashSet<WatsonTutorialReward> pendingWatsonRewards = new LinkedHashSet<>();
     private final Map<String,MercenaryFee> mercenaryFees=new HashMap<>();
     private final Set<Long> pendingMercenaryFees=new HashSet<>();
     public Set<Long> pendingMercenaryFeeRuns(){return Set.copyOf(pendingMercenaryFees);}
@@ -109,7 +111,14 @@ public final class PlayerCurrencyData extends SavedData {
         PlayerCurrencyData data = new PlayerCurrencyData();
         if (balances != null) data.balanceByPlayer.putAll(balances);
         if (overrides != null) data.capacityOverrideByPlayer.putAll(overrides);
-        data.receipts.putAll(receipts);data.wealthCrossings.addAll(crossings);
+        receipts.forEach((key, paid) -> {
+            var reward = WatsonTutorialReward.fromKey(key);
+            if (paid < 0 || (reward != null && paid > reward.amount()))
+                throw new IllegalArgumentException("Invalid saved currency receipt");
+            data.receipts.put(key, paid);
+            if (reward != null && paid < reward.amount()) data.pendingWatsonRewards.add(reward);
+        });
+        data.wealthCrossings.addAll(crossings);
         data.retiredRewards=RetiredRewardRuns.load(retiredRewards);
         for(String marker:crossings){
             String[] parts=marker.split("\\|",-1);
@@ -120,8 +129,7 @@ public final class PlayerCurrencyData extends SavedData {
         }
         data.wealthReviews=WealthReviewState.load(wealthReview);
         if(data.balanceByPlayer.values().stream().anyMatch(v->v<0)
-                ||data.capacityOverrideByPlayer.values().stream().anyMatch(v->v<0)
-                ||data.receipts.values().stream().anyMatch(v->v<0))
+                ||data.capacityOverrideByPlayer.values().stream().anyMatch(v->v<0))
             throw new IllegalArgumentException("Negative saved account state requires review");
         transfers.forEach(data::recordTransfer);
         if(data.heldDebit.entrySet().stream().anyMatch(e->e.getValue()>data.getBalanceTrace(e.getKey())))
@@ -755,6 +763,52 @@ public final class PlayerCurrencyData extends SavedData {
         CurrencyAudit.report(server,playerId,name,tx,type,delta,before,after,rejected,related,run,"committed");
         return amount;
     }
+    public boolean earnedWatsonOutcome(UUID owner, boolean success) {
+        return receipts.containsKey(new WatsonTutorialReward(owner, success).key());
+    }
+
+    /** Repeat hand-ins never create a new entitlement, including after a run's mob receipts retire. */
+    public void earnWatsonOutcome(WatsonReceipt receipt) {
+        var reward = new WatsonTutorialReward(receipt.owner(), receipt.success());
+        if (receipts.containsKey(reward.key())) return;
+        postWatsonReward(reward, receipt.run(), 0);
+    }
+
+    private void postWatsonReward(WatsonTutorialReward reward, long earningRun, long paid) {
+        UUID owner = reward.owner();
+        long owed = reward.amount() - paid;
+        long credit = deathBlocked(owner) ? 0 : Math.min(owed, availableCapacity(owner));
+        if (earningRun == 0 && credit == 0) return;
+        long before = getBalanceTrace(owner);
+        long after = Math.addExact(before, credit);
+        var details = new CompoundTag();
+        details.putLong("unpaid_trace", owed - credit);
+        String key = reward.key();
+        String transaction = key + (earningRun != 0 ? ":earned" : ":credit:" + paid);
+        String name = accountName(owner);
+        journal(EconomyLedger.row(transaction, owner, name, "quest_reward", owed, before, after,
+                key, earningRun, "committed", System.currentTimeMillis(), details));
+        balanceByPlayer.put(owner, after);
+        receipts.put(key, paid + credit);
+        if (credit < owed) pendingWatsonRewards.add(reward);
+        setDirty();
+        CurrencyAudit.report(server, owner, name, transaction, "quest_reward", owed, before, after,
+                0, key, earningRun, "committed");
+    }
+
+    /** Fair bounded retries. Full accounts generate no rows or writes until space is available. */
+    void settlePendingWatsonRewards() {
+        int attempts = Math.min(6, pendingWatsonRewards.size());
+        for (int i = 0; i < attempts; i++) {
+            var reward = pendingWatsonRewards.removeFirst();
+            try {
+                postWatsonReward(reward, 0, receipts.get(reward.key()));
+            } finally {
+                if (receipts.get(reward.key()) < reward.amount()) pendingWatsonRewards.add(reward);
+            }
+        }
+    }
+
     public boolean hasReceipt(String transaction,UUID player){
         return retiredRewards.blocks(transaction,0)||receipts.containsKey(transaction+"|"+player);
     }

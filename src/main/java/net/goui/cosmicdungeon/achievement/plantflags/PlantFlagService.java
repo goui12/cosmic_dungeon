@@ -3,7 +3,7 @@ package net.goui.cosmicdungeon.achievement.plantflags;
 import net.goui.cosmicdungeon.achievement.CosmicAchievementIds;
 import net.goui.cosmicdungeon.achievement.CosmicAdvancementUtil;
 import net.goui.cosmicdungeon.dungeon.DungeonLifecycleService;
-import net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots;
+import net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements;
 import net.goui.cosmicdungeon.dungeon.DungeonRunRegistryData;
 import net.goui.cosmicdungeon.playerclass.api.ClassItemUtil;
 import net.goui.cosmicdungeon.playerclass.api.ClassNbtUtil;
@@ -14,7 +14,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -30,12 +29,11 @@ public final class PlantFlagService {
         MinecraftServer server = sp.level().getServer();
         if (server == null) return;
         PlantFlagData data = PlantFlagData.get(server);
-        if (!isInsideConfiguredRegion(sp, pos, data)) return;
 
         var runOpt = DungeonLifecycleService.findActiveRunForPlayer(sp);
         if (runOpt.isEmpty()) return;
         DungeonRunRegistryData.RunRecord run = runOpt.get();
-        if (!run.containsPlayer(sp.getUUID())) return;
+        if (WatsonFlagPads.forPlayer(sp, run).filter(p -> p.above().equals(pos)).isEmpty()) return;
 
         Integer runDungeon = dungeonNumberFromId(run.dungeonId());
         if (runDungeon == null || runDungeon != attunement.dungeon()) {
@@ -51,6 +49,8 @@ public final class PlantFlagService {
         }
 
         data.markPlanted(run.runId(), sp.getUUID());
+        TutorialAchievements.plantedFlag(sp);
+        WatsonFlagPads.plantHiredFlags(sp, run, data);
         sp.sendSystemMessage(Component.literal("Your " + ClassItemUtil.displayNameForClass(attunement.classId()) + " flag has been planted.").withStyle(ChatFormatting.GREEN));
         completeIfReady(server, run.runId());
     }
@@ -83,7 +83,7 @@ public final class PlantFlagService {
     public static boolean completeIfReady(MinecraftServer server, long runId) {
         if (server == null || runId <= 0L) return false;
         PlantFlagData data = PlantFlagData.get(server);
-        if (data.completed(runId) || !isRegionConfigured(data)) return false;
+        if (data.completed(runId)) return false;
         DungeonRunRegistryData.RunRecord run = DungeonRunRegistryData.get(server).getRun(runId).orElse(null);
         if (run == null || run.stateEnum() != net.goui.cosmicdungeon.dungeon.DungeonRunState.ACTIVE) return false;
         if(run.dungeonId().equals("dungeon_1")&&!net.goui.cosmicdungeon.dungeon.d1.D1MembershipService.flagsCanComplete(server,runId))return false;
@@ -91,6 +91,13 @@ public final class PlantFlagService {
         if (online.isEmpty()) return false;
         Set<UUID> planted = data.planted(runId);
         if (!online.stream().map(ServerPlayer::getUUID).allMatch(planted::contains)) return false;
+        for (var hire : run.mercenaries()) {
+            if (planted.contains(hire.id())) continue;
+            var hirer = online.stream().filter(player -> player.getUUID().equals(hire.hirer())).findFirst();
+            if (hirer.isEmpty()) continue;
+            WatsonFlagPads.plantHiredFlags(hirer.get(), run, data);
+            if (!data.planted(runId).contains(hire.id())) return false;
+        }
         for (ServerPlayer sp : online) CosmicAdvancementUtil.grant(sp, CosmicAchievementIds.PLANT_FLAGS);
         for(var member:online)member.sendSystemMessage(Component.literal("The planted banners stir. Gather near Watson.").withStyle(ChatFormatting.GOLD));
         data.setCompleted(runId, true);
@@ -100,38 +107,12 @@ public final class PlantFlagService {
     public static boolean completeIfReady(MinecraftServer server) {
         boolean any = false;
         if (server == null) return false;
-        for (DungeonRunRegistryData.RunRecord run : DungeonRunRegistryData.get(server).listAllRuns()) any |= completeIfReady(server, run.runId());
-        return any;
-    }
-
-    public static String statusLine(MinecraftServer server) {
-        PlantFlagData data = PlantFlagData.get(server);
-        StringBuilder sb = new StringBuilder("region=").append(isRegionConfigured(data) ? data.regionDimensionId() + " " + data.regionPos1() + ".." + data.regionPos2() : "missing");
-        for (DungeonRunRegistryData.RunRecord run : DungeonRunRegistryData.get(server).listAllRuns()) {
+        for (var run : DungeonRunRegistryData.get(server).listAllRuns()) {
             if (run.stateEnum() != net.goui.cosmicdungeon.dungeon.DungeonRunState.ACTIVE) continue;
-            List<ServerPlayer> online = getOnlineEligiblePlayers(server, run);
-            Set<UUID> planted = data.planted(run.runId());
-            Set<UUID> onlineIds = new HashSet<>(online.stream().map(ServerPlayer::getUUID).toList());
-            List<String> missing = online.stream().filter(p -> !planted.contains(p.getUUID())).map(p -> p.getName().getString()).toList();
-            long plantedOnline = planted.stream().filter(onlineIds::contains).count();
-            sb.append(" | run ").append(run.runId()).append(" ").append(run.dungeonId()).append(": plantedOnline=").append(plantedOnline).append('/').append(online.size()).append(", completed=").append(data.completed(run.runId())).append(", missing=").append(missing);
+            net.goui.cosmicdungeon.mercenary.MercenaryRespawns.reviveAtPads(server, run);
+            any |= completeIfReady(server, run.runId());
         }
-        return sb.toString();
-    }
-
-    public static boolean isInsideConfiguredRegion(ServerPlayer sp, BlockPos pos, PlantFlagData data) {
-        if (sp == null || pos == null || data == null || !isRegionConfigured(data)) return false;
-        String dimensionId = DungeonInstanceSlots.templateDimensionForPhysical(
-                sp.level().getServer(), sp.level().dimension()).location().toString();
-        if (!dimensionId.equals(data.regionDimensionId())) return false;
-        BlockPos a = data.regionPos1(), b = data.regionPos2();
-        return pos.getX() >= Math.min(a.getX(), b.getX()) && pos.getX() <= Math.max(a.getX(), b.getX())
-                && pos.getY() >= Math.min(a.getY(), b.getY()) && pos.getY() <= Math.max(a.getY(), b.getY())
-                && pos.getZ() >= Math.min(a.getZ(), b.getZ()) && pos.getZ() <= Math.max(a.getZ(), b.getZ());
-    }
-
-    public static boolean isRegionConfigured(PlantFlagData data) {
-        return data != null && data.regionPos1() != null && data.regionPos2() != null && data.regionDimensionId() != null && !data.regionDimensionId().isBlank();
+        return any;
     }
 
     private static Integer dungeonNumberFromId(String dungeonId) {

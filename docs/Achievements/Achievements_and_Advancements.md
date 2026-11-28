@@ -14,6 +14,10 @@ or over the card area to change pages. The layout adapts to the game's GUI scale
 Vanilla and other server-provided advancement roots remain available as chapters.
 Secret advancements remain hidden until earned.
 
+## Dungeon 1 tutorial
+
+The **Cosmic Dungeon Tutorial** chapter displays each objective and its description from the start. Meet Tamsin, break a Cosmic Spawner, collect a spectral Bloom, then collect a Lesser Bloom. Your first personal pickup and valid flag plant each earn individual credit. The result of Watson’s hand-in leads to **Dungeon Success!** or **Dungeon Failed!**. Either route rejoins the path. **Merchant Endeavors** records a completed villager trade inside an active run. The tutorial hints setting controls only the on-screen arrows and text.
+
 ## Lore catalog
 
 The catalog includes First Trace, The Tamsin Tax, Plant Flags, the ten Binding Idol
@@ -63,14 +67,13 @@ gates and criterion are unchanged by the catalog/presentation update.
 Retained advancement IDs, criteria, rewards, counters and Bloom progress are preserved.
 No save migration is required. The client reads the server's advancement tree and
 progress through the native listener and selected-tab packets; it cannot grant awards.
-No new packet format, registry, saved-data field or runtime dependency is introduced.
+Tutorial proximity hints use a run-scoped server update.
 
 ## Operator workflow
 
 Developer diagnostics are documented under
 [Commands: Achievement](../commands/In_Game_Commands.md#achievement-15-advancement-foundation).
-Plant Flags region setup remains under
-[Commands: Region Quest Reactions](../commands/In_Game_Commands.md#region-quest-reactions-151-location-quest-foundation).
+Flag pad authoring is documented under [D1 NPC placement](../commands/In_Game_Commands.md#d1-npc-placement-developer-authoring).
 
 ## Related topics
 

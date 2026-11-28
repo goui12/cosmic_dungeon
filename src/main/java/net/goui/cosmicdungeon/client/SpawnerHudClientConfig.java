@@ -51,6 +51,10 @@ public final class SpawnerHudClientConfig {
     public static final ModConfigSpec.BooleanValue PRESET_PRESENT = field("presetPresent", false);
     public static final ModConfigSpec.BooleanValue EQUIPMENT = field("equipment", false);
 
+    public static final ModConfigSpec.BooleanValue TUTORIALS_ENABLED = BUILDER
+            .comment("Show nearby personal tutorial arrows and their on-screen instructions.")
+            .define("tutorials.enabled", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private SpawnerHudClientConfig() {}

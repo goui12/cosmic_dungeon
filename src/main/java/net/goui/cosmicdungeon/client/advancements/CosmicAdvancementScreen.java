@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements;
+import net.goui.cosmicdungeon.client.advancements.AdvancementGalleryLayout.Rect;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementProgress;
@@ -31,6 +33,7 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
     private final Map<ResourceLocation, AdvancementNode> nodes = new LinkedHashMap<>();
     private final Map<ResourceLocation, AdvancementProgress> progress = new LinkedHashMap<>();
     private AdvancementGalleryLayout layout;
+    private TutorialPathLayout tutorialLayout;
     private ResourceLocation selectedRoot, selectedEntry;
     private List<AdvancementNode> entries = List.of();
     private int page, descriptionScroll, descriptionMaxScroll;
@@ -50,6 +53,7 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
     @Override
     protected void init() {
         layout = AdvancementGalleryLayout.forViewport(width, height);
+        tutorialLayout = new TutorialPathLayout(layout.grid());
         if (!listening) {
             listening = true;
             advancements.setListener(this);
@@ -61,14 +65,16 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
 
     private void ensureRoot() {
         if (selectedRoot == null || !roots.containsKey(selectedRoot)) {
-            selectedRoot = roots.containsKey(COSMIC_ROOT) ? COSMIC_ROOT : roots.keySet().stream().findFirst().orElse(null);
+            selectedRoot = roots.containsKey(TutorialAchievements.ROOT) ? TutorialAchievements.ROOT
+                    : roots.containsKey(COSMIC_ROOT) ? COSMIC_ROOT : roots.keySet().stream().findFirst().orElse(null);
             if (selectedRoot != null) advancements.setSelectedTab(roots.get(selectedRoot).holder(), true);
         }
     }
 
     private void buildWidgets() {
         clearWidgets();
-        entries = nodes.values().stream()
+        entries = tutorial() ? TutorialAchievements.PATH.stream().flatMap(List::stream).map(nodes::get)
+                .filter(java.util.Objects::nonNull).toList() : nodes.values().stream()
                 .filter(node -> node.parent() != null && node.root().holder().id().equals(selectedRoot))
                 .filter(node -> !node.holder().id().equals(BLOOMS_GROUP))
                 .filter(node -> node.advancement().display().filter(display -> !display.isHidden() || earned(node)).isPresent())
@@ -86,13 +92,7 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
         Button right = addRenderableWidget(Button.builder(Component.literal(">"), b -> chapter(1))
                 .bounds(p.right() - 32, p.y() + 32, 20, 20).build());
         left.active = right.active = roots.size() > 1;
-        int start = page * layout.pageSize(), end = Math.min(entries.size(), start + layout.pageSize());
-        for (int i = start; i < end; i++) {
-            int cell = i - start;
-            int x = layout.grid().x() + cell % layout.columns() * (layout.tileWidth() + AdvancementGalleryLayout.GAP);
-            int y = layout.grid().y() + cell / layout.columns() * (AdvancementGalleryLayout.TILE_HEIGHT + AdvancementGalleryLayout.GAP);
-            addRenderableWidget(new AchievementTile(x, y, layout.tileWidth(), entries.get(i)));
-        }
+        if (tutorial()) addTutorialSteps(); else addGalleryTiles();
         int footerY = p.bottom() - 25;
         Button back = addRenderableWidget(Button.builder(Component.literal("<"), b -> turnPage(-1))
                 .bounds(p.x() + 12, footerY, 20, 18).build());
@@ -103,14 +103,75 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
         addRenderableWidget(Button.builder(label("close"), b -> onClose()).bounds(p.right() - 82, footerY, 70, 18).build());
     }
 
-    private int pageCount() { return Math.max(1, (entries.size() + layout.pageSize() - 1) / layout.pageSize()); }
+    private void addGalleryTiles() {
+        int start = page * layout.pageSize(), end = Math.min(entries.size(), start + layout.pageSize());
+        for (int i = start; i < end; i++) {
+            int cell = i - start;
+            int x = layout.grid().x() + cell % layout.columns() * (layout.tileWidth() + AdvancementGalleryLayout.GAP);
+            int y = layout.grid().y() + cell / layout.columns() * (AdvancementGalleryLayout.TILE_HEIGHT + AdvancementGalleryLayout.GAP);
+            addRenderableWidget(new AchievementTile(x, y, layout.tileWidth(), entries.get(i)));
+        }
+    }
+
+    private boolean tutorial() { return TutorialAchievements.ROOT.equals(selectedRoot); }
+
+    private void addTutorialSteps() {
+        int start = page * tutorialLayout.rowsPerPage();
+        int end = Math.min(start + tutorialLayout.rowsPerPage(), TutorialAchievements.PATH.size());
+        for (int row = start; row < end; row++) {
+            var ids = TutorialAchievements.PATH.get(row);
+            for (int column = 0; column < ids.size(); column++) {
+                var node = nodes.get(ids.get(column));
+                if (node == null) continue;
+                var bounds = tutorialLayout.node(row, column, page);
+                var info = display(node);
+                var caption = font.plainSubstrByWidth(info.getTitle().getString(), bounds.width() - 12);
+                var status = label(earned(node) ? "earned" : "unfinished");
+                var button = Button.builder(Component.literal(caption).withStyle(
+                                earned(node) ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.WHITE),
+                                b -> { selectedEntry = node.holder().id(); descriptionScroll = 0; })
+                        .bounds(bounds.x(), bounds.y(), bounds.width(), bounds.height())
+                        .tooltip(Tooltip.create(info.getTitle().copy().append("\n").append(status).append("\n").append(description(node))))
+                        .createNarration(defaultText -> info.getTitle().copy().append(". ").append(status).append(". ").append(description(node)))
+                        .build();
+                addRenderableWidget(button);
+            }
+        }
+    }
+
+    /** Draw below widgets. Clipping at page boundaries keeps even the split legible at the smallest GUI scale. */
+    private void drawTutorialPath(GuiGraphics graphics) {
+        Rect grid = layout.grid();
+        graphics.enableScissor(grid.x(), grid.y(), grid.right(), grid.bottom());
+        int first = Math.max(0, page * tutorialLayout.rowsPerPage() - 1);
+        int last = Math.min(TutorialAchievements.PATH.size() - 1, (page + 1) * tutorialLayout.rowsPerPage());
+        for (int row = first; row < last; row++) {
+            for (int from = 0; from < TutorialAchievements.PATH.get(row).size(); from++) {
+                Rect upper = tutorialLayout.node(row, from, page);
+                for (int to = 0; to < TutorialAchievements.PATH.get(row + 1).size(); to++) {
+                    Rect lower = tutorialLayout.node(row + 1, to, page);
+                    int x1 = upper.x() + upper.width() / 2, x2 = lower.x() + lower.width() / 2;
+                    int middle = (upper.bottom() + lower.y()) / 2;
+                    int color = 0xFFC3A46B;
+                    graphics.fill(x1, upper.bottom(), x1 + 1, middle + 1, color);
+                    graphics.fill(Math.min(x1, x2), middle, Math.max(x1, x2) + 1, middle + 1, color);
+                    graphics.fill(x2, middle, x2 + 1, lower.y(), color);
+                }
+            }
+        }
+        graphics.disableScissor();
+    }
+
+    private int pageCount() {
+        return tutorial() ? tutorialLayout.pageCount() : Math.max(1, Math.ceilDiv(entries.size(), layout.pageSize()));
+    }
     private boolean earned(AdvancementNode node) {
         AdvancementProgress value = progress.get(node.holder().id());
         return value != null && value.isDone();
     }
     private DisplayInfo display(AdvancementNode node) { return node.advancement().display().orElseThrow(); }
     private Component description(AdvancementNode node) {
-        return earned(node) ? display(node).getDescription() : Component.literal("????????");
+        return tutorial() || earned(node) ? display(node).getDescription() : Component.literal("????????");
     }
 
     private void chapter(int delta) {
@@ -146,6 +207,7 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
                     p.x() + p.width() / 2, p.y() + 38, 0xFFD4DDEF);
         }
         if (entries.isEmpty()) drawWrapped(g, label("empty"), layout.grid().x() + 8, layout.grid().y() + 12, layout.grid().width() - 16, 0xFFC0CBDF);
+        if (tutorial()) drawTutorialPath(g);
         drawDetails(g);
         g.drawCenteredString(font, label("page", page + 1, pageCount()), p.x() + 63, p.bottom() - 20, 0xFFBAC9DF);
         super.render(g, mouseX, mouseY, partialTick);

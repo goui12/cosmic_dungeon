@@ -18,6 +18,7 @@ import net.goui.cosmicdungeon.block.custom.CosmicMobSpawnerBlock;
 import net.goui.cosmicdungeon.block.custom.CosmicRiftPlacerBlock;
 import net.goui.cosmicdungeon.block.custom.CosmicRiftTileBlock;
 import net.goui.cosmicdungeon.block.custom.InfiniteDispenserBlock;
+import net.goui.cosmicdungeon.block.custom.JohnWatsonBlock;
 import net.goui.cosmicdungeon.block.custom.LesserBloomBlock;
 
 import net.goui.cosmicdungeon.block.custom.SpectralBloomBlock;
@@ -104,6 +105,10 @@ public class ModBlocks {
             (BlockBehaviour.Properties props) -> new CavernResidueBlock(
                     props.strength(0.4F, 0.4F).sound(SoundType.GRAVEL).noOcclusion()
             )
+    );
+
+    public static final DeferredBlock<JohnWatsonBlock> JOHN_WATSON = BLOCKS.registerBlock(
+            "john_watson", props -> new JohnWatsonBlock(props.strength(1.0F).sound(SoundType.STONE))
     );
 
     // ===== Class Selector Block (custom block opens GUI) =====
@@ -999,6 +1004,9 @@ public class ModBlocks {
             ModItems.ITEMS.registerSimpleBlockItem("cosmic_mob_spawner", COSMIC_MOB_SPAWNER);
     public static final DeferredItem<BlockItem> COSMIC_RIFT_ITEM =
             ModItems.ITEMS.registerSimpleBlockItem("cosmic_rift", COSMIC_RIFT);
+
+    public static final DeferredItem<BlockItem> JOHN_WATSON_ITEM =
+            ModItems.ITEMS.registerSimpleBlockItem("john_watson", JOHN_WATSON);
 
     // ===== BlockItem for Class Selector Block =====
     public static final DeferredItem<BlockItem> CLASS_SELECTOR_BLOCK_ITEM =

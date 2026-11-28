@@ -18,7 +18,7 @@ Dungeon-template destinations are interpreted server-side. An active lifecycle m
 
 ## Command subset
 
-- `/riftdestination ...`
+- `/rift destination tp <rift_name>` or `/rd tp <rift_name>` teleports the issuing Developer to a named destination. From an active physical D1 instance, a D1 template destination resolves to the corresponding level in the same run.
 - `/rift list`
 - `/rift delete ...`
 

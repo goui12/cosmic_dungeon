@@ -1,0 +1,27 @@
+{
+  "parent": "cosmicdungeon:tutorial/tamsin",
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.cosmicdungeon.tutorial.destroy_spawner.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "cosmicdungeon:cosmic_mob_spawner"
+    },
+    "title": {
+      "translate": "advancements.cosmicdungeon.tutorial.destroy_spawner.title"
+    }
+  },
+  "requirements": [
+    [
+      "triggered"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

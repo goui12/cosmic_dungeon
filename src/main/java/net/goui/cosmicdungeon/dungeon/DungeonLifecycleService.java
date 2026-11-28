@@ -285,7 +285,12 @@ public final class DungeonLifecycleService {
         }
         PlantFlagService.initializeRun(server, runId);
         net.goui.cosmicdungeon.dungeon.d1.D1RunData.get(server).clearRun(runId);
-        DungeonRunRegistryData.get(server).getRun(runId).ifPresent(run -> net.goui.cosmicdungeon.dungeon.metrics.DungeonMetricsService.begin(server, run, true));
+        DungeonRunRegistryData.get(server).getRun(runId).ifPresent(run -> {
+            if (def == DungeonDefinitions.DUNGEON_1) {
+                net.goui.cosmicdungeon.dungeon.d1.D1WatsonService.initialize(server, run);
+            }
+            net.goui.cosmicdungeon.dungeon.metrics.DungeonMetricsService.begin(server, run, true);
+        });
         if (def == DungeonDefinitions.DUNGEON_1) party.forEach(net.goui.cosmicdungeon.dungeon.d1.D1Scoreboards::resetRun);
 
         notifyDevelopers(server, Component.literal(

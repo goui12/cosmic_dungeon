@@ -28,37 +28,81 @@ public final class MercenaryRespawns {
             var player=players.get((start+offset)%players.size());
             var run=D1Members.run(player.level()).orElse(null);
             if(run==null||!D1Members.inside(player,run))continue;
-            var recovery=PendingDungeonRecoveryData.get(server);
-            var handoff=recovery.handoff(player.getUUID());
-            if(recovery.completed(player.getUUID())>=run.runId()
-                    ||handoff!=null&&handoff.run()==run.runId()&&handoff.kind().equals("cleanup"))continue;
-            for(var contract:run.mercenaries()){
-                if(!contract.hirer().equals(player.getUUID()))continue;
-                var rest=run.mercenaryRests().get(contract.id());
-                if(rest==null||!rest.due(server.overworld().getGameTime())&&!MercenaryRevival.paid(server,run.runId(),contract.id(),rest))continue;
-                var level=net.goui.cosmicdungeon.block.custom.ClassSelectorTeleportUtil.resolveLevel(server,rest.dimension());
-                if(level==null||level!=player.level()||!run.containsDimension(level.dimension()))continue;
-                var entity=level.getEntity(contract.id());
-                if(entity==null){
-                    // Share the existing bounded, expiring companion-load ticket budget.
-                    var chunk=new ChunkPos(BlockPos.of(rest.position()));
-                    if(!level.areEntitiesLoaded(chunk.toLong()))
-                        net.goui.cosmicdungeon.playerclass.bogatyr.BogatyrRecovery.ready(server,contract.id(),level,rest.position());
-                    continue;
-                }
-                if(!(entity instanceof MercenaryEntity mercenary)||mercenary.runId()!=run.runId()
-                        ||!contract.equals(mercenary.contract()))continue;
-                // Native and locator saves may finish in either order. The existing entity is authoritative.
-                if(!mercenary.dormant()){
-                    DungeonRunRegistryData.get(server).mercenaryRest(run.runId(),contract.id(),null);continue;
-                }
-                if(!rest.equals(mercenary.rest())){remember(mercenary);continue;}
-                if(MercenaryBrain.teleport(mercenary,player,level)){
-                    mercenary.resumeAfterRest();
-                    DungeonRunRegistryData.get(server).mercenaryRest(run.runId(),contract.id(),null);
+            if (leaving(server, run, player)) continue;
+            for (var contract : run.mercenaries()) {
+                if (!contract.hirer().equals(player.getUUID())) continue;
+                var rest = run.mercenaryRests().get(contract.id());
+                if (rest != null && (rest.due(server.overworld().getGameTime())
+                        || MercenaryRevival.paid(server, run.runId(), contract.id(), rest))) {
+                    recover(server, run, contract, player, rest, false);
                 }
             }
         }
+    }
+
+    private static boolean leaving(MinecraftServer server, DungeonRunRegistryData.RunRecord run, ServerPlayer player) {
+        var recovery = PendingDungeonRecoveryData.get(server);
+        var handoff = recovery.handoff(player.getUUID());
+        return recovery.completed(player.getUUID()) >= run.runId()
+                || handoff != null && handoff.run() == run.runId() && handoff.kind().equals("cleanup");
+    }
+
+    /** Only the resting contracts are examined on a tick. Remember a crossing until the original entity loads. */
+    public static void reviveAtPads(MinecraftServer server, DungeonRunRegistryData.RunRecord run) {
+        if (run.mercenaryRests().isEmpty() || !run.dungeonId().equals("dungeon_1")) return;
+        var objectives = net.goui.cosmicdungeon.dungeon.d1.D1RunData.get(server);
+        if (objectives.sealed(run.runId())) return;
+        for (var contract : run.mercenaries()) {
+            var rest = run.mercenaryRests().get(contract.id());
+            if (rest == null) continue;
+            var hirer = server.getPlayerList().getPlayer(contract.hirer());
+            if (hirer == null || !D1Members.inside(hirer, run) || leaving(server, run, hirer)) continue;
+            String key = "pad_revival:" + contract.id();
+            String death = rest.death() + "/" + rest.until();
+            if (!objectives.values(run.runId(), key).contains(death)) {
+                if (!net.goui.cosmicdungeon.achievement.plantflags.WatsonFlagPads.nearOwnPad(hirer, run)) continue;
+                objectives.setValue(run.runId(), key, death);
+            }
+            recover(server, run, contract, hirer, rest, true);
+        }
+    }
+
+    private static void recover(MinecraftServer server, DungeonRunRegistryData.RunRecord run,
+                                MercenaryContract contract, ServerPlayer player, MercenaryRest rest, boolean padRevival) {
+        var origin = net.goui.cosmicdungeon.block.custom.ClassSelectorTeleportUtil.resolveLevel(server, rest.dimension());
+        if (origin == null || !run.containsDimension(origin.dimension()) || (!padRevival && origin != player.level())) return;
+        var entity = origin.getEntity(contract.id());
+        if (entity == null) {
+            var chunk = new ChunkPos(BlockPos.of(rest.position()));
+            if (!origin.areEntitiesLoaded(chunk.toLong()))
+                net.goui.cosmicdungeon.playerclass.bogatyr.BogatyrRecovery.ready(server, contract.id(), origin, rest.position());
+            return;
+        }
+        if (!(entity instanceof MercenaryEntity mercenary) || mercenary.runId() != run.runId()
+                || !contract.equals(mercenary.contract())) return;
+        // Native and locator saves may finish in either order. The retained entity is authoritative.
+        if (!mercenary.dormant()) {
+            DungeonRunRegistryData.get(server).mercenaryRest(run.runId(), contract.id(), null);
+            return;
+        }
+        if (!rest.equals(mercenary.rest())) {
+            remember(mercenary);
+            return;
+        }
+        if (origin == player.level()) {
+            if (!MercenaryBrain.teleport(mercenary, player, origin) && !padRevival) return;
+        } else {
+            var target = player.level();
+            var safe = net.goui.cosmicdungeon.rift.SafeTeleportUtil.findLoadedSafeTeleportPos(target, player.blockPosition());
+            if (safe == null) return;
+            var transition = new net.minecraft.world.level.portal.TeleportTransition(target,
+                    net.minecraft.world.phys.Vec3.atBottomCenterOf(safe), net.minecraft.world.phys.Vec3.ZERO,
+                    mercenary.getYRot(), mercenary.getXRot(), net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING);
+            if (!(mercenary.teleport(transition) instanceof MercenaryEntity arrived)) return;
+            mercenary = arrived;
+        }
+        mercenary.resumeAfterRest();
+        DungeonRunRegistryData.get(server).mercenaryRest(run.runId(), contract.id(), null);
     }
     public static PartyPayloads.Mercenary status(MinecraftServer server,DungeonRunRegistryData.RunRecord run,
                                                 MercenaryContract contract,String owner,java.util.UUID viewer){

@@ -5,28 +5,47 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import net.goui.cosmicdungeon.auth.AccessPolicy;
+import net.goui.cosmicdungeon.auth.Authority;
+import net.goui.cosmicdungeon.dungeon.DungeonDefinitions;
+import net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots;
+import net.goui.cosmicdungeon.dungeon.DungeonRunRegistryData;
+import net.goui.cosmicdungeon.dungeon.DungeonRunState;
+import net.goui.cosmicdungeon.dungeon.DungeonTravelRouter;
 import net.goui.cosmicdungeon.rift.RiftRegistryData;
+import net.goui.cosmicdungeon.rift.SafeTeleportUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.*;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 public final class RiftDestinationCommand {
     private RiftDestinationCommand() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        var teleport = Commands.literal("tp")
+                .requires(src -> AccessPolicy.isDeveloper(src.getPlayer()))
+                .then(Commands.argument("name", StringArgumentType.greedyString())
+                        .suggests(RiftDestinationCommand::suggestDestinations)
+                        .executes(ctx -> cmdTeleport(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))
+                .build();
 
         dispatcher.register(
                 Commands.literal("rift")
                         .then(Commands.literal("destination")
+                                .then(teleport)
                                 .then(Commands.literal("new")
                                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                                 .executes(ctx -> cmdNew(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
@@ -47,6 +66,7 @@ public final class RiftDestinationCommand {
 
         dispatcher.register(
                 Commands.literal("rd")
+                        .then(teleport)
                         .then(Commands.literal("new")
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(ctx -> cmdNew(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
@@ -63,6 +83,58 @@ public final class RiftDestinationCommand {
                                         .suggests(RiftDestinationCommand::suggestDestinations)
                                         .executes(ctx -> cmdMove(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
         );
+    }
+
+    private static int cmdTeleport(CommandSourceStack src, String nameRaw) {
+        ServerPlayer player = src.getPlayer();
+        if (!AccessPolicy.isDeveloper(player)) return Authority.deny(src);
+
+        String name = cleanName(nameRaw);
+        var destination = RiftRegistryData.get(src.getServer()).getDestination(name).orElse(null);
+        if (destination == null) {
+            src.sendFailure(Component.literal("No such destination: " + name));
+            return 0;
+        }
+        ResourceLocation dimensionId = ResourceLocation.tryParse(destination.dimensionId());
+        if (dimensionId == null) {
+            src.sendFailure(Component.literal("Invalid dimension for destination " + name + "."));
+            return 0;
+        }
+        var requested = ResourceKey.create(Registries.DIMENSION, dimensionId);
+        var source = player.level().dimension();
+        var owner = DungeonRunRegistryData.get(src.getServer()).findRunForInstanceDimension(source);
+        var dimension = inspectionDimension(source, requested, owner);
+        if (dimension.isEmpty()) {
+            src.sendFailure(Component.literal("This dungeon instance is unavailable."));
+            return 0;
+        }
+        var route = DungeonTravelRouter.resolveRift(player, name, dimension.get(), destination.pos(), false);
+        if (route instanceof DungeonTravelRouter.Result.Rejected rejected) {
+            src.sendFailure(Component.literal(rejected.message()));
+            return 0;
+        }
+        var allowed = (DungeonTravelRouter.Result.Allowed) route;
+        if (!SafeTeleportUtil.teleportSafely(player, allowed.level(), allowed.pos(), player.getYRot(), player.getXRot())) {
+            src.sendFailure(Component.literal("Could not land safely at destination " + name + "."));
+            return 0;
+        }
+        src.sendSuccess(() -> Component.literal("Teleported to " + destination.name() + "."), false);
+        return 1;
+    }
+
+    /** A developer inspecting a live instance follows its own primary/nether pairing. */
+    static Optional<ResourceKey<Level>> inspectionDimension(ResourceKey<Level> source, ResourceKey<Level> requested,
+                                                            Optional<DungeonRunRegistryData.RunRecord> owner) {
+        var template = DungeonDefinitions.byDimension(requested);
+        if (template.isEmpty() || DungeonInstanceSlots.slotOf(source).isEmpty()) return Optional.of(requested);
+        var run = owner.orElse(null);
+        if (run == null || run.stateEnum() != DungeonRunState.ACTIVE) return Optional.empty();
+        if (!run.dungeonId().equals(template.get().id())) return Optional.of(requested);
+        try {
+            return Optional.ofNullable(DungeonInstanceSlots.mapping(template.get(), run).get(requested));
+        } catch (IllegalArgumentException invalidLease) {
+            return Optional.empty();
+        }
     }
 
     private static int cmdNew(CommandSourceStack src, String nameRaw) {
