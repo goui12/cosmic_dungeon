@@ -50,23 +50,48 @@ public final class D1Command {
                         .then(Commands.literal("set").then(Commands.argument("position", BlockPosArgument.blockPos())
                                 .executes(ctx -> {
                                     var source = ctx.getSource();
-                                    var template = DungeonInstanceSlots.templateDimensionForPhysical(source.getServer(), source.getLevel().dimension());
-                                    if (!DungeonDefinitions.DUNGEON_1.containsDimension(template)) {
-                                        source.sendFailure(Component.literal("Set Watson in a D1 template or D1 instance."));
+                                    var level = source.getLevel();
+                                    if (!DungeonDefinitions.DUNGEON_1.containsDimension(level.dimension())) {
+                                        source.sendFailure(Component.literal("Place Watson in a Dungeon 1 template world."));
+                                        return 0;
+                                    }
+                                    var existing = WatsonMarkerData.templateSite(source.getServer());
+                                    if (existing.isPresent()) {
+                                        source.sendFailure(net.goui.cosmicdungeon.block.custom.JohnWatsonBlock.duplicate(existing.get()));
                                         return 0;
                                     }
                                     var pos = BlockPosArgument.getLoadedBlockPos(ctx, "position");
-                                    D1RunData.get(source.getServer()); // Validate before changing the authoring binding.
-                                    D1WatsonData.get(source.getServer()).set(template.location().toString(), pos);
-                                    D1WatsonService.placementChanged(source.getServer());
-                                    source.sendSuccess(() -> Component.literal("Watson D1 placement: " + template.location() + " "
-                                            + pos.toShortString() + "; shared by every D1 instance, with one Watson per run."), true);
+                                    var blocked = net.goui.cosmicdungeon.achievement.plantflags.WatsonFlagPads.blockedColumn(level, pos);
+                                    if (blocked.isPresent()) {
+                                        source.sendFailure(Component.literal("Make room for a wool flag pad at " + blocked.get().toShortString() + "."));
+                                        return 0;
+                                    }
+                                    if (!level.getBlockState(pos).canBeReplaced()
+                                            || !level.setBlockAndUpdate(pos, net.goui.cosmicdungeon.block.ModBlocks.JOHN_WATSON.get().defaultBlockState())) {
+                                        source.sendFailure(Component.literal("Choose an empty location for the Watson marker."));
+                                        return 0;
+                                    }
+                                    source.sendSuccess(() -> Component.literal("Watson marker placed. Save the dungeon template to publish it."), true);
                                     return 1;
                                 })))
+                        .then(Commands.literal("goto").executes(ctx -> {
+                            var player = ctx.getSource().getPlayerOrException();
+                            var site = WatsonMarkerData.templateSite(ctx.getSource().getServer());
+                            if (site.isEmpty() || !net.goui.cosmicdungeon.rift.SafeTeleportUtil.teleportSafely(player,
+                                    site.get().level(), site.get().pos().above(), player.getYRot(), player.getXRot())) {
+                                ctx.getSource().sendFailure(Component.literal("No safe arrival at the Watson marker."));
+                                return 0;
+                            }
+                            return 1;
+                        }))
                         .then(Commands.literal("status").executes(ctx -> {
-                            var binding = D1WatsonData.get(ctx.getSource().getServer());
-                            ctx.getSource().sendSuccess(() -> Component.literal(binding.configured()
-                                    ? binding.dimension() + " " + binding.pos().toShortString() : "Watson placement is not configured."), false);
+                            var server = ctx.getSource().getServer();
+                            var site = WatsonMarkerData.templateSite(server);
+                            var legacy = D1WatsonData.get(server);
+                            ctx.getSource().sendSuccess(() -> Component.literal(site.map(point -> "Watson marker: "
+                                    + point.level().dimension().location() + " " + point.pos().toShortString())
+                                    .orElseGet(() -> legacy.configured() ? "No authored marker. Legacy location for older snapshots: "
+                                            + legacy.dimension() + " " + legacy.pos().toShortString() : "No Watson marker is configured.")), false);
                             return 1;
                         }))));
     }

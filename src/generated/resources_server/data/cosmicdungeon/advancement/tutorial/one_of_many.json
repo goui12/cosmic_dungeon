@@ -1,0 +1,27 @@
+{
+  "parent": "cosmicdungeon:tutorial/one_of_six",
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.cosmicdungeon.tutorial.one_of_many.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "cosmicdungeon:lesser_bloom"
+    },
+    "title": {
+      "translate": "advancements.cosmicdungeon.tutorial.one_of_many.title"
+    }
+  },
+  "requirements": [
+    [
+      "triggered"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

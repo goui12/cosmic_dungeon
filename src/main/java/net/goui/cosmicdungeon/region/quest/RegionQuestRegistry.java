@@ -9,10 +9,6 @@ import java.util.Optional;
 public final class RegionQuestRegistry {
     private static final Map<String, RegionQuestHandler> HANDLERS = new LinkedHashMap<>();
 
-    static {
-        register(new PlantFlagsRegionQuestHandler());
-    }
-
     private RegionQuestRegistry() {}
 
     public static void register(RegionQuestHandler handler) {

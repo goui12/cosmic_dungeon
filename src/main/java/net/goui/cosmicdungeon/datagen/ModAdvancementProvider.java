@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.goui.cosmicdungeon.achievement.CosmicAchievementIds;
+import net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements;
 import net.goui.cosmicdungeon.block.ModBlocks;
 import net.goui.cosmicdungeon.item.ModItems;
 import net.minecraft.advancements.*;
@@ -23,6 +24,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 
     @Override
     public void generate(HolderLookup.Provider registries, Consumer<AdvancementHolder> saver) {
+        tutorial(saver);
         category(saver, ROOT, null, ModItems.ATTUNEMENT_TRACE.get(), "root");
         category(saver, BLOOMS_ROOT, ROOT, ModBlocks.BLOOM_OF_QUIET_ASSURANCE.get(), "blooms.root");
         bloom(saver, "quiet_assurance", ModBlocks.BLOOM_OF_QUIET_ASSURANCE.get());
@@ -51,6 +53,23 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
         retired(saver, id("dungeon_monsters"), "tick");
         retired(saver, id("player_classes"), "tick");
         retired(saver, id("pyroclast"), "tick");
+    }
+
+    private static void tutorial(Consumer<AdvancementHolder> saver) {
+        category(saver, TutorialAchievements.ROOT, null, Items.COMPASS, "tutorial.root");
+        // Every objective stays within two levels of the automatically visible root, including both endings.
+        tutorialStep(saver, TutorialAchievements.TAMSIN, TutorialAchievements.ROOT, Items.FILLED_MAP);
+        tutorialStep(saver, TutorialAchievements.SPAWNER, TutorialAchievements.TAMSIN, ModBlocks.COSMIC_MOB_SPAWNER.get());
+        tutorialStep(saver, TutorialAchievements.ONE_OF_SIX, TutorialAchievements.ROOT, ModBlocks.BLOOM_OF_QUIET_ASSURANCE.get());
+        tutorialStep(saver, TutorialAchievements.ONE_OF_MANY, TutorialAchievements.ONE_OF_SIX, ModBlocks.LESSER_BLOOM.get());
+        tutorialStep(saver, TutorialAchievements.FIRST_FLAG, TutorialAchievements.ROOT, Items.WHITE_BANNER);
+        tutorialStep(saver, TutorialAchievements.SUCCESS, TutorialAchievements.FIRST_FLAG, Items.NETHER_STAR);
+        tutorialStep(saver, TutorialAchievements.FAILURE, TutorialAchievements.FIRST_FLAG, Items.WITHER_ROSE);
+        tutorialStep(saver, TutorialAchievements.MERCHANT, TutorialAchievements.ROOT, Items.EMERALD);
+    }
+
+    private static void tutorialStep(Consumer<AdvancementHolder> saver, ResourceLocation id, ResourceLocation parent, ItemLike icon) {
+        manual(saver, id, parent, icon, id.getPath().replace('/', '.'), "triggered");
     }
 
     private static ItemLike icon(String key) {

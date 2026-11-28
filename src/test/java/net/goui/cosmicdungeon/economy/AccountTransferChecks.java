@@ -21,7 +21,43 @@ public final class AccountTransferChecks {
         var saved=codec().encodeStart(NbtOps.INSTANCE,data).getOrThrow();return codec().parse(NbtOps.INSTANCE,saved).getOrThrow();
     }
     private static AccountTransfer.Terms terms(long a,long b){return new AccountTransfer.Terms(A,B,a,b,"dragoon_repair",12,"exact-quote-1");}
+    private static void watsonRewards() throws Exception {
+        var data = fresh(80, 10, 100);
+        var success = new net.goui.cosmicdungeon.dungeon.d1.WatsonReceipt(A, 15, UUID.randomUUID(), true);
+        var failure = new net.goui.cosmicdungeon.dungeon.d1.WatsonReceipt(A, 16, UUID.randomUUID(), false);
+        var transfer = new UUID(1, 432);
+        check(data.reserve(transfer, terms(0, 10), 1).reserved(), "Receiving capacity reserved");
+
+        data.earnWatsonOutcome(success);
+        check(data.getBalanceTrace(A) == 90 && data.earnedWatsonOutcome(A, true),
+                "Watson credits only unreserved room and remembers unpaid success Trace");
+        data = reload(data);
+        data.earnWatsonOutcome(success);
+        data.earnWatsonOutcome(failure);
+        check(data.getBalanceTrace(A) == 90 && data.earnedWatsonOutcome(A, false),
+                "A second ending at the cap earns a distinct entitlement");
+        data.clearRunReceipts(15);
+        data.clearRunReceipts(16);
+        data.settlePendingWatsonRewards();
+        check(data.getBalanceTrace(A) == 90 && !data.earnedWatsonOutcome(B, true),
+                "Retirement, retries and another owner cannot create spendable currency");
+
+        data.cancelTransfer(transfer, terms(0, 10), 2, "close");
+        data.settlePendingWatsonRewards();
+        check(data.getBalanceTrace(A) == 100, "Released reservation makes exactly ten more Trace available");
+        data = reload(data);
+        data.setCapacityTrace(A, 2000);
+        data.settlePendingWatsonRewards();
+        check(data.getBalanceTrace(A) == 1090, "All installments total exactly 1000 success plus 10 failure");
+        data.earnWatsonOutcome(new net.goui.cosmicdungeon.dungeon.d1.WatsonReceipt(A, 20, UUID.randomUUID(), true));
+        data.earnWatsonOutcome(new net.goui.cosmicdungeon.dungeon.d1.WatsonReceipt(A, 21, UUID.randomUUID(), false));
+        data = reload(data);
+        data.settlePendingWatsonRewards();
+        check(data.getBalanceTrace(A) == 1090, "Repeated endings in later runs remain paid after restart");
+        check(data.supplySnapshot().getStringOr("difference", "").equals("0"), "Deferred awards conserve recorded supply");
+    }
     public static void main(String[] args)throws Exception{
+        watsonRewards();
         var data=fresh(100,20,150);UUID id=new UUID(1,1);var terms=terms(70,10);
         var reserved=data.reserve(id,terms,1);
         check(reserved.reserved(),"Both outgoing amounts and full incoming amounts reserve");

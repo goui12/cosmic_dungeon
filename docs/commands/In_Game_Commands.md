@@ -193,20 +193,12 @@ Notes:
 
 
 ### Region Quest Reactions (1.5.1 location quest foundation)
-`/region quest plant_flags status`
-`/region quest plant_flags reset`
-`/region quest plant_flags setregion pos1`
-`/region quest plant_flags setregion pos2`
-`/region quest plant_flags complete-debug`
 
-Authority: the `/region` root remains developer-or-console scoped. Player invocations require developer rank; console remains allowed for non-player subcommands, while `setregion` requires an in-world player position.
+Dungeon 1 gets flag pad positions from its saved Watson marker. See [D1 NPC placement](#d1-npc-placement-developer-authoring).
 
-Notes:
-- Quest names are single command words. Use `plant_flags` exactly, not `plant flags`, so quest IDs cannot be mistaken for later arguments.
-- Tracks per-run/session planting state. Offline run members do not block completion; online members in the same run must plant matching class-attuned banners inside the configured quest cuboid.
-- Completion grants `cosmicdungeon:achievements/plant_flags` to online eligible players and broadcasts placeholder JHW summon text.
-- The old `/plantflags` command root is removed so Plant Flags uses the same `/region quest <quest-name> ...` shape as future location-based quest reactions. New region-backed quests should add a `RegionQuestHandler` and register it through the small region quest registry instead of adding Plant Flags-specific branches to the command parser.
+### Rift destination teleport
 
+A Developer can use `/rift destination tp <rift_name>` or `/rd tp <rift_name>` to travel to a saved destination. When inspecting a D1 instance, a destination in that dungeon's template pair resolves to the corresponding dimension of the same run.
 
 ### Vendor (1.5 progression + faction access)
 `/vendor list`
@@ -237,10 +229,9 @@ Scope boundary:
 
 ### D1 NPC placement (developer authoring)
 
-- `/d1 watson set ~ ~ ~`: save your current block position in a D1 template or active D1 instance.
-- `/d1 watson status`: inspect the saved template dimension and coordinates.
-- Each D1 instance uses the same authored position in its own dimension. Watson remains gated by the existing party objective and gathering checks.
-- Setting a new Watson location retires previous copies. Each eligible run receives its own replacement.
+- In the template, place the **John_Watson** block at Watson’s feet. A duplicate placement gives the Developer a teleport link to the existing marker. Break that marker to move it.
+- Run `/world save dungeon_1` to capture the placement. Each new instance replaces its marker with Watson and generates wool pads five blocks around him.
+- `/d1 watson status` reports the authored location.
 - `/d1 tamsin bind <npc> <selectorX> <selectorY> <selectorZ>`: bind a living starting-area NPC beside the selector; replaces the previous Tamsin.
 - `/d1 tamsin status`: show the current identity and retained legacy binding records.
 - `/d1 tamsin unbind <uuid>`: remove that role assignment; previous copies remain retired.

@@ -1,6 +1,8 @@
 package net.goui.cosmicdungeon.dungeon.d1;
 
 import net.goui.cosmicdungeon.Config;
+import net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements;
+import net.goui.cosmicdungeon.economy.PlayerCurrencyData;
 import net.goui.cosmicdungeon.dungeon.*;
 import net.goui.cosmicdungeon.faction.PlayerFactionData;
 import net.goui.cosmicdungeon.npc.tamsin.TamsinTaxProgress;
@@ -123,13 +125,15 @@ public final class D1WatsonRecovery {
         var lifetime = D1LifetimeData.get(server);
         var progression = PlayerProgressionData.get(server);
         var factions = PlayerFactionData.get(server);
+        var accounts = PlayerCurrencyData.get(server);
         for (UUID owner : outcome.owners()) {
             var member = outcome.member(owner); var receipt = outcome.receipt(owner);
             lifetime.applyWatson(receipt, member.getIntOr("kills", 0), member.getIntOr("lifetime_lesser", 0));
             progression.applyWatson(receipt, member.getIntOr("rounded", 0));
             factions.applyWatson(receipt, member.getLongOr("faction_bonus", 0));
+            accounts.earnWatsonOutcome(receipt);
         }
-        if (!lifetime.flushVerified() || !progression.flushVerified() || !factions.flushVerified())
+        if (!lifetime.flushVerified() || !progression.flushVerified() || !factions.flushVerified() || !accounts.flushVerified())
             throw new IllegalStateException("Watson reward projections not verified");
     }
     public static boolean recover(MinecraftServer server, long runId) {
@@ -163,6 +167,7 @@ public final class D1WatsonRecovery {
                 for (UUID owner : outcome.owners()) {
                     var p = server.getPlayerList().getPlayer(owner);
                     if (p != null && !HOLDS.contains(p)) {
+                        TutorialAchievements.outcome(p, outcome.success());
                         D1Scoreboards.lifetime(p);
                         p.sendSystemMessage(Component.literal(outcome.success()
                                 ? "All six Blooms are returned. Watson is restored. Dungeon 1 completed!"
@@ -189,6 +194,10 @@ public final class D1WatsonRecovery {
         if (run != null && data.outcome(run.runId()) == null && data.sealed(run.runId())) {
             hold(p, "This older Watson outcome has no recovery receipt. Ask a developer to review the saved run."); return false;
         }
+        // Advancement JSON saves independently of accounts. Reconcile even after run retirement.
+        var accounts = PlayerCurrencyData.get(server);
+        if (accounts.earnedWatsonOutcome(p.getUUID(), true)) TutorialAchievements.outcome(p, true);
+        if (accounts.earnedWatsonOutcome(p.getUUID(), false)) TutorialAchievements.outcome(p, false);
         return !HOLDS.contains(p);
     }
     /** At most one pending run per configured poll; offline missing inputs cause no repeated disk writes. */

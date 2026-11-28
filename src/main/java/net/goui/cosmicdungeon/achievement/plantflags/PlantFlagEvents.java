@@ -36,14 +36,47 @@ public final class PlantFlagEvents {
         PLACEMENT_CACHE.put(new CacheKey(sp.getUUID(), e.getHand()), new CachedAttunement(attunement, sp.level().dimension().location().toString(), sp.level().getGameTime()));
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void onBannerPlaced(BlockEvent.EntityPlaceEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
         if (sp.level().isClientSide()) return;
-        if (!(e.getPlacedBlock().getBlock() instanceof AbstractBannerBlock)) return;
-        PlantedBannerAttunement attunement = consumeCachedAttunement(sp);
-        if (attunement == null) return;
-        PlantFlagService.recordFlagPlanted(sp, e.getPos(), attunement);
+        var run = net.goui.cosmicdungeon.dungeon.DungeonLifecycleService.findActiveRunForPlayer(sp).orElse(null);
+        if (run == null || !run.dungeonId().equals("dungeon_1")
+                || net.goui.cosmicdungeon.auth.AccessPolicy.isDeveloper(sp)
+                || !WatsonFlagPads.isPad(sp.level(), run, e.getPos().below())) return;
+        var attunement = e.getPlacedBlock().getBlock() instanceof AbstractBannerBlock ? consumeCachedAttunement(sp) : null;
+        if (attunement == null || attunement.dungeon() != 1
+                || !attunement.classId().equals(net.goui.cosmicdungeon.playerclass.api.ClassNbtUtil.getClassId(sp))
+                || WatsonFlagPads.forPlayer(sp, run).filter(p -> p.above().equals(e.getPos())).isEmpty()) {
+            e.setCanceled(true);
+            sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Use your class flag on your assigned wool pad."));
+            return;
+        }
+        // Placement events can still be rolled back. Credit the final server block at tick end.
+        PENDING.put(sp.getUUID(), new Pending(sp, sp.level(), e.getPos().immutable(), e.getPlacedBlock(), attunement));
+    }
+
+    private record Pending(ServerPlayer player, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos,
+                           net.minecraft.world.level.block.state.BlockState state, PlantedBannerAttunement attunement) {}
+    private static final Map<UUID, Pending> PENDING = new HashMap<>();
+
+    @SubscribeEvent
+    public static void finishPlacement(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (PENDING.isEmpty()) return;
+        var placements = java.util.List.copyOf(PENDING.values());
+        PENDING.clear();
+        for (var p : placements) {
+            if (p.level().getServer() == event.getServer() && p.player().level() == p.level()
+                    && !p.player().isRemoved() && p.level().getBlockState(p.pos()).equals(p.state())) {
+                PlantFlagService.recordFlagPlanted(p.player(), p.pos(), p.attunement());
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        PENDING.clear();
+        PLACEMENT_CACHE.clear();
     }
 
     private static PlantedBannerAttunement consumeCachedAttunement(ServerPlayer sp) {

@@ -31,6 +31,12 @@ public final class DungeonInstanceGameTests {
         var suite = new FunctionGameTestSuite(ENVIRONMENT);
         suite.add(id("signature_player_persistence"),net.goui.cosmicdungeon.playerclass.skill.SignatureSkillGameTests::playerPersistence);
         suite.add(id("signature_mercenary_compatibility"),net.goui.cosmicdungeon.playerclass.skill.SignatureSkillGameTests::mercenaryCompatibility);
+        suite.add(id("watson_marker_authoring"), net.goui.cosmicdungeon.dungeon.d1.WatsonMarkerGameTests::authoring);
+        suite.add(id("watson_flag_pad_party"), net.goui.cosmicdungeon.playerclass.d1.WatsonPartyGameTests::flagPads);
+        suite.add(id("tutorial_personal_milestones"), net.goui.cosmicdungeon.achievement.tutorial.TutorialGameTests::personalMilestones);
+        suite.add(id("tutorial_villager_scope"), net.goui.cosmicdungeon.achievement.tutorial.TutorialGameTests::villagerScope);
+        suite.add(id("watson_tutorial_outcome_rewards"), net.goui.cosmicdungeon.playerclass.d1.WatsonTutorialGameTests::rewardRecovery);
+        suite.add(id("rift_destination_teleport"), net.goui.cosmicdungeon.command.RiftDestinationGameTests::teleport);
         suite.add(id("slot_mapping"), DungeonInstanceGameTests::slotMapping);
         suite.add(id("legacy_run_codec"), DungeonInstanceGameTests::legacyRunCodec);
         suite.add(id("farrows_chop_target_codec"), DungeonInstanceGameTests::farrowsChopTargetCodec);

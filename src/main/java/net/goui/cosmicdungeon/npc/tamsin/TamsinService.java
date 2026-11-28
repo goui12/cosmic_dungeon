@@ -89,6 +89,8 @@ public final class TamsinService {
         player.openMenu(new SimpleMenuProvider(
                 (id, inventory, ignored) -> new ClassSelectorMenu(id, inventory, npc.getUUID(), binding, stage),
                 Component.literal("Tamsin Vane")));
+        if (player.containerMenu instanceof ClassSelectorMenu opened && npc.getUUID().equals(opened.tamsinNpc()))
+            net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements.spokeToTamsin(player);
         return true;
     }
     public static boolean validNpcSession(ServerPlayer player, ClassSelectorMenu menu) {

@@ -86,6 +86,8 @@ public final class VendorService {
         outputs.add(CommerceCustodyImages.lot(-1,net.goui.cosmicdungeon.playerclass.dragoon.repair.RepairCustody.encode(sp,toGive)));
         var details=new net.minecraft.nbt.CompoundTag();details.putString("profile",profile.id().toString());details.putString("offer",offer.id().toString());details.putLong("retail_trace",traceCost);
         VendorStock.describe(sp,profile,offer,details);if(rawChop)CommerceTransactions.describeChop(sp,details,issued,false);
+        if (net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements.dungeonVillager(sp, sp.level().getEntity(vendorEntityId)))
+            details.putBoolean("tutorial_dungeon_villager", true);
         Component purchasedName=toGive.getHoverName();
         if(!CommerceTransactions.execute(sp,id,-traceCost,"vendor_retail",sp.level().getEntity(vendorEntityId).getUUID().toString(),
                 CommerceTransactions.plan(sp,id,new net.minecraft.nbt.ListTag(),outputs,details)))return fail(sp,"Purchase did not complete. Any pending receipt is preserved for recovery.");
@@ -201,6 +203,8 @@ public final class VendorService {
             var price=new net.minecraft.nbt.CompoundTag();price.putInt("slot",line.slot());price.putLong("base",line.breakdown().base());price.putLong("enchantments",line.breakdown().enchantments());price.putLong("curses",line.breakdown().curses());price.putLong("adjustments",line.breakdown().adjustments());price.putLong("total",line.trace());prices.add(price);
             if(stack.is(net.goui.cosmicdungeon.item.ModItems.RAW_FARROWS_CHOP.get()))CommerceTransactions.describeChop(sp,details,stack,true);
         }
+        if (net.goui.cosmicdungeon.achievement.tutorial.TutorialAchievements.dungeonVillager(sp, sp.level().getEntity(quote.vendorEntityId())))
+            details.putBoolean("tutorial_dungeon_villager", true);
         details.put("prices",prices);var id=java.util.UUID.fromString(quoteId);
         if(!CommerceTransactions.execute(sp,id,payout,"vendor_sale",vendorId,CommerceTransactions.plan(sp,id,inputs,new net.minecraft.nbt.ListTag(),details)))
             return fail(sp,"Sale did not complete. Any pending receipt is preserved for recovery.");

@@ -1,0 +1,27 @@
+{
+  "parent": "cosmicdungeon:tutorial/root",
+  "criteria": {
+    "triggered": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.cosmicdungeon.tutorial.one_of_six.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "cosmicdungeon:bloom_of_quiet_assurance"
+    },
+    "title": {
+      "translate": "advancements.cosmicdungeon.tutorial.one_of_six.title"
+    }
+  },
+  "requirements": [
+    [
+      "triggered"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

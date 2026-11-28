@@ -38,6 +38,7 @@ public class ModCreativeModeTabs {
                                 output.accept(ModItems.RAW_FARROWS_CHOP);
                                 output.accept(ModItems.FARROWS_CHOP);
                                 output.accept(ModBlocks.CLASS_SELECTOR_BLOCK);
+                                output.accept(ModBlocks.JOHN_WATSON_ITEM);
                                 // Dungeon blocks
                                 output.accept(ModBlocks.BARRIER_BLOCK);
                                 output.accept(ModBlocks.CHICKEN_BLOCK);

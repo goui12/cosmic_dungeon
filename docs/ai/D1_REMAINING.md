@@ -1,3 +1,7 @@
+# Dungeon 1 tutorial and Watson
+
+[Two-batch implementation and acceptance](tasks/D1_TUTORIAL_WATSON_20261127.md) · [1.8.16 Beta 1](../releases/1.8.16-beta.1.md). Batch 1 contains five parallel assignments. Batch 2 reviews the integrated result. The pull request and release workflow record source validation and publication; the deployment receipt records official-server delivery.
+
 # 1.8.15 Beta
 
 One authorized batch. [Changes and player controls](../releases/1.8.15-beta.1.md). Official-server delivery uses the pinned saved WinSCP site on Goggins. The controller records the actual build, CI, publication and delivery receipts. No further implementation cards are queued. [Outstanding QA and review items](tasks/BATCH_1_7_20_REVIEW_NOTES_20261012.md).

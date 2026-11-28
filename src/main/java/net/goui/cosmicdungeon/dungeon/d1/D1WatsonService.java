@@ -34,69 +34,82 @@ public final class D1WatsonService {
     public static void tick(ServerTickEvent.Post event) {
         var server = event.getServer();
         if (server.overworld().getGameTime() % Config.WATSON_POLL_TICKS.get() != 0) return;
-        var binding = D1WatsonData.get(server);
-        if (!binding.configured()) return;
         for (var run : DungeonRunRegistryData.get(server).listAllRuns()) {
-            if (!run.dungeonId().equals("dungeon_1") || run.stateEnum() != DungeonRunState.ACTIVE || run.instanceSlot() < 1) continue;
-            var data = D1RunData.get(server);
-            Entity existing = existing(server, data, run.runId());
-            if (data.sealed(run.runId())) {
-                retire(data, run.runId(), existing);
-                continue;
-            }
-            var level = level(server, run, binding);
-            if (existing != null && !binding.matches(run, existing.level().dimension(), existing.blockPosition())) {
-                retire(data, run.runId(), existing);
-                existing = null;
-            }
-            if (level == null || !level.hasChunkAt(binding.pos())) continue;
-            var members = net.goui.cosmicdungeon.achievement.plantflags.PlantFlagData.get(server).completed(run.runId())
-                    ? gathered(server, run, level, binding.pos()) : List.<ServerPlayer>of();
-            if (members.isEmpty()) {
-                retire(data, run.runId(), existing);
-                continue;
-            }
-            if (existing == null) {
-                Villager watson = EntityType.VILLAGER.create(level, EntitySpawnReason.TRIGGERED);
-                if (watson == null) continue;
-                watson.setPos(binding.pos().getX() + 0.5, binding.pos().getY(), binding.pos().getZ() + 0.5);
-                watson.setCustomName(Component.literal("John Hamish Watson"));
-                watson.setCustomNameVisible(true);
-                watson.setNoAi(true);
-                watson.setInvulnerable(true);
-                watson.setSilent(true);
-                watson.setPersistenceRequired();
-                watson.getPersistentData().putLong(RUN_TAG, run.runId());
-                // Reserve before join validation; a stale chunk cannot claim the new placement.
-                var previous = data.values(run.runId(), ENTITY_KEY);
-                data.setValue(run.runId(), ENTITY_KEY, watson.getUUID().toString());
-                boolean added = false;
-                try {
-                    added = level.addFreshEntity(watson);
-                } finally {
-                    if (!added) {
-                        data.setValue(run.runId(), ENTITY_KEY, previous.isEmpty() ? "" : previous.getFirst());
-                        watson.discard();
-                    }
-                }
+            if (!eligible(run)) continue;
+            maintain(server, run, false);
+        }
+    }
+
+    private static boolean eligible(DungeonRunRegistryData.RunRecord run) {
+        return run != null && run.dungeonId().equals("dungeon_1")
+                && run.stateEnum() == DungeonRunState.ACTIVE && run.instanceSlot() > 0;
+    }
+
+    public static void initialize(MinecraftServer server, DungeonRunRegistryData.RunRecord run) {
+        if (eligible(run)) maintain(server, run, true);
+    }
+
+    private static void maintain(MinecraftServer server, DungeonRunRegistryData.RunRecord run, boolean starting) {
+        var data = D1RunData.get(server);
+        Entity current = existing(server, data, run.runId());
+        if (data.sealed(run.runId())) {
+            retire(data, run.runId(), current);
+            return;
+        }
+        var site = WatsonMarkerData.initialize(server, run).orElse(null);
+        if (site == null) return;
+        var level = site.level();
+        var pos = site.pos();
+        var index = WatsonMarkerData.get(level);
+        if (index.preparedRun != run.runId()) {
+            level.getChunk(pos);
+            if (level.getBlockState(pos).is(net.goui.cosmicdungeon.block.ModBlocks.JOHN_WATSON.get()))
+                level.removeBlock(pos, false);
+            net.goui.cosmicdungeon.achievement.plantflags.WatsonFlagPads.initialize(site, run);
+            index.preparedRun = run.runId();
+            starting = true;
+        }
+        if (current != null && !site.matches(current.level(), current.blockPosition())) {
+            retire(data, run.runId(), current);
+            current = null;
+        }
+        if (current != null || !level.hasChunkAt(pos)) return;
+
+        var previous = data.values(run.runId(), ENTITY_KEY);
+        // A persisted villager UUID may still be joining from disk. Never race its chunk entity load.
+        if ((!starting || !previous.isEmpty()) && !level.areEntitiesLoaded(new net.minecraft.world.level.ChunkPos(pos).toLong())) return;
+        Villager watson = EntityType.VILLAGER.create(level, EntitySpawnReason.TRIGGERED);
+        if (watson == null) return;
+        watson.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        watson.setCustomName(Component.literal("John Hamish Watson"));
+        watson.setCustomNameVisible(true);
+        watson.setNoAi(true);
+        watson.setInvulnerable(true);
+        watson.setSilent(true);
+        watson.setPersistenceRequired();
+        watson.getPersistentData().putLong(RUN_TAG, run.runId());
+        data.setValue(run.runId(), ENTITY_KEY, watson.getUUID().toString());
+        boolean added = false;
+        try {
+            added = level.addFreshEntity(watson);
+        } finally {
+            if (!added) {
+                data.setValue(run.runId(), ENTITY_KEY, previous.isEmpty() ? "" : previous.getFirst());
+                watson.discard();
             }
         }
     }
 
-    private static ServerLevel level(MinecraftServer server, DungeonRunRegistryData.RunRecord run, D1WatsonData binding) {
-        var dimension = binding.instanceDimension(run);
-        return dimension == null ? null : server.getLevel(dimension);
-    }
     @SubscribeEvent public static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event){
         if(!(event.getLevel() instanceof ServerLevel level))return;
         var entity=event.getEntity();long runId=entity.getPersistentData().getLongOr(RUN_TAG,0);
         if(runId<=0)return;
         var run=DungeonRunRegistryData.get(level.getServer()).getRun(runId).orElse(null);
         var data=D1RunData.get(level.getServer());var ids=data.values(runId,ENTITY_KEY);
-        var binding = D1WatsonData.get(level.getServer());
+        var site = eligible(run) ? WatsonMarkerData.initialize(level.getServer(), run).orElse(null) : null;
         if(run==null||!run.dungeonId().equals("dungeon_1")||run.stateEnum()!=DungeonRunState.ACTIVE
                 ||data.sealed(runId)||!run.containsDimension(level.dimension())
-                ||!binding.matches(run,level.dimension(),entity.blockPosition())
+                ||site == null || !site.matches(level, entity.blockPosition())
                 ||(!ids.isEmpty()&&!ids.getFirst().equals(entity.getUUID().toString()))){
             event.setCanceled(true);entity.discard();return;
         }
@@ -117,18 +130,9 @@ public final class D1WatsonService {
         return null;
     }
     private static void retire(D1RunData data, long runId, Entity existing) {
-        data.setValue(runId, ENTITY_KEY, RETIRED);
+        if (!data.values(runId, ENTITY_KEY).equals(List.of(RETIRED))) data.setValue(runId, ENTITY_KEY, RETIRED);
         if (existing != null) existing.discard();
     }
-    /** Explicit in-game edits invalidate old UUIDs even when their chunks are unloaded. */
-    public static void placementChanged(MinecraftServer server) {
-        var data = D1RunData.get(server);
-        for (var run : DungeonRunRegistryData.get(server).listAllRuns()) {
-            if (run.dungeonId().equals("dungeon_1") && run.stateEnum() == DungeonRunState.ACTIVE)
-                retire(data, run.runId(), existing(server, data, run.runId()));
-        }
-    }
-
     private static List<ServerPlayer> gathered(MinecraftServer server, DungeonRunRegistryData.RunRecord run,
                                                ServerLevel level, BlockPos pos) {
         List<ServerPlayer> members = new ArrayList<>();
@@ -157,12 +161,16 @@ public final class D1WatsonService {
         var server = player.level().getServer();
         var run = DungeonRunRegistryData.get(server).getRun(runId).orElse(null);
         var data = D1RunData.get(server);
-        var binding = D1WatsonData.get(server);
+        var site = WatsonMarkerData.runSite(server, run).orElse(null);
         if (run == null || run.stateEnum() != DungeonRunState.ACTIVE || !run.containsPlayer(player.getUUID())
-                || !run.containsDimension(player.level().dimension()) || !binding.configured()
-                || !binding.matches(run, player.level().dimension(), watson.blockPosition())
+                || !run.containsDimension(player.level().dimension()) || site == null
+                || !site.matches(player.level(), watson.blockPosition())
                 || existing(server, data, runId) != watson || player.distanceToSqr(watson) > 64.0) return;
-        var members = gathered(server, run, player.level(), binding.pos());
+        if (!net.goui.cosmicdungeon.achievement.plantflags.PlantFlagData.get(server).completed(runId)) {
+            player.sendSystemMessage(Component.literal("Plant your party’s class flags before handing in the Blooms."));
+            return;
+        }
+        var members = gathered(server, run, player.level(), site.pos());
         if (!members.contains(player)) {
             player.sendSystemMessage(Component.literal("Every dungeoneer in this instance must gather near Watson."));
             return;
@@ -174,7 +182,7 @@ public final class D1WatsonService {
             player.sendSystemMessage(Component.literal("Finish pending item recovery before handing in the Blooms."));
             return;
         }
-        members = gathered(server, run, player.level(), binding.pos());
+        members = gathered(server, run, player.level(), site.pos());
         if (!members.contains(player)) return;
         if (D1WatsonRecovery.begin(server, run, members)) watson.discard();
     }

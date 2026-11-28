@@ -14,6 +14,11 @@ public final class EconomyLedgerEvents {
     @SubscribeEvent public static void tick(ServerTickEvent.Post event){
         var server=event.getServer();if(server.getTickCount()%D1EconomyConfig.LEDGER_FLUSH_TICKS.get()!=0)return;
         var data=PlayerCurrencyData.get(server);
+        try {
+            data.settlePendingWatsonRewards();
+        } catch (RuntimeException failure) {
+            com.mojang.logging.LogUtils.getLogger().warn("Deferred Watson reward still pending", failure);
+        }
         if(data.ledgerPending()&&!data.flushVerified())com.mojang.logging.LogUtils.getLogger().warn("Economy ledger backlog/save requires recovery; evidence retained");
         if(data.claimDailyReport(Math.floorDiv(System.currentTimeMillis(),86_400_000L)))report(server);
     }
