@@ -83,7 +83,7 @@ public final class BowRocketGameTests {
     }
     private static void hiredCrossbow(CosmicSpawnerGameTests.Fixture f) {
         var target = net.minecraft.world.entity.EntityType.ZOMBIE.create(f.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        target.setPos(f.origin.add(2, 0, 0));
+        target.setPos(f.origin.add(3, 0, 0));
         target.setNoAi(true);
         var area = new AABB(f.origin, f.origin).inflate(4);
         var merc = f.merc;
@@ -91,9 +91,28 @@ public final class BowRocketGameTests {
             f.check(f.level.addFreshEntity(target), "Crossbow test target spawned");
             f.check(merc.getMainHandItem().is(Items.CROSSBOW), "New Pyroclast hire carries a crossbow");
             merc.tickCount = Math.floorMod(-merc.getId(), 10);
+            var chargeBefore = stock(merc);
+            int[] attempts = { 0 };
+            java.util.function.Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> veto = event -> {
+                if (event.getEntity() instanceof FireworkRocketEntity rocket && rocket.getOwner() == merc) {
+                    attempts[0]++;
+                    event.setCanceled(true);
+                }
+            };
+            var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            bus.addListener(veto);
+            try {
+                new net.goui.cosmicdungeon.mercenary.MercenaryBrain().tick(merc, f.level);
+                f.check(attempts[0] == 1 && stock(merc) == chargeBefore && !merc.swinging
+                                && merc.getMainHandItem().getDamageValue() == 0
+                                && !CrossbowItem.isCharged(merc.getMainHandItem()),
+                        "Canceled rocket spawn preserves generated stock and weapon wear without a successful swing");
+            } finally {
+                bus.unregister(veto);
+            }
             new net.goui.cosmicdungeon.mercenary.MercenaryBrain().tick(merc, f.level);
             var fired = f.level.getEntitiesOfClass(FireworkRocketEntity.class, area, rocket -> rocket.getOwner() == merc);
-            f.check(fired.size() == 1 && fired.getFirst().getItem().is(ModItems.CINDERBITE.get())
+            f.check(fired.size() == 1 && stock(merc) == chargeBefore - 1 && fired.getFirst().getItem().is(ModItems.CINDERBITE.get())
                             && merc.getMainHandItem().getDamageValue() == 3
                             && !CrossbowItem.isCharged(merc.getMainHandItem()),
                     "Hired Pyroclast fires its generated Cinderbite through the actual crossbow");
@@ -105,6 +124,13 @@ public final class BowRocketGameTests {
                     .forEach(Projectile::discard);
             target.discard();
         }
+    }
+
+    private static int stock(net.goui.cosmicdungeon.mercenary.MercenaryEntity merc) {
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, merc.registryAccess());
+        merc.addAdditionalSaveData(out);
+        return out.buildResult().getCompoundOrEmpty("mercenary_fireworks").getIntOr("count", -1);
     }
 
     public static void loading(GameTestHelper helper){

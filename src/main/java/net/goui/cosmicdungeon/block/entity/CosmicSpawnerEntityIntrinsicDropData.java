@@ -22,8 +22,11 @@ public final class CosmicSpawnerEntityIntrinsicDropData {
 
     private CosmicSpawnerEntityIntrinsicDropData() {}
 
-    public static void write(Entity entity, Map<String, CosmicSpawnerPreset.IntrinsicDropRule> rules) {
+    public static boolean managed(Entity entity) {
+        return entity.getPersistentData().contains(ROOT_KEY) || CosmicSpawnerAwareness.managed(entity);
+    }
 
+    public static void write(Entity entity, Map<String, CosmicSpawnerPreset.IntrinsicDropRule> rules) {
         install(entity, snapshot(rules));
     }
 

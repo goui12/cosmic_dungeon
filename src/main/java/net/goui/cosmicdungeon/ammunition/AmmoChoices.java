@@ -16,6 +16,15 @@ public final class AmmoChoices {
         return !(ammo.getItem() instanceof FireworkRocketItem)
                 || weapon.getItem() instanceof CrossbowItem && "pyroclast".equals(ClassData.getClassId(player));
     }
+    /** Called only on a native use/draw request, when the native choice is an illegal rocket. */
+    public static ItemStack predict(Player player, ItemStack weapon, ItemStack nativeChoice) {
+        if (rocketAllowed(player, weapon, nativeChoice)) return nativeChoice;
+        var choices = collect(player, weapon, ammo -> rocketAllowed(player, weapon, ammo));
+        if (!choices.isEmpty()) return choices.getFirst().stack();
+        return player.hasInfiniteMaterials()
+                ? ((ProjectileWeaponItem) weapon.getItem()).getDefaultCreativeAmmo(player, weapon)
+                : ItemStack.EMPTY;
+    }
     public static boolean same(ItemStack a,ItemStack b){
         return a.isEmpty()?b.isEmpty():!b.isEmpty()&&ItemStack.isSameItemSameComponents(a,b);
     }

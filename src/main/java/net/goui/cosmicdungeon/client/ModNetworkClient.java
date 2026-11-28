@@ -44,7 +44,7 @@ public final class ModNetworkClient {
     }
 
     public static void onQuestAccepted(net.goui.cosmicdungeon.network.QuestAcceptedPayload payload) {
-        if (Minecraft.getInstance().screen instanceof ClassSelectorScreen screen) screen.onQuestAccepted(payload.containerId());
+        net.goui.cosmicdungeon.client.video.QuestIntroScreen.confirmed(payload.containerId());
     }
 
     public static void onTutorialHints(net.goui.cosmicdungeon.network.TutorialHintsPayload payload) {

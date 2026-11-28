@@ -7,6 +7,7 @@ import net.goui.cosmicdungeon.playerclass.d1.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Items;
@@ -16,12 +17,43 @@ import net.minecraft.world.item.ItemStack;
 /** Reuses the existing nearby snapshot; no material acquisition or additional world scan. */
 public final class MercenaryFireworks {
     private MercenaryFireworks(){}
+    // The native crossbow empties the chamber before spawning. Observe this particular projectile's
+    // actual admission, including cancellation by other mods, without a world scan.
+    private static final ThreadLocal<Shot> FIRING = new ThreadLocal<>();
+    private static final class Shot {
+        final MercenaryEntity shooter;
+        final ItemStack weapon;
+        ItemStack ammo;
+        FireworkRocketEntity projectile;
+
+        Shot(MercenaryEntity shooter, ItemStack weapon) {
+            this.shooter = shooter;
+            this.weapon = weapon;
+        }
+        boolean admitted() { return projectile != null && projectile.isAddedToLevel(); }
+    }
+
+    public static void created(MercenaryEntity shooter, ItemStack weapon, ItemStack ammo, FireworkRocketEntity rocket) {
+        MercenaryPotions.mark(rocket, shooter);
+        var shot = FIRING.get();
+        if (shot != null && shot.shooter == shooter && shot.weapon == weapon && shot.projectile == null) {
+            shot.ammo = ammo;
+            shot.projectile = rocket;
+        }
+    }
+
+    public static int rocketWear(ItemStack ammo) {
+        var shot = FIRING.get();
+        return shot != null && shot.ammo == ammo && !shot.admitted() ? 0 : 3;
+    }
+
     public static boolean enabled(MercenaryEntity entity){
         return entity.contract()!=null&&"pyroclast".equals(entity.contract().classId());
     }
     /** Fill an empty hand after hiring, chest loadout or loading a legacy entity. */
     static void equipCrossbow(MercenaryEntity entity) {
-        if (!enabled(entity) || entity.isHolding(stack -> stack.getItem() instanceof CrossbowItem)) return;
+        if (!(entity.level() instanceof ServerLevel) || !enabled(entity)
+                || entity.isHolding(stack -> stack.getItem() instanceof CrossbowItem)) return;
         for (var hand : InteractionHand.values()) {
             if (entity.getItemInHand(hand).isEmpty()) {
                 entity.setItemInHand(hand, new ItemStack(Items.CROSSBOW));
@@ -76,12 +108,18 @@ public final class MercenaryFireworks {
     private static boolean fire(MercenaryEntity entity, LivingEntity target, ServerLevel level, InteractionHand hand,
                                 ItemStack weapon, CrossbowItem crossbow) {
         var charge = new ItemStack(ModItems.CINDERBITE.get());
-        weapon.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(charge));
-        crossbow.performShooting(level, entity, hand, weapon, 1.6F, 0, target);
-        if (CrossbowItem.isCharged(weapon)) {
-            weapon.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
-            return false;
+        var shot = new Shot(entity, weapon);
+        var previous = FIRING.get();
+        FIRING.set(shot);
+        try {
+            weapon.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(charge));
+            crossbow.performShooting(level, entity, hand, weapon, 1.6F, 0, target);
+        } finally {
+            if (CrossbowItem.isCharged(weapon)) weapon.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
+            if (previous == null) FIRING.remove();
+            else FIRING.set(previous);
         }
+        if (!shot.admitted()) return false;
         entity.fireworks(entity.fireworks().spend());
         entity.swing(hand);
         return true;

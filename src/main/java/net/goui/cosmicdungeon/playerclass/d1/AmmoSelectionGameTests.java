@@ -189,6 +189,13 @@ public final class AmmoSelectionGameTests {
                 ClassNbtUtil.setClassId(f.player, "venefex");
                 f.check(f.player.getProjectile(bow).isEmpty() && !bow.use(f.level, f.player, InteractionHand.MAIN_HAND).consumesAction(),
                         "Non-Pyroclasts cannot load even unmarked vanilla rockets from the offhand");
+                var availableArrow = new ItemStack(Items.SPECTRAL_ARROW, 3);
+                f.player.getInventory().setItem(9, availableArrow);
+                f.check(AmmoChoices.predict(f.player, bow, plain) == availableArrow
+                                && f.player.getProjectile(bow) == availableArrow && availableArrow.getCount() == 3,
+                        "First unsynchronized client choice and server both choose stocked arrows over an illegal offhand rocket");
+                f.player.getInventory().setItem(9, ItemStack.EMPTY);
+                f.check(AmmoChoices.predict(f.player, bow, plain).isEmpty(), "Prediction stays empty without any eligible stock");
                 ClassNbtUtil.setClassId(f.player, "pyroclast");
                 charge(f, bow);
                 var oldLoad = bow.get(DataComponents.CHARGED_PROJECTILES);

@@ -87,6 +87,18 @@ public final class SpawnerLootGameTests {
                 f.player.setYRot(180);
                 f.check(CosmicSpawnerAwareness.allowedBySight(f.level,pos,6,data),"An open line admits a Wither even when looking away");
                 f.check(!CosmicSpawnerAwareness.allowedBySight(f.level,pos,2,data),"A visible distant player cannot activate the spawner");
+                f.check(CosmicSpawnerAwareness.allowedBySight(f.level,pos,-1,data),"Negative native activation range allows a visible player");
+                f.check(CosmicSpawnerAwareness.allowedBySight(f.level,pos,Short.MAX_VALUE,data),"Large authored ranges use the same visible player");
+                var chunks = f.level.getChunkSource();
+                int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+                int missing = x + 1;
+                while (chunks.getChunkNow(missing,z) != null) missing++;
+                f.player.setPos(f.origin.x,f.level.getMaxY()-2,f.origin.z);
+                var remote = new net.minecraft.core.BlockPos((missing+1)*16+8,f.level.getMaxY()-1,(int)Math.floor(f.origin.z));
+                int loaded = chunks.getLoadedChunksCount();
+                f.check(!CosmicSpawnerAwareness.allowedBySight(f.level,remote,-1,data),"An unlimited sky ray cannot cross an unavailable chunk");
+                f.check(chunks.getChunkNow(missing,z)==null && loaded==chunks.getLoadedChunksCount(),"Wither sight never loads the intervening terrain");
+                f.player.setPos(f.origin);
                 f.player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
                 f.check(!CosmicSpawnerAwareness.allowedBySight(f.level,pos,6,data),"Spectators cannot activate a Wither");
                 helper.succeed();
@@ -95,6 +107,36 @@ public final class SpawnerLootGameTests {
             }
         }
     }
+    private static void witherRoseDrops(CosmicSpawnerGameTests.Fixture f) {
+        var wither = new net.minecraft.world.entity.boss.wither.WitherBoss(EntityType.WITHER,f.level);
+        wither.setPos(f.origin); wither.setNoAi(true);
+        f.check(f.level.addFreshEntity(wither),"Wither kill-credit source is present");
+        try {
+            var blocks = List.of(net.minecraft.world.level.block.Blocks.STONE,net.minecraft.world.level.block.Blocks.DIRT);
+            for (var ground : blocks) {
+                f.place(3,-1,0,ground.defaultBlockState());
+                var pos = f.place(3,0,0,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                var victim = new Zombie(EntityType.ZOMBIE,f.level);
+                victim.setPos(Vec3.atBottomCenterOf(pos)); victim.setLastHurtByMob(wither);
+                f.check(victim.getKillCredit()==wither,"Native Wither kill-credit path is active");
+                var rule = new IntrinsicDropRule("rose",ResourceLocation.withDefaultNamespace("wither_rose"),1,2,IntrinsicDropRule.Kind.CUSTOM_ADDITION);
+                CosmicSpawnerEntityIntrinsicDropData.write(victim,Map.of(rule.id(),rule));
+                try {
+                    victim.setHealth(0); victim.die(f.level.damageSources().mobAttack(wither));
+                    int count = f.newDrops().stream().filter(e->e.getItem().is(Items.WITHER_ROSE)).mapToInt(e->e.getItem().getCount()).sum();
+                    f.check(count==2 && f.level.getBlockState(pos).isAir(),
+                            "Only configured loose roses appear on either stone or plantable ground");
+                } finally { victim.discard(); f.newDrops().forEach(ItemEntity::discard); }
+            }
+            f.place(3,-1,0,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            var natural = new Zombie(EntityType.ZOMBIE,f.level);natural.setPos(f.origin.add(3,0,0));
+            try {
+                natural.setLastHurtByMob(wither);natural.setHealth(0);natural.die(f.level.damageSources().mobAttack(wither));
+                f.check(f.newDrops().stream().anyMatch(e->e.getItem().is(Items.WITHER_ROSE)),"Unmanaged victims retain the vanilla rose");
+            } finally { natural.discard(); }
+        } finally { wither.discard(); }
+    }
+
     public static void outcomes(GameTestHelper helper){
         try(var f=new CosmicSpawnerGameTests.Fixture(helper,Long.MAX_VALUE-162)){
             var mob=new Zombie(EntityType.ZOMBIE,f.level);
@@ -131,7 +173,9 @@ public final class SpawnerLootGameTests {
                 drops.add(new ItemEntity(f.level,0,0,0,new ItemStack(Items.ROTTEN_FLESH)));
                 CosmicSpawnerIntrinsicDropEvents.onLivingDrops(new LivingDropsEvent(mob,f.level.damageSources().generic(),drops,true));
                 f.check(drops.size()==1,"Unmarked naturally spawned mobs retain their ordinary loot");
-                drops.forEach(ItemEntity::discard);helper.succeed();
+                drops.forEach(ItemEntity::discard);
+                witherRoseDrops(f);
+                helper.succeed();
             }finally{mob.discard();}
         }
     }

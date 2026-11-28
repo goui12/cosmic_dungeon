@@ -9,7 +9,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.FireworkRocketItem;
 import net.minecraft.core.component.DataComponents;
 import net.goui.cosmicdungeon.mercenary.MercenaryEntity;
-import net.goui.cosmicdungeon.mercenary.MercenaryPotions;
+import net.goui.cosmicdungeon.mercenary.MercenaryFireworks;
 import net.goui.cosmicdungeon.playerclass.d1.D1ProjectileAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ChargedProjectiles;
@@ -58,7 +58,7 @@ public abstract class D1CrossbowMixin {
         if (D1FireworkItem.isCustomRocket(ammo)) {
             var rocket = new FireworkRocketEntity(level, ammo, shooter,
                     shooter.getX(), shooter.getEyeY() - 0.15F, shooter.getZ(), true);
-            if (shooter instanceof MercenaryEntity mercenary) MercenaryPotions.mark(rocket, mercenary);
+            if (shooter instanceof MercenaryEntity mercenary) MercenaryFireworks.created(mercenary, weapon, ammo, rocket);
             net.goui.cosmicdungeon.playerclass.skill.ClassSkills.capture(rocket, shooter, weapon);
             ci.setReturnValue(rocket);
         }
@@ -72,7 +72,7 @@ public abstract class D1CrossbowMixin {
 
     @Inject(method = "getDurabilityUse", at = @At("HEAD"), cancellable = true)
     private void cosmicdungeon$rocketDurability(ItemStack ammo, CallbackInfoReturnable<Integer> ci) {
-        if (D1FireworkItem.isCustomRocket(ammo)) ci.setReturnValue(3);
+        if (D1FireworkItem.isCustomRocket(ammo)) ci.setReturnValue(MercenaryFireworks.rocketWear(ammo));
     }
 
     // Native charging, consumption, multishot and enchantments remain unchanged.

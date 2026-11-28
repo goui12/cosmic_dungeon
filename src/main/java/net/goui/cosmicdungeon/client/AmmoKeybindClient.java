@@ -99,14 +99,14 @@ public final class AmmoKeybindClient {
         if (mc.player == null || event.getEntity() != mc.player) return;
         var weapon = event.getProjectileWeaponItemStack();
         if (!AmmoChoices.weapon(weapon)) return;
-        if (!AmmoChoices.rocketAllowed(mc.player, weapon, event.getProjectileItemStack())) {
-            event.setProjectileItemStack(ItemStack.EMPTY);
+        if (current(mc) && weapon == weapon(mc, view.hand()) && view.slot() >= 0) {
+            var actual = mc.player.getInventory().getItem(view.slot());
+            if (!actual.isEmpty() && AmmoChoices.same(actual, view.selected()) && AmmoChoices.rocketAllowed(mc.player, weapon, actual)) {
+                event.setProjectileItemStack(actual);
+                return;
+            }
         }
-        if(!current(mc)||weapon!=weapon(mc,view.hand()))return;
-        if(view.slot()<0)return;
-        var actual=mc.player.getInventory().getItem(view.slot());
-        if(AmmoChoices.same(actual,view.selected())&&!actual.isEmpty()&&AmmoChoices.rocketAllowed(mc.player, weapon, actual))
-            event.setProjectileItemStack(actual);
+        event.setProjectileItemStack(AmmoChoices.predict(mc.player, weapon, event.getProjectileItemStack()));
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(key!=null)while(key.consumeClick()){}

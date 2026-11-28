@@ -233,22 +233,16 @@ public final class CosmicSpawnerPreset {
             p.equipment.put(s, in.read("eq_"+s.id, ItemStack.CODEC).orElse(ItemStack.EMPTY));
             p.dropChances.put(s, Math.max(0f,Math.min(1f,in.getFloatOr("drop_"+s.id,0.0f))));
         }
-        in.child(INTRINSIC_DROP_RULES_KEY).ifPresent(child -> loadIntrinsicDropRules(child, p));
-        in.child(LEGACY_INTRINSIC_DROPS_KEY).ifPresent(child -> loadLegacyIntrinsicDrops(child, p));
-        p.preservedPayload=SpawnerTagFields.unknown(in,java.util.Set.of());
-        p.legacyNativeEquipment = nativeEquipment;
+        var original = SpawnerTagFields.unknown(in,java.util.Set.of());
+        ValueInput loot = in;
         if (presetVersion < PRESET_VERSION) {
-            var migrated = migrateGear(p.preservedPayload, nativeEquipment);
-            var rows = migrated.getCompoundOrEmpty(INTRINSIC_DROP_RULES_KEY);
-            for (String id : rows.keySet()) {
-                var row = rows.getCompoundOrEmpty(id);
-                if (!p.intrinsicDropRules.containsKey(id) && row.contains("stack")) {
-                    var item = ResourceLocation.tryParse(row.getStringOr("item", ""));
-                    if (item != null) p.intrinsicDropRules.put(id, new IntrinsicDropRule(id,item,row.getFloatOr("chance",0),
-                            row.getIntOr("count",1),IntrinsicDropRule.Kind.CUSTOM_ADDITION,row.getCompoundOrEmpty("stack")));
-                }
-            }
+            loot = net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,
+                    in.lookup(), migrateGear(original,nativeEquipment));
         }
+        loot.child(INTRINSIC_DROP_RULES_KEY).ifPresent(child -> loadIntrinsicDropRules(child, p));
+        loot.child(LEGACY_INTRINSIC_DROPS_KEY).ifPresent(child -> loadLegacyIntrinsicDrops(child, p));
+        p.preservedPayload = original;
+        p.legacyNativeEquipment = nativeEquipment;
         p.preservedUnchanged=true;
         return p;
     }
@@ -257,6 +251,7 @@ public final class CosmicSpawnerPreset {
         if (source.getIntOr("presetVersion", 2) >= PRESET_VERSION) return source.copy();
         var out = source.copy();
         var rows = out.getCompoundOrEmpty(INTRINSIC_DROP_RULES_KEY).copy();
+        boolean firstGear = true;
         int equipmentMask = out.getIntOr("equipmentMask", 63);
         int dropMask = out.getIntOr("dropMask", 63);
         for (var slot : Slot.values()) {
@@ -266,6 +261,10 @@ public final class CosmicSpawnerPreset {
             var stack = (equipmentMask & bit) != 0 ? out.getCompoundOrEmpty("eq_" + slot.id) : nativeEquipment.getCompoundOrEmpty(slot.id);
             var item = ResourceLocation.tryParse(stack.getStringOr("id", ""));
             if (item == null || item.getPath().equals("air")) continue;
+            if (firstGear) {
+                materializeLegacyDrops(rows, out.getCompoundOrEmpty(LEGACY_INTRINSIC_DROPS_KEY));
+                firstGear = false;
+            }
             String id = "legacy_gear_" + slot.id;
             while (rows.contains(id)) id += "_";
             var row = new CompoundTag();
@@ -278,6 +277,33 @@ public final class CosmicSpawnerPreset {
         if (!rows.isEmpty()) out.put(INTRINSIC_DROP_RULES_KEY, rows);
         out.putInt("presetVersion", PRESET_VERSION);
         return out;
+    }
+
+    /** A gear roll and a map-only intrinsic roll can award the very same item independently. */
+    private static void materializeLegacyDrops(CompoundTag rows, CompoundTag legacy) {
+        if (legacy.isEmpty()) return;
+        var represented = new java.util.HashSet<ResourceLocation>();
+        var usedIds = new java.util.HashSet<String>(rows.keySet());
+        for (String key : rows.keySet()) {
+            if (!(rows.get(key) instanceof CompoundTag row)) continue;
+            var item = ResourceLocation.tryParse(row.getStringOr("item", key));
+            if (item != null) represented.add(item);
+            if (row.contains("id")) usedIds.add(sanitizeRuleId(row.getStringOr("id", key)));
+        }
+        int next = 1;
+        for (String key : legacy.keySet().stream().sorted().toList()) {
+            var item = ResourceLocation.tryParse(key);
+            if (item == null || !represented.add(item)) continue;
+            String id;
+            do { id = "legacy_intrinsic_" + next++; } while (!usedIds.add(id));
+            var row = new CompoundTag();
+            row.putString("id", id);
+            row.putString("item", item.toString());
+            row.putFloat("chance", clampChance(legacy.getFloatOr(key, 1)));
+            row.putInt("count", 1);
+            row.putString("kind", IntrinsicDropRule.Kind.UNKNOWN_CONFIGURED.name());
+            rows.put(id, row);
+        }
     }
 
     private static void loadIntrinsicDropRules(ValueInput child, CosmicSpawnerPreset preset) {

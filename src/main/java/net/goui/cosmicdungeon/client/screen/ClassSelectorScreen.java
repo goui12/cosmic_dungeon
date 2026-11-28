@@ -2,8 +2,7 @@
 package net.goui.cosmicdungeon.client.screen;
 
 import net.goui.cosmicdungeon.menu.ClassSelectorMenu;
-import net.goui.cosmicdungeon.client.video.QuestIntro;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.goui.cosmicdungeon.client.video.QuestIntroScreen;
 import net.goui.cosmicdungeon.network.ClassPayloads;
 import net.goui.cosmicdungeon.playerclass.api.ClassKeys;
 import net.goui.cosmicdungeon.playerclass.api.ClassNet;
@@ -21,10 +20,6 @@ import java.util.List;
 public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSelectorMenu> {
 
     private boolean loading = true;
-    private final QuestIntro intro = new QuestIntro();
-    private Button introAction;
-    private boolean consumeIntroRelease;
-    private boolean awaitingAgreement;
     private final TamsinReplay replay = new TamsinReplay();
     private final D1PartyPanel partyPanel = new D1PartyPanel();
     private final TamsinTaxPanel taxPanel = new TamsinTaxPanel();
@@ -110,18 +105,6 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
         this.clearWidgets();
         this.classButtons.clear();
         this.scissorEnabledThisFrame = false;
-        if (intro.active()) {
-            int buttonWidth = Math.min(100, Math.max(1, width - 16));
-            var label = Component.translatable(intro.state() == QuestIntro.State.PLAYING
-                    ? "cosmicdungeon.intro.skip" : "cosmicdungeon.intro.continue");
-            introAction = addRenderableWidget(Button.builder(label, button -> dismissIntro())
-                    .bounds((width - buttonWidth) / 2, Math.max(0, height - 30), buttonWidth, 20)
-                    .createNarration(defaultText -> intro.state() == QuestIntro.State.PLAYING
-                            ? label : introMessage().copy().append(" ").append(label)).build());
-            setFocused(introAction);
-            return;
-        }
-        introAction = null;
 
         if (!loading && displayedStage() == net.goui.cosmicdungeon.npc.tamsin.TamsinFlow.Stage.MAP) {
             var map = TamsinMapLayout.forViewport(this.width, this.height);
@@ -239,35 +222,14 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
         return replay.display(stage);
     }
 
-    public void onQuestAccepted(int containerId) {
-        if (menu.containerId != containerId || !awaitingAgreement) return;
-        awaitingAgreement = false;
-        intro.accepted();
-        rebuildSelectorWidgets();
-    }
-
-    private Component introMessage() {
-        return Component.translatable(intro.state() == QuestIntro.State.MISSING
-                ? "cosmicdungeon.intro.missing" : "cosmicdungeon.intro.failed");
-    }
-
-    private void dismissIntro() {
-        intro.dismiss();
-        rebuildSelectorWidgets();
-    }
-
-    @Override
-    public void removed() {
-        intro.dismiss();
-        super.removed();
-    }
-
     private void tamsinAction(String action) {
         if (replay.action(action)) {
             rebuildSelectorWidgets();
             return;
         }
-        awaitingAgreement = stage == net.goui.cosmicdungeon.npc.tamsin.TamsinFlow.Stage.AGREEMENT && "yes".equals(action);
+        if (stage == net.goui.cosmicdungeon.npc.tamsin.TamsinFlow.Stage.AGREEMENT && "yes".equals(action)) {
+            QuestIntroScreen.expectingConfirmation(menu.containerId);
+        }
         this.loading = true;
         rebuildSelectorWidgets();
         net.goui.cosmicdungeon.network.ModNetwork.sendToServer(new ClassPayloads.C2S_TamsinAction(menu.containerId, action));
@@ -350,7 +312,6 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (intro.active()) return true;
         // Only scroll when hovering the list area and there is something to scroll
         if (!this.loading && this.maxScrollPx > 0 && isMouseOverList(mouseX, mouseY)) {
             // wheel up (positive) should move content up => decrease offset
@@ -363,30 +324,6 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
         }
 
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (intro.active()) {
-            consumeIntroRelease = true;
-            introAction.mouseClicked(event, doubleClick);
-            return true;
-        }
-        return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        if (consumeIntroRelease || intro.active()) {
-            consumeIntroRelease = false;
-            return true;
-        }
-        return super.mouseReleased(event);
-    }
-
-    @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        return intro.active() || consumeIntroRelease || super.mouseDragged(event, dx, dy);
     }
 
     @Override
@@ -420,24 +357,6 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (intro.active()) {
-            var previous = intro.state();
-            g.fill(0, 0, width, height, 0xFF000000);
-            intro.render(g, width, height);
-            if (previous != intro.state()) rebuildSelectorWidgets();
-            if (intro.active()) {
-                if (intro.state() != QuestIntro.State.PLAYING) {
-                    var lines = font.split(introMessage(), Math.max(1, Math.min(width - 24, 360)));
-                    int y = Math.max(4, (height - 30 - lines.size() * (font.lineHeight + 3)) / 2);
-                    for (var line : lines) {
-                        g.drawCenteredString(font, line, width / 2, y, 0xFFFFFFFF);
-                        y += font.lineHeight + 3;
-                    }
-                }
-                introAction.render(g, mouseX, mouseY, partialTick);
-                return;
-            }
-        }
         this.renderBackground(g, mouseX, mouseY, partialTick);
 
         // super.render will call renderBg (which enables scissor), then render widgets (clipped)
@@ -461,11 +380,6 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (intro.active()) {
-            if (event.isEscape()) dismissIntro();
-            else introAction.keyPressed(event);
-            return true;
-        }
         // This NPC dialog is not an inventory toggle. Character events still reach the focused EditBox.
         if (!event.isEscape() && (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_E
                 || this.minecraft != null && this.minecraft.options.keyInventory.isActiveAndMatches(
@@ -485,16 +399,16 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
 
     public static void onTaxView(net.goui.cosmicdungeon.network.TamsinTaxPayloads.View payload) {
         Minecraft.getInstance().execute(() -> {
-            if (!(Minecraft.getInstance().screen instanceof ClassSelectorScreen screen)
-                    || screen.menu.containerId != payload.containerId()) return;
+            var screen = QuestIntroScreen.selector(Minecraft.getInstance().screen, payload.containerId());
+            if (screen == null) return;
             screen.taxPanel.setView(payload);
             screen.rebuildSelectorWidgets();
         });
     }
     public static void onPartyView(net.goui.cosmicdungeon.network.PartyPayloads.View payload) {
         Minecraft.getInstance().execute(() -> {
-            if (!(Minecraft.getInstance().screen instanceof ClassSelectorScreen screen)
-                    || screen.menu.containerId != payload.containerId()) return;
+            var screen = QuestIntroScreen.selector(Minecraft.getInstance().screen, payload.containerId());
+            if (screen == null) return;
             screen.partyPanel.setView(payload);
             screen.rebuildSelectorWidgets();
         });
@@ -503,7 +417,8 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
     public static void onSelectorData(ClassPayloads.S2C_SelectorData payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (!(mc.screen instanceof ClassSelectorScreen screen) || screen.menu.containerId != payload.containerId()) return;
+            var screen = QuestIntroScreen.selector(mc.screen, payload.containerId());
+            if (screen == null) return;
             try { screen.stage = net.goui.cosmicdungeon.npc.tamsin.TamsinFlow.Stage.valueOf(payload.stage()); }
             catch (IllegalArgumentException invalid) { return; }
             screen.replay.receive(screen.stage);

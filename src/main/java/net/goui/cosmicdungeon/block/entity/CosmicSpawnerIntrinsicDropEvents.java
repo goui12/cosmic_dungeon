@@ -16,9 +16,8 @@ public final class CosmicSpawnerIntrinsicDropEvents {
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void onLivingDrops(LivingDropsEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel sl)) return;
+        if (!CosmicSpawnerEntityIntrinsicDropData.managed(event.getEntity())) return;
         var snapshot = CosmicSpawnerEntityIntrinsicDropData.readRules(event.getEntity());
-        if (snapshot.isEmpty() && event.getEntity().getTags().stream()
-                .noneMatch(tag -> CosmicSpawnerEntities.position(tag) != null)) return;
         var rules = snapshot.orElseGet(() -> findRulesFromSpawnerBlock(sl, event));
         if (snapshot.isPresent() && event.getEntity().getPersistentData()
                 .getCompoundOrEmpty(CosmicSpawnerEntityIntrinsicDropData.ROOT_KEY).getIntOr("version", 0) < CosmicSpawnerEntityIntrinsicDropData.DATA_VERSION) {

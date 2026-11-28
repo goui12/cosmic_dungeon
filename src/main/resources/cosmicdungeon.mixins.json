@@ -29,6 +29,7 @@
     "DungeonEquipmentAccess",
     "DungeonStartupChunkMixin",
     "BaseSpawnerAccess",
+    "CosmicSpawnerWitherRoseMixin",
     "CosmicSpawnerAwarenessMixin",
     "CosmicSpawnerEntityMixin",
     "CosmicSpawnerTrackingMixin",
