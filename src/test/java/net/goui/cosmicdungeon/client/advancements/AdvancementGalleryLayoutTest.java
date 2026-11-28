@@ -14,6 +14,7 @@ class AdvancementGalleryLayoutTest {
                 assertTrue(page < path.pageCount());
                 for (int col = 0; col < rows.get(row).size(); col++) {
                     var tile = path.node(row, col, page);
+                    assertEquals(AdvancementGalleryLayout.TILE_HEIGHT, tile.height());
                     assertTrue(bounds.contains(tile.x(), tile.y()) && bounds.contains(tile.right() - 1, tile.bottom() - 1));
                     if (col > 0) assertTrue(path.node(row, col - 1, page).right() < tile.x());
                 }

@@ -93,7 +93,7 @@ public final class SpawnerEditorConfig {
     static CompoundTag preset(CompoundTag out,String entityId){
         var preset=child(out,"SpawnerPreset");
         if(!out.contains("SpawnerPreset")){
-            preset.putInt("presetVersion",5);preset.putInt("equipmentMask",0);preset.putInt("dropMask",0);
+            preset.putInt("presetVersion",net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.PRESET_VERSION);preset.putInt("equipmentMask",0);preset.putInt("dropMask",0);
             preset.putBoolean("intrinsicDropsOverride",false);preset.putString("entityType",entityId);
         }
         return preset;

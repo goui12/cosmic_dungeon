@@ -88,7 +88,7 @@ public final class SpawnerEditorService {
         }
         var updated=SpawnerEditorConfig.patch(s.loaded?s.working:current,s.draft,draft);
         updated=SpawnerEquipmentConfig.patch(updated,draft.entityId(),equipment,resolved,player.registryAccess());
-        updated=SpawnerLootConfig.patch(updated,draft.entityId(),loot);SpawnerPresetFileStore.validate(updated);
+        updated=SpawnerLootConfig.patch(updated,draft.entityId(),loot,player.registryAccess());SpawnerPresetFileStore.validate(updated);
         return updated;
     }
     public static void applyConfiguration(ServerPlayer player,CosmicSpawnerBlockEntity be,CompoundTag updated){
@@ -129,7 +129,7 @@ public final class SpawnerEditorService {
             switch(request.kind()){
                 case INSPECT -> {
                     entity(player,request.draft().entityId());var snapshot=SpawnerLootConfig.snapshot(s.working,request.draft().entityId(),server);
-                    reply(player,s,request,true,"Default table refreshed for "+snapshot.entityId()+".",snapshot);return;
+                    reply(player,s,request,true,"Configured drop table refreshed for "+snapshot.entityId()+".",snapshot);return;
                 }
                 case LOAD -> {
                     var loaded=SpawnerPresetFileStore.readPreset(server,request.name());

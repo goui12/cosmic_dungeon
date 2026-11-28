@@ -1,5 +1,6 @@
 package net.goui.cosmicdungeon.achievement.plantflags;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -99,14 +101,26 @@ public final class WatsonFlagPads {
         return Optional.empty();
     }
 
-    private static boolean clearAbove(ServerLevel level, BlockPos at, boolean allowPlantedBanner) {
+    public record PreviewFlag(BlockPos position, Block banner) {}
+
+    /** Resolve the same six floor sites on the local template copy without placing any blocks. */
+    public static List<PreviewFlag> previewFlags(Level level, BlockPos marker) {
+        List<PreviewFlag> flags = new ArrayList<>(SLOTS.size());
+        for (int slot = 1; slot <= SLOTS.size(); slot++) {
+            BlockPos floor = locate(level, marker, slot, true);
+            if (floor != null) flags.add(new PreviewFlag(floor.above(), SLOTS.get(slot - 1).banner()));
+        }
+        return List.copyOf(flags);
+    }
+
+    private static boolean clearAbove(Level level, BlockPos at, boolean allowPlantedBanner) {
         var feet = level.getBlockState(at.above());
         return (feet.isAir() || allowPlantedBanner && feet.getBlock() instanceof net.minecraft.world.level.block.BannerBlock)
                 && level.getBlockState(at.above(2)).isAir();
     }
 
     /** Two exclusive columns per slot lie on the same five-block ring. Search real surfaces before moving the pad. */
-    private static BlockPos locate(ServerLevel level, BlockPos marker, int slot, boolean loadedOnly) {
+    private static BlockPos locate(Level level, BlockPos marker, int slot, boolean loadedOnly) {
         var layout = SLOTS.get(slot - 1);
         var first = preferred(marker, slot);
         var alternate = marker.offset(layout.alternateX(), -1, layout.alternateZ());

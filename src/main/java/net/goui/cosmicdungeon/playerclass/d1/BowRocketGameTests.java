@@ -15,7 +15,7 @@ import net.minecraft.world.item.component.*;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.AABB;
 
-/** Actual native bow use/draw/spawn preserves authored rockets and normal ammunition consumption. */
+/** Exercise the native hand-use and bow paths for vanilla, authored and registered rockets. */
 public final class BowRocketGameTests {
     private BowRocketGameTests(){}
     private static ItemStack authored(String name,int stars,int flight){
@@ -54,20 +54,90 @@ public final class BowRocketGameTests {
         return projectiles.getFirst();
     }
     private static void rocket(CosmicSpawnerGameTests.Fixture f,ItemStack ammo,boolean infinity,boolean offhand){
-        var before=ammo.copy();var bow=bow(f,infinity);
-        var projectile=fire(f,bow,ammo,offhand);
-        f.check(projectile instanceof FireworkRocketEntity,"Rocket ammunition creates a rocket instead of a fallback arrow");
-        var rocket=(FireworkRocketEntity)projectile;
-        f.check(rocket.getItem().getCount()==1&&ItemStack.isSameItemSameComponents(before,rocket.getItem()),
-                "Fired rocket retains exact name, lore, flight, explosion and unknown components");
-        f.check(ammo.getCount()==before.getCount()-1&&ItemStack.isSameItemSameComponents(before,ammo),
-                "Native draw consumes one rocket even with Infinity, preserving every remaining component");
-        f.check(rocket.getOwner()==f.player&&rocket.isShotAtAngle(),
-                "Rocket retains the shooter and native aimed-flight behavior");
+        f.player.stopUsingItem();
+        f.player.getInventory().clearContent();
+        var before = ammo.copy();
+        var bow = bow(f, infinity);
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        if (offhand) f.player.setItemInHand(InteractionHand.OFF_HAND, ammo);
+        else f.player.getInventory().setItem(9, ammo);
+        f.check(f.player.getProjectile(bow).isEmpty()
+                        && !bow.use(f.level, f.player, InteractionHand.MAIN_HAND).consumesAction()
+                        && !bow.getItem().releaseUsing(bow, f.level, f.player, bow.getUseDuration(f.player) - 20),
+                "A bow cannot select or shoot a rocket, including with Infinity");
+        var hand = offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        f.player.getInventory().clearContent();
+        f.player.setItemInHand(hand, ammo);
+        var hit = new net.minecraft.world.phys.BlockHitResult(f.origin, net.minecraft.core.Direction.UP,
+                f.player.blockPosition(), false);
+        var click = new net.minecraft.world.item.context.UseOnContext(f.player, hand, hit);
+        f.check(!ammo.getItem().useOn(click).consumesAction(), "Using a rocket against a block is disabled");
+        f.player.startFallFlying();
+        try {
+            f.check(!ammo.use(f.level, f.player, hand).consumesAction(), "Using a rocket to boost Elytra is disabled");
+        } finally {
+            f.player.stopFallFlying();
+        }
+        f.check(ItemStack.matches(before, ammo) && projectiles(f).isEmpty() && bow.getDamageValue() == 0,
+                "Denied actions retain rocket count, all authored components and bow durability");
     }
+    private static void hiredCrossbow(CosmicSpawnerGameTests.Fixture f) {
+        var target = net.minecraft.world.entity.EntityType.ZOMBIE.create(f.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        target.setPos(f.origin.add(3, 0, 0));
+        target.setNoAi(true);
+        var area = new AABB(f.origin, f.origin).inflate(4);
+        var merc = f.merc;
+        try {
+            f.check(f.level.addFreshEntity(target), "Crossbow test target spawned");
+            f.check(merc.getMainHandItem().is(Items.CROSSBOW), "New Pyroclast hire carries a crossbow");
+            merc.tickCount = Math.floorMod(-merc.getId(), 10);
+            var chargeBefore = stock(merc);
+            int[] attempts = { 0 };
+            java.util.function.Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> veto = event -> {
+                if (event.getEntity() instanceof FireworkRocketEntity rocket && rocket.getOwner() == merc) {
+                    attempts[0]++;
+                    event.setCanceled(true);
+                }
+            };
+            var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            bus.addListener(veto);
+            try {
+                new net.goui.cosmicdungeon.mercenary.MercenaryBrain().tick(merc, f.level);
+                f.check(attempts[0] == 1 && stock(merc) == chargeBefore && !merc.swinging
+                                && merc.getMainHandItem().getDamageValue() == 0
+                                && !CrossbowItem.isCharged(merc.getMainHandItem()),
+                        "Canceled rocket spawn preserves generated stock and weapon wear without a successful swing");
+            } finally {
+                bus.unregister(veto);
+            }
+            new net.goui.cosmicdungeon.mercenary.MercenaryBrain().tick(merc, f.level);
+            var fired = f.level.getEntitiesOfClass(FireworkRocketEntity.class, area, rocket -> rocket.getOwner() == merc);
+            f.check(fired.size() == 1 && stock(merc) == chargeBefore - 1 && fired.getFirst().getItem().is(ModItems.CINDERBITE.get())
+                            && merc.getMainHandItem().getDamageValue() == 3
+                            && !CrossbowItem.isCharged(merc.getMainHandItem()),
+                    "Hired Pyroclast fires its generated Cinderbite through the actual crossbow");
+            f.check(merc.getUUID().toString().equals(fired.getFirst().getPersistentData().getStringOr(
+                            net.goui.cosmicdungeon.mercenary.MercenaryPotions.SOURCE, "")),
+                    "Native crossbow shot retains mercenary attribution");
+        } finally {
+            f.level.getEntitiesOfClass(FireworkRocketEntity.class, area, rocket -> rocket.getOwner() == merc)
+                    .forEach(Projectile::discard);
+            target.discard();
+        }
+    }
+
+    private static int stock(net.goui.cosmicdungeon.mercenary.MercenaryEntity merc) {
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, merc.registryAccess());
+        merc.addAdditionalSaveData(out);
+        return out.buildResult().getCompoundOrEmpty("mercenary_fireworks").getIntOr("count", -1);
+    }
+
     public static void loading(GameTestHelper helper){
         try(var f=new CosmicSpawnerGameTests.Fixture(helper,Long.MAX_VALUE-181)){
             try{
+                hiredCrossbow(f);
+                rocket(f,new ItemStack(Items.FIREWORK_ROCKET,3),false,true);
                 rocket(f,authored("Cinderkiss",1,3),false,false);
                 rocket(f,authored("Cinderbite",4,2),true,false);
                 rocket(f,authored("Cindermaul",5,1),false,true);
@@ -78,7 +148,7 @@ public final class BowRocketGameTests {
                         "Ordinary arrows still follow native projectile creation and consumption");
                 arrows=new ItemStack(Items.ARROW,3);
                 f.check(fire(f,bow(f,true),arrows,false) instanceof AbstractArrow&&arrows.getCount()==3,
-                        "Infinity still preserves native ordinary arrows while rockets remain consumable");
+                        "Infinity still preserves native ordinary arrows");
             }finally{
                 f.player.stopUsingItem();projectiles(f).forEach(Projectile::discard);
                 clearPlayerCaches(f);

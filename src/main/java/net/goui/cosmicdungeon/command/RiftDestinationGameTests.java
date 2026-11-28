@@ -59,6 +59,20 @@ public final class RiftDestinationGameTests {
                         && player.blockPosition().equals(start), "Unknown destination moved the player");
                 check(helper, execute(dispatcher, source, alias + name) == 1
                         && player.blockPosition().equals(target), "Developer could not reach named destination with " + alias);
+                player.setPos(Vec3.atBottomCenterOf(start));
+                check(helper, execute(dispatcher, source, alias + name.toUpperCase(java.util.Locale.ROOT)) == 1
+                        && player.blockPosition().equals(target), "Mixed-case input must resolve the stored destination");
+                String duplicate = name.toLowerCase(java.util.Locale.ROOT);
+                check(helper, rifts.createDestination(duplicate, level.dimension().location(), target), "Case collision fixture failed");
+                player.setPos(Vec3.atBottomCenterOf(start));
+                try {
+                    check(helper, execute(dispatcher, source, alias + name.toUpperCase(java.util.Locale.ROOT)) == 0
+                            && player.blockPosition().equals(start), "Ambiguous input must not teleport");
+                    check(helper, execute(dispatcher, source, alias + duplicate) == 1
+                            && player.blockPosition().equals(target), "Exact spelling must select its original destination");
+                } finally {
+                    rifts.deleteDestination(duplicate);
+                }
                 // A parsed command can outlive its original permission check.
                 var parsed = dispatcher.parse(alias + name, source);
                 ranks.setRank(player.getUUID(), Rank.DUNGEONEER);

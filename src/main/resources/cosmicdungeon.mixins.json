@@ -4,6 +4,7 @@
   "package": "net.goui.cosmicdungeon.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "client.DeveloperTerrainMixin",
     "client.OptionsScreenMixin",
     "client.D1CrossbowChargeMixin",
     "client.TitleScreenBrandingMixin",
@@ -28,6 +29,7 @@
     "DungeonEquipmentAccess",
     "DungeonStartupChunkMixin",
     "BaseSpawnerAccess",
+    "CosmicSpawnerWitherRoseMixin",
     "CosmicSpawnerAwarenessMixin",
     "CosmicSpawnerEntityMixin",
     "CosmicSpawnerTrackingMixin",
@@ -104,7 +106,7 @@
     "BogatyrLoveMixin",
     "MobPersistenceAccess",
     "SpawnerBreakAccess",
-    "BowRocketMixin",
+    "FireworkHandUseMixin",
     "AmmoDrawMixin",
     "ClassSkillDeathMixin",
     "ClassBuffEffectMixin"

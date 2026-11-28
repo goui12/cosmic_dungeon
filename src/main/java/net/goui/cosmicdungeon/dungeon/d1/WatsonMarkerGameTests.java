@@ -80,6 +80,13 @@ public final class WatsonMarkerGameTests {
             first.setBlockAndUpdate(pos, marker.defaultBlockState());
             var site = WatsonMarkerData.templateSite(server).orElseThrow();
             helper.assertTrue(site.matches(first, pos), Component.literal("Template index records the physical marker"));
+            var flags = net.goui.cosmicdungeon.achievement.plantflags.WatsonFlagPads.previewFlags(first, pos);
+            helper.assertTrue(flags.stream().map(flag -> flag.banner()).toList().equals(java.util.List.of(
+                    Blocks.RED_BANNER, Blocks.ORANGE_BANNER, Blocks.YELLOW_BANNER, Blocks.LIME_BANNER,
+                    Blocks.LIGHT_BLUE_BANNER, Blocks.PURPLE_BANNER)), Component.literal("Six generic banners use the slot colors"));
+            helper.assertTrue(flags.stream().allMatch(flag -> pos.distSqr(flag.position()) == 25
+                    && first.getBlockState(flag.position()).isAir() && first.getBlockState(flag.position().below()).is(Blocks.STONE)),
+                    Component.literal("Preview flags stand on the actual slot floors without writing template blocks"));
             var error = JohnWatsonBlock.duplicate(site);
             helper.assertTrue(error.getString().contains(pos.toShortString())
                     && error.getSiblings().stream().anyMatch(part -> part.getStyle().getClickEvent() instanceof ClickEvent.RunCommand),

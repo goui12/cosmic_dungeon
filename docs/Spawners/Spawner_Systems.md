@@ -6,7 +6,7 @@ Spawner behavior is driven by `cosmic_mob_spawner` block entities and optional p
 
 - Base entity type can be changed by command.
 - Presets can define equipment by slot.
-- Per-slot drop chances are configurable and default to `0.0` for all slots on new presets.
+- New spawners start with an empty item drop table.
 - Delay commands use a requested tick target to derive the configured min/max range; the HUD shows that stable range only.
 - Optional boss one-shot flag and per-spawner mob cap are available.
 - Every mob spawned by a Cosmic Mob Spawner receives a stable `cosmic_spawner_<x>_<y>_<z>` entity tag at spawn time, even when the spawner uses only a base entity and has no preset, boss flag, or mob cap. This server-side marker is used by [Dungeon Group Split](../DungeonLifecycle/Dungeon_Group_Split.md) and per-spawner mob counting.
@@ -51,20 +51,13 @@ Cosmic Mob Spawner tagging is applied to the pending vanilla `SpawnData` during 
 The marker prefix is intentionally shared with [Dungeon Group Split](../DungeonLifecycle/Dungeon_Group_Split.md), so base-entity-only spawners created with `/spawner set <entity_type>` and later cleared with `/spawner reset` do not bypass dungeon kill payouts once they spawn new mobs.
 
 
-## Intrinsic loot-table drops and per-spawner rules
+## Item drops and Wither visibility
 
-Cosmic Spawners now separate **equipment drops** from **intrinsic mob loot-table drops**. Equipment drop chances still use the configured `CosmicSpawnerPreset.Slot` values and vanilla mob equipment slots. Intrinsic drops are the mob loot-table items shown and managed through [`/spawner info`](../Spawner_Commands_Features.md#intrinsic-drops-in-spawner-info).
+In **Drops and preset files → Drop table**, add an item and set its chance and count. **Equipment → Add drop** copies the exact armor stack from that slot into an editable row. Each row rolls independently. A mob's ordinary loot, equipped items and special drops are suppressed. An empty table gives no items. XP orbs, Trace, and naturally spawned mobs keep their current behavior.
 
-Runtime model:
+The entity carries its spawner's rules, including an empty table, across saves and after a one-shot spawner disappears. Older tagged entities without a saved rule list can recover it from their source block if its chunk is loaded.
 
-- The active default display is resolved from the server's active entity type and loot-table resources/registry. It is not a hardcoded global list of vanilla mob drops, so datapack or modded loot-table replacements can be reflected in the operator display where they can be inspected safely.
-- Per-spawner intrinsic rules are local final-chance overrides/additions stored in the Cosmic Spawner preset. They do **not** modify global vanilla or datapack loot tables.
-- If a configured item exists in the active default loot table, the rule is displayed as an override. If it does not, the rule is displayed as a custom-added intrinsic drop.
-- On spawned mobs, configured intrinsic rules are copied to entity persistent data under a namespaced Cosmic Dungeon key. Death/drop handling prefers the entity-attached rules and falls back to the `cosmic_spawner_<x>_<y>_<z>` block lookup for older already-spawned mobs.
-- Boss one-shot spawners therefore keep their configured intrinsic drops after the spawner block self-destructs; the spawned entity carries the rules needed at death time.
-- Drop behavior is server-authoritative: overridden generated drops for matching item IDs are removed, then the spawner-specific final chance is rolled independently and successful rolls create normal `ItemEntity` drops at the dead mob's position.
-
-Complex loot tables can include conditions, functions, looting bonuses, weights, and killed-by-player checks. The display uses approximate/simple percentages only when safe; otherwise it labels rows as `complex`, `conditional`, `rare/player/looting`, or similar.
+Wither spawners check the line from an eligible in-range player's eyes to the center of the spawner. A wall or closed solid door delays the attempt. Opening the path allows a later attempt even if the player is facing away. Creative and spectator players cannot trigger it. Other mob types retain their ordinary activation conditions.
 
 ## Legacy compatibility and development-world migration
 
@@ -110,13 +103,7 @@ block preserves its authored fields and follows the same world-context boundary.
 
 ## Phase 6 Cosmic Spawner Intrinsic Drop Counts
 
-Cosmic Mob Spawner intrinsic drops now use lossless rule rows with a stable rule id, item id, final chance, stack count, and rule kind. Use `/spawner drop intrinsic <namespace:item> <chance 0.0-1.0> [quantity]`; omitted quantity defaults to `1`, and counts are clamped to the safe 1-64 range.
-
-Multiple independent rules for the same item are supported. For example, potato rules at `1.0 1`, `0.5 2`, and `0.1 5` roll separately, so one kill can drop 1, 3, 6, or 8 potatoes depending on which rows succeed. Chance always applies to that configured stack, not to the combined item total.
-
-`/spawner info` shows configured rows as `Chance: <percent> [+] [-] Count: <n> [+] [-] [Default]`. The chance and count buttons target the stable rule id for that row, so duplicate item rows are safe. Clicking `[Default]` on a configured row removes only that rule; `/spawner drop intrinsic default <item>` and the backward-compatible `/spawner drop intrinsic clear <item>` remove all configured rules for that item and restore vanilla/datapack default behavior. `/spawner drop intrinsic add <item> <chance> [quantity]` always adds a new independent rule, while `/spawner drop intrinsic <item> <chance> [quantity]` upserts by item/count for convenience.
-
-Save migration is lazy and backward-compatible: 1.5.0 data, block-entity data versions 150/151, preset versions 2/3, preset file formats 1/2, old `intrinsicDrops` maps, and Phase-5 `intrinsicDropRules` keyed by item id are read as one count-1 rule per old item chance. Current new block entities use data version154 and new presets use preset version5; explicit preset JSON saves use format4 with complete typed `blockEntitySnbt`. Historical versions152/4 and format3 remain readable. Old untouched instance payloads retain their saved version and representation under the development-world workflow above. The legacy `intrinsicDrops` mirror remains compatibility-only and cannot represent duplicate rows.
+Each saved drop row has a stable ID, an item, a count, a chance and optional exact stack components. The current block data version is 154, the preset schema is 6, and named file format 4 still carries typed block-entity data. Earlier presets recover authored drop rows and identifiable, positive, explicitly configured equipment chances. Unknown fields survive. Older builds cannot interpret schema 6 presets. Keep the pre-upgrade world and named presets for rollback.
 
 ## Phase 7 Cosmic Spawner Spawn Defaults
 

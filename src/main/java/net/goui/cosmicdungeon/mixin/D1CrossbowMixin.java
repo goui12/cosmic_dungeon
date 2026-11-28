@@ -6,6 +6,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.FireworkRocketItem;
+import net.minecraft.core.component.DataComponents;
+import net.goui.cosmicdungeon.mercenary.MercenaryEntity;
+import net.goui.cosmicdungeon.mercenary.MercenaryFireworks;
+import net.goui.cosmicdungeon.playerclass.d1.D1ProjectileAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.level.Level;
@@ -30,6 +35,14 @@ public abstract class D1CrossbowMixin {
     @Inject(method="performShooting",at=@At("HEAD"),cancellable=true)
     private void cosmicdungeon$loadedPermission(Level level,LivingEntity shooter,net.minecraft.world.InteractionHand hand,
             ItemStack weapon,float velocity,float inaccuracy,LivingEntity target,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+        if (level instanceof net.minecraft.server.level.ServerLevel
+                && !(shooter instanceof net.minecraft.server.level.ServerPlayer)
+                && !"pyroclast".equals(D1ProjectileAccess.classId(shooter))
+                && weapon.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY)
+                    .getItems().stream().anyMatch(ammo -> ammo.getItem() instanceof FireworkRocketItem)) {
+            ci.cancel();
+            return;
+        }
         if(shooter instanceof net.minecraft.server.level.ServerPlayer player
                 &&!net.goui.cosmicdungeon.ammunition.AmmoSelectionService.loadedAllowed(player,weapon))ci.cancel();
     }
@@ -45,6 +58,7 @@ public abstract class D1CrossbowMixin {
         if (D1FireworkItem.isCustomRocket(ammo)) {
             var rocket = new FireworkRocketEntity(level, ammo, shooter,
                     shooter.getX(), shooter.getEyeY() - 0.15F, shooter.getZ(), true);
+            if (shooter instanceof MercenaryEntity mercenary) MercenaryFireworks.created(mercenary, weapon, ammo, rocket);
             net.goui.cosmicdungeon.playerclass.skill.ClassSkills.capture(rocket, shooter, weapon);
             ci.setReturnValue(rocket);
         }
@@ -58,7 +72,7 @@ public abstract class D1CrossbowMixin {
 
     @Inject(method = "getDurabilityUse", at = @At("HEAD"), cancellable = true)
     private void cosmicdungeon$rocketDurability(ItemStack ammo, CallbackInfoReturnable<Integer> ci) {
-        if (D1FireworkItem.isCustomRocket(ammo)) ci.setReturnValue(3);
+        if (D1FireworkItem.isCustomRocket(ammo)) ci.setReturnValue(MercenaryFireworks.rocketWear(ammo));
     }
 
     // Native charging, consumption, multishot and enchantments remain unchanged.

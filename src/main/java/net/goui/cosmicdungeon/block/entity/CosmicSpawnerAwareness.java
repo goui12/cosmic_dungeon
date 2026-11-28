@@ -2,6 +2,17 @@ package net.goui.cosmicdungeon.block.entity;
 
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
@@ -16,6 +27,58 @@ public final class CosmicSpawnerAwareness {
     public static final String AWAKE = "cosmicdungeon:spawner_awake";
     public static final double DETECTION_RANGE = 8.0;
     private CosmicSpawnerAwareness() {}
+    private static boolean containsWither(CompoundTag entity) {
+        String id = entity.getStringOr("id", "");
+        if ("minecraft:wither".equals(id) || "wither".equals(id)) return true;
+        var passengers = entity.getListOrEmpty("Passengers");
+        for (int i = 0; i < passengers.size(); i++)
+            if (containsWither(passengers.getCompoundOrEmpty(i))) return true;
+        return false;
+    }
+
+    public static boolean allowedBySight(ServerLevel level, BlockPos pos, int range, CompoundTag spawnEntity) {
+        if (!containsWither(spawnEntity)) return true;
+        Vec3 center = Vec3.atCenterOf(pos);
+        for (var player : level.players()) {
+            if (!player.isAlive() || player.isCreative() || player.isSpectator()) continue;
+            if (range >= 0 && player.distanceToSqr(center) >= (double) range * range) continue;
+            var blocks = new LoadedSightBlocks(level);
+            var hit = blocks.clip(new ClipContext(player.getEyePosition(), center, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, player));
+            if (!blocks.missingChunk && (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos))) return true;
+        }
+        return false;
+    }
+
+    /** Ray traversal and shape-dependent neighbor reads can only access already available chunks. */
+    private static final class LoadedSightBlocks implements BlockGetter {
+        private final ServerLevel level;
+        private LevelChunk cached;
+        private boolean missingChunk;
+
+        LoadedSightBlocks(ServerLevel level) { this.level = level; }
+
+        private LevelChunk chunkAt(BlockPos pos) {
+            int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+            if (cached == null || cached.getPos().x != x || cached.getPos().z != z)
+                cached = level.getChunkSource().getChunkNow(x, z);
+            if (cached == null) missingChunk = true;
+            return cached;
+        }
+
+        @Override public BlockState getBlockState(BlockPos pos) {
+            LevelChunk chunk = chunkAt(pos);
+            return chunk == null ? Blocks.BARRIER.defaultBlockState() : chunk.getBlockState(pos);
+        }
+        @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
+        @Override public BlockEntity getBlockEntity(BlockPos pos) {
+            LevelChunk chunk = chunkAt(pos);
+            return chunk == null ? null : chunk.getBlockEntity(pos);
+        }
+        @Override public int getHeight() { return level.getHeight(); }
+        @Override public int getMinY() { return level.getMinY(); }
+    }
+
     static boolean managed(Entity entity) {
         return entity.getTags().stream().anyMatch(tag -> CosmicSpawnerEntities.position(tag) != null);
     }

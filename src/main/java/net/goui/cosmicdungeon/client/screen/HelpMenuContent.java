@@ -168,6 +168,7 @@ public final class HelpMenuContent {
 
     public static final Page TELEPORT_VENDOR = page("vendor.teleport", "Dungeon Entry", true, List.of(
             HelpBlock.heading("Tamsin Vane"),
+            HelpBlock.bullet("Accepting Tamsin’s quest for the first time plays the 4K intro if you installed the optional CosmicVideos mod in your CurseForge profile. Use Skip or Esc to return to the map. Each party member controls their own playback."),
             HelpBlock.paragraph("Tamsin Vane found a map pointing toward Base Camp and the initials JHW. Use her introduction, party and class flow; the information icon reopens the map/lore."),
             HelpBlock.bullet("Dungeon 1 entry is free. Meet your party at the class selector."),
             HelpBlock.bullet("A later eligible Tamsin Tax offer lets you review and confirm one recovered item. It is not a Trace entry fee."),
@@ -341,7 +342,7 @@ public final class HelpMenuContent {
             HelpBlock.paragraph("A former pyrotechnician and demolition hobbyist, the Pyroclast brings sword, bow, crossbow and explosive utility to dungeon fights."),
             HelpBlock.bullet("Right-click flint with gravel in your inventory to make gunpowder. Default cost is one flint and one gravel for one gunpowder; keep room for the output."),
             HelpBlock.bullet("The removed 2x2 inventory crafting grid is not used. A pickup reminder may appear when you have matching materials."),
-            HelpBlock.bullet("Authored vanilla Cinderkiss, Cinderbite and Cindermaul rockets load from inventory or hands into bows and crossbows. Their components and existing effects are preserved. R cycles legal ammunition for the next load; the hint uses your current binding."),
+            HelpBlock.bullet("Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. R cycles legal ammunition for the next load; the hint uses your current binding."),
             HelpBlock.bullet("Ordinary right-click near a Cosmic Spawner allows weapon use. Developer Shift + right-click deliberately copies held equipment; skeletons can use copied bows."),
             HelpBlock.bullet("Authored D1 Cinderbite and Cindermaul rockets have enhanced enemy-only explosions with obstruction checks and no terrain damage. Damage follows server settings."),
             HelpBlock.bullet("Sword, bow and crossbow progression is passive. Use Pyroclast-attuned gear and class chests; a renamed ordinary item does not gain an ability."),

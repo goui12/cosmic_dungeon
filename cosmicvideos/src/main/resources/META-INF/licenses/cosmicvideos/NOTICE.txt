@@ -1,0 +1,26 @@
+CosmicVideos uses JavaCV and JavaCPP 1.5.14 and the FFmpeg JavaCPP preset.
+JavaCV and JavaCPP are copyright Samuel Audet and other contributors.
+The Java components are distributed under the Apache License 2.0.
+Source and notices:
+https://github.com/bytedeco/javacv/tree/1.5.14
+https://github.com/bytedeco/javacpp/tree/1.5.14
+https://github.com/bytedeco/javacpp-presets/tree/1.5.14/ffmpeg
+
+The FFmpeg native libraries are copyright the FFmpeg developers and contributors.
+These are the standard non-GPL Bytedeco FFmpeg 8.1.2-1.5.14 builds.
+FFmpeg is licensed under LGPL 2.1 or later, with component-specific licenses.
+The bundled builds use --enable-version3; LGPLv3 applies to the resulting
+libraries. Its referenced GPLv3 text is included with the LGPLv3 supplement.
+FFmpeg source: https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
+Binary build recipe: https://github.com/bytedeco/javacpp-presets/blob/1.5.14/ffmpeg/cppbuild.sh
+Original artifacts: https://repo.maven.apache.org/maven2/org/bytedeco/ffmpeg/8.1.2-1.5.14/
+JavaCPP native artifacts: https://repo.maven.apache.org/maven2/org/bytedeco/javacpp/1.5.14/
+
+On Linux ARM64, libva2/libva-drm2 2.17.0-1, libdrm2 2.4.114-1+b1 and
+libudev1 252.39-1~deb12u2 come from Debian Bookworm. Their complete
+copyright and license notices accompany the binaries in debian-libva2.txt,
+debian-libva-drm2.txt, debian-libdrm2.txt and debian-libudev1.txt in this
+same directory.
+https://deb.debian.org/debian/pool/main/libv/libva/
+https://deb.debian.org/debian/pool/main/libd/libdrm/
+https://deb.debian.org/debian/pool/main/s/systemd/

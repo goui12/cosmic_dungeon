@@ -500,7 +500,9 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
 
         this.spawnerEntityId = input.getString("SpawnerEntityId").orElse("none");
 
-        input.child("SpawnerPreset").ifPresent(child -> this.spawnerPreset=CosmicSpawnerPreset.load(child));
+        input.child("SpawnerPreset").ifPresent(child -> this.spawnerPreset=CosmicSpawnerPreset.load(child,
+                input.child("SpawnData").flatMap(data -> data.child("entity")).flatMap(entity -> entity.read("equipment", CompoundTag.CODEC))
+                        .orElseGet(CompoundTag::new)));
 
         // Boss one-shot persisted flags
 // Boss one-shot persisted flags
@@ -672,6 +674,8 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         CosmicSpawnerSpawnDefaults.applyIfNeeded(entity);
         if (spawnerPreset != null && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).equals(spawnerPreset.getEntityTypeId()))
             spawnerPreset.applyToEntity(entity);
+        else if (spawnerPreset != null)
+            spawnerPreset.applyLoot(entity); // The same authored table covers weighted variants and passengers.
     }
     // ----------------------------
     // Tick hooks

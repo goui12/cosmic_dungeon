@@ -38,7 +38,7 @@ public final class SpawnerMigrationGameTests {
                     be.onLoad();var saved=be.saveWithoutMetadata(f.level.registryAccess());
                     f.check(saved.getIntOr(CosmicSpawnerBlockEntity.DATA_VERSION_KEY,0)==154,"Development version advances");
                     var expected=baseline.copy();expected.putInt(CosmicSpawnerBlockEntity.DATA_VERSION_KEY,154);
-                    expected.getCompoundOrEmpty("SpawnerPreset").putInt("presetVersion",5);
+                    expected.getCompoundOrEmpty("SpawnerPreset").putInt("presetVersion",net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.PRESET_VERSION);
                     f.check(expected.equals(saved),"Upgrade changes only version markers; authored settings, weighted data and unknown components survive");
                     // A detached block entity models serialized data from a previously unloaded chunk.
                     var detached=new CosmicSpawnerBlockEntity(pos,be.getBlockState());

@@ -1,3 +1,7 @@
+# November 28 gameplay, developer tools, and CosmicVideos
+
+[Eight-batch scope and Batch 8.5 production receipt](tasks/DUNGEON_VIDEO_AND_AUTHORING_20261128.md) · [1.8.17 Beta 1 changes](../releases/1.8.17-beta.1.md). One release batch remains open. Batch 8.5 packaged the supplied 4K intro and verified its checksum, size and a native decode sample. Licensed in-game checks remain in TESTING. CurseForge publication and official-server delivery are pending.
+
 # Dungeon 1 tutorial and Watson
 
 [Two-batch implementation and acceptance](tasks/D1_TUTORIAL_WATSON_20261127.md) · [1.8.16 Beta 1](../releases/1.8.16-beta.1.md). Batch 1 contains five parallel assignments. Batch 2 reviews the integrated result. The pull request and release workflow record source validation and publication; the deployment receipt records official-server delivery.

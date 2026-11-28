@@ -46,6 +46,7 @@ public final class MercenaryEquipment {
         var plan=plan(stacks,entity.contract(),entity.supplies().size(),recipes);
         if(plan==null)return false;
         plan.equipment().forEach(entity::setItemSlot);
+        MercenaryFireworks.equipCrossbow(entity);
         for(int i=0;i<plan.supplies().size();i++)entity.supplies().set(i,plan.supplies().get(i));
         for(var chest:chests)for(int slot=0;slot<chest.getContainerSize();slot++)
             entity.lootMemory().remember(dimension,chest.getBlockPos().asLong(),slot);

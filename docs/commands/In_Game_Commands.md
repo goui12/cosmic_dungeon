@@ -198,7 +198,9 @@ Dungeon 1 gets flag pad positions from its saved Watson marker. See [D1 NPC plac
 
 ### Rift destination teleport
 
-A Developer can use `/rift destination tp <rift_name>` or `/rd tp <rift_name>` to travel to a saved destination. When inspecting a D1 instance, a destination in that dungeon's template pair resolves to the corresponding dimension of the same run.
+A Developer can use `/rift destination tp <rift_name>` or `/rd tp <rift_name>` to travel to a saved destination. Names accept mixed case. An exact spelling selects that destination when two old names differ only by case. When inspecting a D1 instance, a destination in that dungeon's template pair resolves to the corresponding dimension of the same run.
+
+Developers can inspect adjacent maze rooms with `/xray <radius>`. Use 1–16 blocks for the moving cutaway, or `/xray 0` to restore the normal view. Other players and collisions are unaffected.
 
 ### Vendor (1.5 progression + faction access)
 `/vendor list`
@@ -229,7 +231,7 @@ Scope boundary:
 
 ### D1 NPC placement (developer authoring)
 
-- In the template, place the **John_Watson** block at Watson’s feet. A duplicate placement gives the Developer a teleport link to the existing marker. Break that marker to move it.
+- In the template, place the **John_Watson** block at Watson’s feet. Six slot-colored preview banners show where flags will be planted. A duplicate placement gives the Developer a teleport link to the existing marker. Break that marker to move it.
 - Run `/world save dungeon_1` to capture the placement. Each new instance replaces its marker with Watson and generates wool pads five blocks around him.
 - `/d1 watson status` reports the authored location. `/d1 watson goto` visits the marker and is also available from the duplicate-placement message.
 - `/d1 tamsin bind <npc> <selectorX> <selectorY> <selectorZ>`: bind a living starting-area NPC beside the selector; replaces the previous Tamsin.

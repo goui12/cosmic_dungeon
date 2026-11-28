@@ -2,6 +2,7 @@
 package net.goui.cosmicdungeon.client.screen;
 
 import net.goui.cosmicdungeon.menu.ClassSelectorMenu;
+import net.goui.cosmicdungeon.client.video.QuestIntroScreen;
 import net.goui.cosmicdungeon.network.ClassPayloads;
 import net.goui.cosmicdungeon.playerclass.api.ClassKeys;
 import net.goui.cosmicdungeon.playerclass.api.ClassNet;
@@ -226,6 +227,9 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
             rebuildSelectorWidgets();
             return;
         }
+        if (stage == net.goui.cosmicdungeon.npc.tamsin.TamsinFlow.Stage.AGREEMENT && "yes".equals(action)) {
+            QuestIntroScreen.expectingConfirmation(menu.containerId);
+        }
         this.loading = true;
         rebuildSelectorWidgets();
         net.goui.cosmicdungeon.network.ModNetwork.sendToServer(new ClassPayloads.C2S_TamsinAction(menu.containerId, action));
@@ -395,16 +399,16 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
 
     public static void onTaxView(net.goui.cosmicdungeon.network.TamsinTaxPayloads.View payload) {
         Minecraft.getInstance().execute(() -> {
-            if (!(Minecraft.getInstance().screen instanceof ClassSelectorScreen screen)
-                    || screen.menu.containerId != payload.containerId()) return;
+            var screen = QuestIntroScreen.selector(Minecraft.getInstance().screen, payload.containerId());
+            if (screen == null) return;
             screen.taxPanel.setView(payload);
             screen.rebuildSelectorWidgets();
         });
     }
     public static void onPartyView(net.goui.cosmicdungeon.network.PartyPayloads.View payload) {
         Minecraft.getInstance().execute(() -> {
-            if (!(Minecraft.getInstance().screen instanceof ClassSelectorScreen screen)
-                    || screen.menu.containerId != payload.containerId()) return;
+            var screen = QuestIntroScreen.selector(Minecraft.getInstance().screen, payload.containerId());
+            if (screen == null) return;
             screen.partyPanel.setView(payload);
             screen.rebuildSelectorWidgets();
         });
@@ -413,7 +417,8 @@ public final class ClassSelectorScreen extends AbstractContainerScreen<ClassSele
     public static void onSelectorData(ClassPayloads.S2C_SelectorData payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (!(mc.screen instanceof ClassSelectorScreen screen) || screen.menu.containerId != payload.containerId()) return;
+            var screen = QuestIntroScreen.selector(mc.screen, payload.containerId());
+            if (screen == null) return;
             try { screen.stage = net.goui.cosmicdungeon.npc.tamsin.TamsinFlow.Stage.valueOf(payload.stage()); }
             catch (IllegalArgumentException invalid) { return; }
             screen.replay.receive(screen.stage);

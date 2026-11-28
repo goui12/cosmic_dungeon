@@ -35,6 +35,11 @@ public final class WatsonMarkerData extends SavedData {
         return level.getDataStorage().computeIfAbsent(TYPE);
     }
 
+    /** The indexed position alone never loads a chunk. Callers verify the actual marker once nearby. */
+    public Optional<BlockPos> position() {
+        return marker;
+    }
+
     public void place(BlockPos pos) {
         authored = true;
         marker = Optional.of(pos.immutable());

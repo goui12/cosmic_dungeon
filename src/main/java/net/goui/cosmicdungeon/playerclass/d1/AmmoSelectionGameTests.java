@@ -54,7 +54,7 @@ public final class AmmoSelectionGameTests {
                 var inventory=f.player.getInventory();
                 inventory.setItem(9,arrow.copy());inventory.setItem(10,spectral);inventory.setItem(11,poison);
                 inventory.setItem(12,longPoison);inventory.setItem(13,named);inventory.setItem(14,unknown);
-                var choices=AmmoChoices.collect(f.player,bow,stack->AmmoSelectionService.permitted(f.player,stack));
+                var choices=AmmoChoices.collect(f.player,bow,stack->AmmoSelectionService.permitted(f.player,bow,stack));
                 f.check(choices.size()==6&&choices.getFirst().stack()==arrow&&choices.getFirst().slot()==40,
                         "Exact component variants remain distinct; duplicate stacks group in deterministic native stock order");
                 f.check(f.player.getProjectile(bow)==arrow,"First resolve returns the actual offhand stock reference");
@@ -184,6 +184,33 @@ public final class AmmoSelectionGameTests {
                 }
                 reset(f);shots(f).forEach(Projectile::discard);
                 var bow=new ItemStack(Items.CROSSBOW);f.player.setItemInHand(InteractionHand.MAIN_HAND,bow);
+                var plain = new ItemStack(Items.FIREWORK_ROCKET, 3);
+                f.player.setItemInHand(InteractionHand.OFF_HAND, plain);
+                ClassNbtUtil.setClassId(f.player, "venefex");
+                f.check(f.player.getProjectile(bow).isEmpty() && !bow.use(f.level, f.player, InteractionHand.MAIN_HAND).consumesAction(),
+                        "Non-Pyroclasts cannot load even unmarked vanilla rockets from the offhand");
+                var availableArrow = new ItemStack(Items.SPECTRAL_ARROW, 3);
+                f.player.getInventory().setItem(9, availableArrow);
+                f.check(AmmoChoices.predict(f.player, bow, plain) == availableArrow
+                                && f.player.getProjectile(bow) == availableArrow && availableArrow.getCount() == 3,
+                        "First unsynchronized client choice and server both choose stocked arrows over an illegal offhand rocket");
+                f.player.getInventory().setItem(9, ItemStack.EMPTY);
+                f.check(AmmoChoices.predict(f.player, bow, plain).isEmpty(), "Prediction stays empty without any eligible stock");
+                ClassNbtUtil.setClassId(f.player, "pyroclast");
+                charge(f, bow);
+                var oldLoad = bow.get(DataComponents.CHARGED_PROJECTILES);
+                ClassNbtUtil.setClassId(f.player, "venefex");
+                ((CrossbowItem) bow.getItem()).performShooting(f.level, f.player, InteractionHand.MAIN_HAND, bow, 1.6F, 0, null);
+                f.check(shots(f).isEmpty() && oldLoad.equals(bow.get(DataComponents.CHARGED_PROJECTILES))
+                                && plain.getCount() == 2 && bow.getDamageValue() == 0,
+                        "Class change or receipt of a preloaded crossbow cannot bypass the rocket gate");
+                ClassNbtUtil.setClassId(f.player, "pyroclast");
+                ((CrossbowItem) bow.getItem()).performShooting(f.level, f.player, InteractionHand.MAIN_HAND, bow, 1.6F, 0, null);
+                f.check(shots(f).size() == 1 && !CrossbowItem.isCharged(bow), "Pyroclast can fire the preserved plain rocket");
+                reset(f);
+                shots(f).forEach(Projectile::discard);
+                bow = new ItemStack(Items.CROSSBOW);
+                f.player.setItemInHand(InteractionHand.MAIN_HAND, bow);
                 var attuned=named(Items.FIREWORK_ROCKET,"Cinderkiss",2);
                 ClassItemUtil.attune(attuned,"pyroclast",1,1,0);ClassItemOwnership.bind(attuned,f.player.getUUID(),"pyroclast");
                 f.player.getInventory().setItem(9,attuned);charge(f,bow);

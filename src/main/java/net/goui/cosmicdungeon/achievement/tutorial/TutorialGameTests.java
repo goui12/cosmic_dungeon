@@ -92,7 +92,10 @@ public final class TutorialGameTests {
             helper.assertTrue(earned(player, TutorialAchievements.ONE_OF_MANY), Component.literal("Later personal Lesser Bloom pickup earns One of Many"));
             var spawner = ModBlocks.COSMIC_MOB_SPAWNER.get();
             spawner.playerDestroy(level, player, helper.absolutePos(BlockPos.ZERO), spawner.defaultBlockState(), null, new ItemStack(Items.IRON_PICKAXE));
-            helper.assertTrue(earned(player, TutorialAchievements.SPAWNER), Component.literal("Completed native spawner destruction earns its own milestone"));
+            var retired = TutorialAchievements.RETIRED_SPAWNER;
+            helper.assertTrue(!visible.contains(retired) && !earned(player, retired)
+                            && level.getServer().getAdvancements().get(retired).value().display().isEmpty(),
+                    Component.literal("Retired spawner milestone stays hidden and cannot be gained by breaking a spawner"));
             TutorialAchievements.plantedFlag(player);
             helper.assertTrue(TutorialAchievements.hasPlantedFlag(player) && !TutorialAchievements.hasPlantedFlag(teammate.player),
                     Component.literal("The flag milestone belongs to the planter"));
