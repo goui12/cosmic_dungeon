@@ -6,6 +6,7 @@ on:
       - 'src/main/java/net/goui/cosmicdungeon/client/video/**'
       - '.github/workflows/cosmicvideos.yml'
       - 'settings.gradle'
+      - 'scripts/verify_video_optional_server.py'
   workflow_dispatch:
     inputs:
       media_asset_id:
@@ -35,6 +36,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/decoder-check/classes"
           cp cosmicvideos/build/fixtures/CosmicVideos-fixture.jar "$RUNNER_TEMP/decoder-check/"
           cp -r cosmicvideos/build/classes/java/test/. "$RUNNER_TEMP/decoder-check/classes/"
+      - name: Boot the packaged dedicated server without CosmicVideos
+        timeout-minutes: 10
+        run: |
+          version=$(sed -n 's/^neo_version=//p' gradle.properties)
+          game=$(sed -n 's/^mod_version=//p' gradle.properties)
+          server="$RUNNER_TEMP/cosmic-dedicated"
+          mkdir "$server"
+          url="https://maven.neoforged.net/releases/net/neoforged/neoforge/$version/neoforge-$version-installer.jar"
+          curl --fail --location --retry 3 "$url" -o "$RUNNER_TEMP/neoforge-installer.jar"
+          expected=$(curl --fail --location --silent --show-error --retry 3 "$url.sha256")
+          echo "$expected  $RUNNER_TEMP/neoforge-installer.jar" | sha256sum --check --strict
+          (cd "$server" && java -jar "$RUNNER_TEMP/neoforge-installer.jar" --installServer)
+          python scripts/verify_video_optional_server.py "build/libs/cosmicdungeon-$game.jar" "$server"
       - uses: actions/upload-artifact@v7
         with:
           name: native-decoder-check
