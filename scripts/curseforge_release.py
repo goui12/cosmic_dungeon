@@ -92,10 +92,12 @@ def validate(tag, root=ROOT):
                                   "sha256": digest(path)} for role, path in files.items()}}
 
 
-def request(path, token, data=None, content_type=None):
+def request(path, token, data=None, content_type=None, *, content_length=None):
     headers = {"X-Api-Token": token, "User-Agent": "CosmicDungeon-Publisher/1.0"}
     if content_type:
         headers["Content-Type"] = content_type
+    if content_length is not None:
+        headers["Content-Length"] = str(content_length)
     req = urllib.request.Request(API + path, data=data, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=180) as response:

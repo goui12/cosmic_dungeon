@@ -80,6 +80,27 @@ in `config/fml.toml`, preserving unrelated settings. Never put the helper on the
 This one-time profile setup can also be distributed as a CurseForge modpack after a
 separate modpack project is created. The main mod upload does not distribute a world/map.
 
+## CosmicVideos distribution
+
+Project `1838591` distributes the optional CosmicVideos client mod. Upload the verified
+`CosmicVideos-<version>.jar` and `CosmicVideos-<version>-receipt.json` as release assets
+on the matching published GitHub tag. For a packaging-workflow build, rename its
+`media-receipt.json` to that release filename. The source movie stays outside Git.
+
+Run **CurseForge Release** on `main` with the existing `tag` and `cosmicvideos_only`
+selected. This submits the verified JAR to the CosmicVideos project with the Client,
+NeoForge, Java 21 and Minecraft version labels, and requires Cosmic Dungeon.
+The action checks the previous gameplay acceptance receipt and both the archive and
+embedded movie hashes. Its upload streams from the runner’s disk.
+
+The same GitHub release holds `cosmicvideos-curseforge-attempt.json` and, once accepted,
+`cosmicvideos-curseforge-accepted.json` with the returned CurseForge file ID. On an
+interrupted upload, inspect the author console and the workflow’s receipt artifact.
+If CurseForge accepted it, record its confirmed ID with the same identity in the
+accepted receipt. Clear an attempt for another submission only after confirming that
+CurseForge did not receive that file. A repeated dispatch with a valid accepted receipt
+reports the existing ID. App availability follows CurseForge moderation.
+
 ## Receipts, retries, and moderation
 
 The publisher records source commit, both SHA256 hashes, project IDs and returned file IDs.

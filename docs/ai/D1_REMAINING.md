@@ -1,6 +1,6 @@
 # November 28 gameplay, developer tools, and CosmicVideos
 
-[Eight-batch scope and Batch 8.5 production receipt](tasks/DUNGEON_VIDEO_AND_AUTHORING_20261128.md) · [1.8.17 Beta 1 changes](../releases/1.8.17-beta.1.md). One release batch remains open. Batch 8.5 packaged the supplied 4K intro and verified its checksum, size and a native decode sample. Licensed in-game checks remain in TESTING. CurseForge publication and official-server delivery are pending.
+[Eight-batch scope and Batch 8.5 production receipt](tasks/DUNGEON_VIDEO_AND_AUTHORING_20261128.md) · [1.8.17 Beta 1 changes](../releases/1.8.17-beta.1.md). One release batch remains open. Batch 8.5 packaged the supplied 4K intro and verified its checksum, size and a native decode sample. Licensed in-game checks remain in TESTING. CurseForge accepted the gameplay beta (file `9879473`) and loading-screen companion (`9879471`). The verified CosmicVideos JAR is on the [GitHub prerelease](https://github.com/goui12/cosmic_dungeon/releases/tag/v1.8.17-beta.1). [CosmicVideos publication](../CURSEFORGE_RELEASES.md#cosmicvideos-distribution) to project `1838591` and official-server delivery are tracked separately.
 
 # Dungeon 1 tutorial and Watson
 
