@@ -56,6 +56,8 @@ final class MediaPlayback implements AutoCloseable {
             try {
                 input = source.call();
                 requireActive();
+                Arm64DecoderSupport.prepare();
+                requireActive();
                 audioWorker.start();
                 playVideo();
                 videoEnded = true;

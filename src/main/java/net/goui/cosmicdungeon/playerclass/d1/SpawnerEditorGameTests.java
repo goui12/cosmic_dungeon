@@ -143,7 +143,8 @@ public final class SpawnerEditorGameTests {
             var zombie=new Zombie(EntityType.ZOMBIE,f.level);
             var sword=new ItemStack(Items.DIAMOND_SWORD);sword.setDamageValue(17);zombie.setItemSlot(EquipmentSlot.MAINHAND,sword.copy());
             zombie.setCustomName(Component.literal("Weighted authored name"));
-            zombie.getPersistentData().putString("cosmicdungeon:spawner_intrinsic_drops","authored-marker");
+            zombie.getPersistentData().putString("cosmicdungeon:spawner_intrinsic_drops","obsolete-marker");
+            zombie.getPersistentData().putString("custom:author_note","authored-marker");
             var before=SpawnerEditorDraft.empty();
             var after=new SpawnerEditorDraft("minecraft:zombie","",false,false,0,200,800,true,true,true,true,true);
             var tag=SpawnerEditorConfig.patch(new CompoundTag(),before,after).getCompoundOrEmpty("SpawnerPreset");
@@ -156,8 +157,11 @@ public final class SpawnerEditorGameTests {
                     "All five generic flags affect the actual native mob");
             f.check(zombie.getCustomName()==null,"Explicit clear overrides weighted and maintained mob names");
             f.check(ItemStack.matches(sword,zombie.getMainHandItem()),"Metadata-only preset leaves authored native equipment untouched");
-            f.check(zombie.getPersistentData().getStringOr("cosmicdungeon:spawner_intrinsic_drops","").equals("authored-marker"),
-                    "Metadata-only preset leaves entity intrinsic loot untouched");
+            f.check(net.goui.cosmicdungeon.block.entity.CosmicSpawnerEntityIntrinsicDropData.readRules(zombie)
+                            .filter(java.util.Map::isEmpty).isPresent(),
+                    "A spawner with no authored rows installs an explicit empty loot table");
+            f.check(zombie.getPersistentData().getStringOr("custom:author_note","").equals("authored-marker"),
+                    "Applying the empty spawner loot table preserves unrelated authored data");
             var captain=new SpawnerEditorDraft("minecraft:pillager","",true,false,0,200,800,false,false,false,false,false);
             var captainTag=SpawnerEditorConfig.patch(new CompoundTag(),before,captain).getCompoundOrEmpty("SpawnerPreset");
             var pillager=new Pillager(EntityType.PILLAGER,f.level);

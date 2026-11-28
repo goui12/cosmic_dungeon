@@ -3,7 +3,24 @@ plugins { id 'java-library' }
 group = rootProject.group
 version = rootProject.version
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-repositories { mavenCentral() }
+repositories {
+    mavenCentral()
+    // Raw Debian archives provide VA/DRM and udev sidecars absent from the ARM64 preset.
+    // Keep the exact pools isolated from normal Maven dependency resolution.
+    ['libva': 'libv/libva', 'libdrm': 'libd/libdrm', 'systemd': 's/systemd'].each { family, pool ->
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = "debian_${family}"
+                    url = uri("https://deb.debian.org/debian/pool/main/${pool}/")
+                    patternLayout { artifact '[module]_[revision]_arm64.deb' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup("debian.${family}") }
+        }
+    }
+}
 
 // Compile against the exact mapped Minecraft/NeoForge classes and the small client playback
 // contract already compiled by the main project. Neither project bundles the other's classes.
@@ -26,6 +43,10 @@ dependencies {
 def javaCppVersion = '1.5.14'
 def ffmpegVersion = "8.1.2-${javaCppVersion}"
 dependencies {
+    add('decoderNatives', 'debian.libva:libva2:2.17.0-1@deb')
+    add('decoderNatives', 'debian.libva:libva-drm2:2.17.0-1@deb')
+    add('decoderNatives', 'debian.libdrm:libdrm2:2.4.114-1+b1@deb')
+    add('decoderNatives', 'debian.systemd:libudev1:252.39-1~deb12u2@deb')
     add('decoderApi', "org.bytedeco:javacv:${javaCppVersion}")
     add('decoderApi', "org.bytedeco:javacpp:${javaCppVersion}")
     add('decoderApi', "org.bytedeco:ffmpeg:${ffmpegVersion}")
@@ -75,7 +96,8 @@ decoderArguments.artifacts.from(decoderApi, decoderNatives)
 def configurePackage = { Exec task, media, target, boolean fixture ->
     task.dependsOn(codeJar, rootRuntime)
     task.inputs.files(media.map { new File(it) })
-    task.inputs.files(codeJar.flatMap { it.archiveFile }, rootRuntime.flatMap { it.archiveFile }, packageScript)
+    task.inputs.files(codeJar.flatMap { it.archiveFile }, rootRuntime.flatMap { it.archiveFile },
+            fileTree('packaging') { include '*.py' })
     task.outputs.file(target)
     def arguments = [python.get(), packageScript, '--code', codeJar.get().archiveFile.get().asFile,
             '--runtime', rootRuntime.get().archiveFile.get().asFile, '--media', media.getOrElse(''),

@@ -11,8 +11,23 @@ import net.minecraft.network.chat.Component;
 
 /** A NeoForge GUI layer leaves the current menu alive while the local presentation runs. */
 public final class QuestIntroScreen extends Screen {
-    private static WeakReference<ClientPacketListener> requestedOn = new WeakReference<>(null);
-    private static int requestedMenu = -1;
+    private static final Pending<ClientPacketListener> pending = new Pending<>();
+
+    static final class Pending<T> {
+        private WeakReference<T> requester = new WeakReference<>(null);
+        private int menu;
+
+        void expect(T connection, int containerId) {
+            requester = new WeakReference<>(connection);
+            menu = containerId;
+        }
+
+        boolean take(T connection, int containerId) {
+            if (connection == null || requester.get() != connection || menu != containerId) return false;
+            requester.clear();
+            return true;
+        }
+    }
     private final Screen parent;
     private final QuestIntro intro = new QuestIntro();
 
@@ -22,18 +37,15 @@ public final class QuestIntroScreen extends Screen {
     }
 
     public static void expectingConfirmation(int containerId) {
-        requestedMenu = containerId;
-        requestedOn = new WeakReference<>(Minecraft.getInstance().getConnection());
+        pending.expect(Minecraft.getInstance().getConnection(), containerId);
     }
 
     public static void confirmed(int containerId) {
         var mc = Minecraft.getInstance();
         var connection = mc.getConnection();
-        if (connection == null || mc.player == null || requestedOn.get() != connection || requestedMenu != containerId) return;
+        if (mc.player == null || !pending.take(connection, containerId)) return;
         // The only sender is the server's committed, personal AGREEMENT -> MAP transition.
         // Even when the player closed the selector before its response arrived, present the confirmation.
-        requestedOn.clear();
-        requestedMenu = -1;
         var overlay = new QuestIntroScreen(mc.screen);
         overlay.intro.accepted();
         if (overlay.parent == null) mc.setScreen(overlay); // also releases the cursor

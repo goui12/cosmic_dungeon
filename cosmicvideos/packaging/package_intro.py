@@ -12,6 +12,8 @@ import zipfile
 from fractions import Fraction
 from pathlib import Path
 
+from arm64_libraries import resources as arm64_resources
+
 LIMIT = 2_000_000_000  # Conservative decimal interpretation of CurseForge's limit.
 MP4 = "cosmicvideos/media/intro.mp4"
 META = "cosmicvideos/media/intro.properties"
@@ -78,7 +80,10 @@ def include_decoder(name):
 
 def write_decoder(dest, dependencies):
     names = set(dest.namelist())
-    for path in sorted(dependencies, key=lambda p: p.name):
+    for name, data in arm64_resources(p for p in dependencies if p.suffix == ".deb"):
+        dest.writestr(zip_info(name, zipfile.ZIP_DEFLATED), data)
+        names.add(name)
+    for path in sorted((p for p in dependencies if p.suffix != ".deb"), key=lambda p: p.name):
         with zipfile.ZipFile(path) as dep:
             for entry in sorted(dep.infolist(), key=lambda z: z.filename):
                 name = entry.filename

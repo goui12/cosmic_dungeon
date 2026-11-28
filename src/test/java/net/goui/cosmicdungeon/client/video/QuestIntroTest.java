@@ -13,6 +13,21 @@ class QuestIntroTest {
         public void close() { closed++; }
     }
 
+    @Test void personalConfirmationCanArriveAfterSelectorClosesButOnlyOnceInThatSession() {
+        var pending = new QuestIntroScreen.Pending<Object>();
+        var firstConnection = new Object();
+        var secondConnection = new Object();
+        assertFalse(pending.take(firstConnection, 7)); // opening a menu is not an acceptance
+        pending.expect(firstConnection, 7);
+        assertFalse(pending.take(secondConnection, 7));
+        assertFalse(pending.take(firstConnection, 8));
+        assertTrue(pending.take(firstConnection, 7)); // independent of the current screen
+        assertFalse(pending.take(firstConnection, 7));
+        pending.expect(secondConnection, 7); // menu ids are reused after reconnect
+        assertFalse(pending.take(firstConnection, 7));
+        assertTrue(pending.take(secondConnection, 7));
+    }
+
     @Test void missingAddonCanContinueAndDuplicateIsIgnored() {
         var intro = new QuestIntro();
         intro.accepted(false, () -> fail("Missing addon must never be loaded"));

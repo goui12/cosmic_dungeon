@@ -15,3 +15,12 @@ FFmpeg source: https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
 Binary build recipe: https://github.com/bytedeco/javacpp-presets/blob/1.5.14/ffmpeg/cppbuild.sh
 Original artifacts: https://repo.maven.apache.org/maven2/org/bytedeco/ffmpeg/8.1.2-1.5.14/
 JavaCPP native artifacts: https://repo.maven.apache.org/maven2/org/bytedeco/javacpp/1.5.14/
+
+On Linux ARM64, libva2/libva-drm2 2.17.0-1, libdrm2 2.4.114-1+b1 and
+libudev1 252.39-1~deb12u2 come from Debian Bookworm. Their complete
+copyright and license notices accompany the binaries in debian-libva2.txt,
+debian-libva-drm2.txt, debian-libdrm2.txt and debian-libudev1.txt in this
+same directory.
+https://deb.debian.org/debian/pool/main/libv/libva/
+https://deb.debian.org/debian/pool/main/libd/libdrm/
+https://deb.debian.org/debian/pool/main/s/systemd/

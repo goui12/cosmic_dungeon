@@ -4,6 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
+from arm64_libraries import resources as arm64_resources
 from package_intro import LIMIT, MP4, check_runtime, package, verify_media, write_media
 
 
@@ -34,6 +35,14 @@ class IntroPackagingTest(unittest.TestCase):
             out.truncate(LIMIT)
         with self.assertRaisesRegex(ValueError, "cannot fit"):
             package(None, None, str(self.source), "ffprobe", self.jar, [])
+
+    def test_arm64_requires_exact_pinned_libraries(self):
+        with self.assertRaisesRegex(ValueError, "Missing pinned ARM64"):
+            list(arm64_resources([]))
+        path = self.dir / "libva2.deb"
+        path.write_bytes(b"unverified binary")
+        with self.assertRaisesRegex(ValueError, "Unpinned"):
+            list(arm64_resources([path]))
 
     def test_decoder_and_video_are_excluded_from_main(self):
         for name in (MP4, "org/bytedeco/javacpp/Loader.class", "net/goui/cosmicvideos/Mod.class"):
