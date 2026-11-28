@@ -129,7 +129,7 @@ public final class SpawnerEditorService {
             switch(request.kind()){
                 case INSPECT -> {
                     entity(player,request.draft().entityId());var snapshot=SpawnerLootConfig.snapshot(s.working,request.draft().entityId(),server);
-                    reply(player,s,request,true,"Default table refreshed for "+snapshot.entityId()+".",snapshot);return;
+                    reply(player,s,request,true,"Configured drop table refreshed for "+snapshot.entityId()+".",snapshot);return;
                 }
                 case LOAD -> {
                     var loaded=SpawnerPresetFileStore.readPreset(server,request.name());

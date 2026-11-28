@@ -36,7 +36,7 @@ public final class SpawnerLootState {
         for (int i = 0; i < 6; i++)
             if (!gear[i].equals(originalGear[i]) && chance(gear[i]) < 0)
                 return "Gear chances must be percentages from 0 to 100. Reset preserves the original.";
-        return rules.size() > 128 ? "A spawner can have at most 128 configured loot rows." : "";
+        return rules.size() > Math.max(SpawnerLootDraft.MAX_RULES, originalRules.size()) ? "A spawner can have at most 128 configured loot rows." : "";
     }
     public boolean save(Rule value) {
         for (int i = 0; i < rules.size(); i++) if (rules.get(i).id().equals(value.id())) {

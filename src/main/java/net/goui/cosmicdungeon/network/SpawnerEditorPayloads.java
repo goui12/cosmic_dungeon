@@ -95,7 +95,7 @@ public final class SpawnerEditorPayloads {
         b.writeVarInt(rules.size());for(var r:rules){b.writeUtf(r.id(),64);b.writeUtf(r.itemId(),256);b.writeFloat(r.chance());b.writeVarInt(r.count());b.writeEnum(r.kind());b.writeNbt(r.template());}
     }
     private static List<SpawnerLootDraft.Rule> readRules(RegistryFriendlyByteBuf b){
-        int n=size(b,SpawnerLootDraft.MAX_RULES);var values=new ArrayList<SpawnerLootDraft.Rule>();
+        int n=size(b,SpawnerLootDraft.MAX_MIGRATED_RULES);var values=new ArrayList<SpawnerLootDraft.Rule>();
         for(int i=0;i<n;i++)values.add(new SpawnerLootDraft.Rule(b.readUtf(64),b.readUtf(256),b.readFloat(),b.readVarInt(),b.readEnum(IntrinsicDropRule.Kind.class),Objects.requireNonNull(b.readNbt())));return values;
     }
     private static void writeLoot(RegistryFriendlyByteBuf b,SpawnerLootDraft d){

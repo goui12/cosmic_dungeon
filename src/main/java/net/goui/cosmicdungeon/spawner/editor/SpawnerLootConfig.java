@@ -44,6 +44,11 @@ public final class SpawnerLootConfig {
             throw new IllegalArgumentException("Gear percentages must be 0–100.");
         if(!draft.dirty())return source;
         var baseline = migratedPreset(source);
+        if (draft.replaceRules() && draft.rules().size() > SpawnerLootDraft.MAX_RULES) {
+            var existing = baseline.getCompoundOrEmpty("intrinsicDropRules");
+            if (draft.rules().size() > existing.size() || draft.rules().stream().anyMatch(row -> !existing.contains(row.id())))
+                throw new IllegalArgumentException("A spawner can have at most 128 newly configured rows.");
+        }
         var ids=new HashSet<String>();
         if(draft.replaceRules())for(var rule:draft.rules()){
             if(!rule.id().matches("[A-Za-z0-9_-]{1,64}")||!ids.add(rule.id()))throw new IllegalArgumentException("Loot rule IDs must be unique and valid.");

@@ -6,9 +6,11 @@ import net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.IntrinsicDropRule
 /** Fractions retain authored precision; -1 gear values preserve current ownership/settings. */
 public record SpawnerLootDraft(List<Float> gear,boolean replaceRules,List<Rule> rules) {
     public static final int MAX_RULES=128;
+    // A supported full legacy table may also have six authored gear-slot rolls.
+    public static final int MAX_MIGRATED_RULES=MAX_RULES+6;
     public SpawnerLootDraft {
         gear=List.copyOf(gear);rules=List.copyOf(rules);
-        if(gear.size()!=6||rules.size()>MAX_RULES)throw new IllegalArgumentException("Loot draft exceeds its bounds.");
+        if(gear.size()!=6||rules.size()>MAX_MIGRATED_RULES)throw new IllegalArgumentException("Loot draft exceeds its bounds.");
     }
     public record Rule(String id,String itemId,float chance,int count,Kind kind,CompoundTag template) {
         public Rule(String id,String itemId,float chance,int count,Kind kind) {
@@ -25,7 +27,7 @@ public record SpawnerLootDraft(List<Float> gear,boolean replaceRules,List<Rule> 
     public record Snapshot(List<Float> gear,List<Rule> rules,List<DefaultDrop> defaults,String note,String entityId) {
         public Snapshot {
             gear=List.copyOf(gear);rules=List.copyOf(rules);defaults=List.copyOf(defaults);
-            if(gear.size()!=6||rules.size()>MAX_RULES||defaults.size()>256)throw new IllegalArgumentException("Loot snapshot exceeds editor limits.");
+            if(gear.size()!=6||rules.size()>MAX_MIGRATED_RULES||defaults.size()>256)throw new IllegalArgumentException("Loot snapshot exceeds editor limits.");
         }
         public static Snapshot empty(){return new Snapshot(Collections.nCopies(6,-1F),List.of(),List.of(),"","minecraft:pig");}
     }
