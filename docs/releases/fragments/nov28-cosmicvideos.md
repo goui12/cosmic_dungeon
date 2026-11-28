@@ -1,0 +1,1 @@
+Tamsin’s first personal quest acceptance offers the optional, client-only CosmicVideos intro. Skip or press Esc to return to her map. A missing add-on or a playback error offers Continue. The separate add-on includes its local decoder and the original 4K export when packaged with production media.

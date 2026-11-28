@@ -124,17 +124,7 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
                 var node = nodes.get(ids.get(column));
                 if (node == null) continue;
                 var bounds = tutorialLayout.node(row, column, page);
-                var info = display(node);
-                var caption = font.plainSubstrByWidth(info.getTitle().getString(), bounds.width() - 12);
-                var status = label(earned(node) ? "earned" : "unfinished");
-                var button = Button.builder(Component.literal(caption).withStyle(
-                                earned(node) ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.WHITE),
-                                b -> { selectedEntry = node.holder().id(); descriptionScroll = 0; })
-                        .bounds(bounds.x(), bounds.y(), bounds.width(), bounds.height())
-                        .tooltip(Tooltip.create(info.getTitle().copy().append("\n").append(status).append("\n").append(description(node))))
-                        .createNarration(defaultText -> info.getTitle().copy().append(". ").append(status).append(". ").append(description(node)))
-                        .build();
-                addRenderableWidget(button);
+                addRenderableWidget(new AchievementTile(bounds.x(), bounds.y(), bounds.width(), node));
             }
         }
     }
@@ -332,11 +322,13 @@ public final class CosmicAdvancementScreen extends Screen implements ClientAdvan
 
         AchievementTile(int x, int y, int w, AdvancementNode node) {
             super(x, y, w, AdvancementGalleryLayout.TILE_HEIGHT,
-                    display(node).getTitle().copy().append(". ").append(description(node)),
+                    display(node).getTitle().copy().append(". ").append(label(earned(node) ? "earned" : "unfinished"))
+                            .append(". ").append(description(node)),
                     button -> { selectedEntry = node.holder().id(); descriptionScroll = 0; }, DEFAULT_NARRATION);
             this.node = node;
             lines = font.split(display(node).getTitle(), w - 48);
-            setTooltip(Tooltip.create(display(node).getTitle().copy().append("\n").append(description(node))));
+            setTooltip(Tooltip.create(display(node).getTitle().copy().append("\n")
+                    .append(label(earned(node) ? "earned" : "unfinished")).append("\n").append(description(node))));
         }
 
         @Override protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {

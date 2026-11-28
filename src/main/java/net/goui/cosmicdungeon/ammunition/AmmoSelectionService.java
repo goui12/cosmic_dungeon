@@ -36,8 +36,9 @@ public final class AmmoSelectionService {
     private static boolean usable(ServerPlayer p,ItemStack weapon){
         return p.isAlive()&&!p.isSpectator()&&AmmoChoices.weapon(weapon)&&ClassItemEquipmentGuard.canUse(p,weapon);
     }
-    public static boolean permitted(ServerPlayer p,ItemStack ammo){
+    public static boolean permitted(ServerPlayer p,ItemStack weapon,ItemStack ammo){
         if(ammo.isEmpty()||!ClassItemEquipmentGuard.canUse(p,ammo))return false;
+        if (!AmmoChoices.rocketAllowed(p, weapon, ammo)) return false;
         String id=D1AbilityIdentity.identify(ammo);
         if(ammo.has(ModDataComponents.D1_ABILITY.get())&&id==null)return false;
         if(D1ProjectileAccess.permission(p,ammo,id)==D1CombatRules.Ammunition.DENIED)return false;
@@ -63,12 +64,12 @@ public final class AmmoSelectionService {
         int hand=hand(p,weapon);
         if(hand<0||!usable(p,weapon))return ItemStack.EMPTY;
         var state=state(p,hand);
-        var choices=AmmoChoices.collect(p,weapon,stack->permitted(p,stack));
+        var choices=AmmoChoices.collect(p,weapon,stack->permitted(p,weapon,stack));
         ItemStack wanted=state.initialized?state.selected:nativeChoice;
         var choice=AmmoChoices.select(choices,wanted,cycle);
         if(choice.stack().isEmpty()&&p.hasInfiniteMaterials()){
             var creative=((ProjectileWeaponItem)weapon.getItem()).getDefaultCreativeAmmo(p,weapon);
-            if(permitted(p,creative))choice=new AmmoChoices.Choice(-1,creative);
+            if(permitted(p,weapon,creative))choice=new AmmoChoices.Choice(-1,creative);
         }
         boolean changed=!state.initialized||!AmmoChoices.same(state.selected,choice.stack());
         boolean fallback=state.initialized&&!state.selected.isEmpty()&&AmmoChoices.index(choices,state.selected)<0;
@@ -91,7 +92,7 @@ public final class AmmoSelectionService {
         if((long)p.tickCount-state.lastCycle<4)return;
         state.lastCycle=p.tickCount;
         // First cycle starts after the same native-priority type that ordinary loading would select.
-        var choices=AmmoChoices.collect(p,weapon,stack->permitted(p,stack));
+        var choices=AmmoChoices.collect(p,weapon,stack->permitted(p,weapon,stack));
         ItemStack first=choices.isEmpty()?ItemStack.EMPTY:choices.getFirst().stack();
         resolve(p,weapon,first,true);
     }
@@ -102,7 +103,7 @@ public final class AmmoSelectionService {
     }
     public static boolean loadedAllowed(ServerPlayer p,ItemStack weapon){
         boolean allowed=usable(p,weapon)&&weapon.getOrDefault(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
-                net.minecraft.world.item.component.ChargedProjectiles.EMPTY).getItems().stream().allMatch(ammo->permitted(p,ammo));
+                net.minecraft.world.item.component.ChargedProjectiles.EMPTY).getItems().stream().allMatch(ammo->permitted(p,weapon,ammo));
         if(!allowed){
             var state=state(p,Math.max(0,hand(p,weapon)));
             if((long)p.tickCount-state.lastDenied>=20){

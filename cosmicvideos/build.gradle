@@ -1,0 +1,118 @@
+plugins { id 'java-library' }
+
+group = rootProject.group
+version = rootProject.version
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories { mavenCentral() }
+
+// Compile against the exact mapped Minecraft/NeoForge classes and the small client playback
+// contract already compiled by the main project. Neither project bundles the other's classes.
+sourceSets.main.compileClasspath += rootProject.sourceSets.main.compileClasspath
+dependencies { compileOnly rootProject.sourceSets.main.output }
+
+def decoderApi = configurations.create('decoderApi') {
+    transitive = false
+    canBeConsumed = false
+}
+def decoderNatives = configurations.create('decoderNatives') {
+    transitive = false
+    canBeConsumed = false
+}
+dependencies {
+    compileOnly files(decoderApi)
+    testCompileOnly files(decoderApi)
+}
+
+def javaCppVersion = '1.5.14'
+def ffmpegVersion = "8.1.2-${javaCppVersion}"
+dependencies {
+    add('decoderApi', "org.bytedeco:javacv:${javaCppVersion}")
+    add('decoderApi', "org.bytedeco:javacpp:${javaCppVersion}")
+    add('decoderApi', "org.bytedeco:ffmpeg:${ffmpegVersion}")
+    ['windows-x86_64', 'linux-x86_64', 'linux-arm64', 'macosx-x86_64', 'macosx-arm64'].each { platform ->
+        add('decoderNatives', "org.bytedeco:ffmpeg:${ffmpegVersion}:${platform}")
+        add('decoderNatives', "org.bytedeco:javacpp:${javaCppVersion}:${platform}")
+    }
+}
+
+tasks.processResources {
+    def metadata = [version: version.toString(), neo: rootProject.neo_version,
+                    minecraft: rootProject.minecraft_version, authors: rootProject.mod_authors]
+    inputs.properties(metadata)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(metadata) }
+}
+
+tasks.jar {
+    // Pure code intermediate. Only releaseJar produces a file for distribution.
+    archiveBaseName = 'CosmicVideos'
+    archiveClassifier = 'dev'
+    destinationDirectory = layout.buildDirectory.dir('intermediates')
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+    manifest.attributes('Automatic-Module-Name': 'net.goui.cosmicvideos', 'FMLModType': 'MOD',
+            'Implementation-Version': version.toString())
+}
+
+abstract class DecoderArguments implements CommandLineArgumentProvider {
+    @InputFiles @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getArtifacts()
+
+    @Override Iterable<String> asArguments() {
+        return artifacts.files.collect { it.absolutePath }.sort()
+    }
+}
+
+// e.g. gradlew :cosmicvideos:releaseJar -PcosmicVideo=C:/Users/Cameron/Downloads/Intro.mp4
+// Supply ffprobePath/pythonExecutable when the build host doesn't have them on PATH.
+def probe = providers.gradleProperty('ffprobePath').orElse('ffprobe')
+def python = providers.gradleProperty('pythonExecutable').orElse('python')
+def packageScript = layout.projectDirectory.file('packaging/package_intro.py').asFile
+def rootRuntime = rootProject.tasks.named('jar', Jar)
+def codeJar = tasks.named('jar', Jar)
+def decoderArguments = objects.newInstance(DecoderArguments)
+decoderArguments.artifacts.from(decoderApi, decoderNatives)
+
+def configurePackage = { Exec task, media, target, boolean fixture ->
+    task.dependsOn(codeJar, rootRuntime)
+    task.inputs.files(media.map { new File(it) })
+    task.inputs.files(codeJar.flatMap { it.archiveFile }, rootRuntime.flatMap { it.archiveFile }, packageScript)
+    task.outputs.file(target)
+    def arguments = [python.get(), packageScript, '--code', codeJar.get().archiveFile.get().asFile,
+            '--runtime', rootRuntime.get().archiveFile.get().asFile, '--media', media.getOrElse(''),
+            '--ffprobe', probe.get(), '--output', target.get().asFile]
+    if (fixture) arguments.add('--fixture')
+    arguments.add('--dependencies')
+    task.commandLine(arguments)
+    task.argumentProviders.add(decoderArguments)
+}
+
+tasks.register('releaseJar', Exec) { task ->
+    group = 'build'
+    description = 'Build and verify the distributable CosmicVideos client JAR from an external 4K MP4.'
+    def media = providers.gradleProperty('cosmicVideo').orElse(providers.environmentVariable('COSMIC_INTRO_MP4'))
+    configurePackage(task, media, layout.buildDirectory.file("libs/CosmicVideos-${version}.jar"), false)
+}
+
+tasks.register('fixtureJar', Exec) { task ->
+    group = 'verification'
+    description = 'Package an explicit test MP4 in a fixture-only JAR outside the release directory.'
+    configurePackage(task, providers.gradleProperty('cosmicVideoFixture'),
+            layout.buildDirectory.file('fixtures/CosmicVideos-fixture.jar'), true)
+}
+
+def packagingChecks = tasks.register('packagingChecks', Exec) {
+    group = 'verification'
+    inputs.files(fileTree('packaging') { include '*.py' })
+    commandLine(python.get(), '-B', '-m', 'unittest', 'discover', '-s', file('packaging'), '-v')
+}
+tasks.check { dependsOn(packagingChecks) }
+
+tasks.register('checkFixture', JavaExec) {
+    group = 'verification'
+    description = 'Decode the packaged test media with its bundled native libraries, without Minecraft or speakers.'
+    dependsOn(tasks.testClasses, tasks.named('fixtureJar'))
+    def fixture = layout.buildDirectory.file('fixtures/CosmicVideos-fixture.jar')
+    classpath = files(sourceSets.test.output, fixture)
+    mainClass = 'net.goui.cosmicvideos.client.IntroDecoderChecks'
+    args fixture.get().asFile.absolutePath
+}

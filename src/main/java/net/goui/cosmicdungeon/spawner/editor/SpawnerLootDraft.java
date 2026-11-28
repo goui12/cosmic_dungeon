@@ -1,5 +1,6 @@
 package net.goui.cosmicdungeon.spawner.editor;
 import java.util.*;
+import net.minecraft.nbt.CompoundTag;
 import net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.IntrinsicDropRule.Kind;
 
 /** Fractions retain authored precision; -1 gear values preserve current ownership/settings. */
@@ -9,8 +10,13 @@ public record SpawnerLootDraft(List<Float> gear,boolean replaceRules,List<Rule> 
         gear=List.copyOf(gear);rules=List.copyOf(rules);
         if(gear.size()!=6||rules.size()>MAX_RULES)throw new IllegalArgumentException("Loot draft exceeds its bounds.");
     }
-    public record Rule(String id,String itemId,float chance,int count,Kind kind) {
+    public record Rule(String id,String itemId,float chance,int count,Kind kind,CompoundTag template) {
+        public Rule(String id,String itemId,float chance,int count,Kind kind) {
+            this(id,itemId,chance,count,kind,new CompoundTag());
+        }
+        @Override public CompoundTag template() { return template.copy(); }
         public Rule {
+            template=template.copy();
             Objects.requireNonNull(id);Objects.requireNonNull(itemId);Objects.requireNonNull(kind);
             if(id.length()>64||itemId.length()>256)throw new IllegalArgumentException("Loot identifier too long.");
         }

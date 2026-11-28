@@ -43,11 +43,34 @@ class SpawnerLootConfigTest {
         var save=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,lookup);loaded.save(save);
         assertEquals(old,save.buildResult().getCompoundOrEmpty("intrinsicDropRules").getCompoundOrEmpty("a"));
     }
-    @Test void replacingRulesWithEmptyExplicitlyRestoresNativeLoot(){
+    @Test void replacingRulesWithEmptyClearsAllItemDrops(){
         var d=new SpawnerLootDraft(Collections.nCopies(6,-1F),true,List.of());
         var p=SpawnerLootConfig.patch(new CompoundTag(),"minecraft:zombie",d).getCompoundOrEmpty("SpawnerPreset");
         assertTrue(p.getBooleanOr("intrinsicDropsOverride",false));assertTrue(p.getCompoundOrEmpty("intrinsicDropRules").isEmpty());
         assertTrue(p.getCompoundOrEmpty("intrinsicDrops").isEmpty());
+    }
+    @Test void legacyEquippedChanceBecomesOneIndependentEditableRowWithComponents() {
+        var lookup=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var original=new CompoundTag();original.putInt("presetVersion",5);
+        original.putInt("dropMask",4);original.putFloat("drop_head",0.375F);
+        original.putFloat("drop_chest",1); // Unowned percentage must not create a row.
+        var helmet=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET);
+        helmet.setDamageValue(17);
+        var stack=SpawnerLootStack.encode(helmet,lookup);
+        original.put("eq_head",stack);original.put("eq_chest",stack.copy());original.putLong("unknown",987);
+        var preset=CosmicSpawnerPreset.load(TagValueInput.create(ProblemReporter.DISCARDING,lookup,original));
+        var rows=preset.getConfiguredIntrinsicDropRuleList();
+        assertEquals(1,rows.size());assertEquals(0.375F,rows.getFirst().chance());assertEquals(stack,rows.getFirst().template());
+        preset.upgradeDevelopmentData();
+        var output=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,lookup);preset.save(output);
+        var saved=output.buildResult();
+        assertEquals(987,saved.getLongOr("unknown",0));
+        var reloaded=CosmicSpawnerPreset.load(TagValueInput.create(ProblemReporter.DISCARDING,lookup,saved));
+        assertEquals(rows,reloaded.getConfiguredIntrinsicDropRuleList());
+        var source=new CompoundTag();source.put("SpawnerPreset",original);
+        var cleared=SpawnerLootConfig.patch(source,"minecraft:zombie",new SpawnerLootDraft(Collections.nCopies(6,-1F),true,List.of()));
+        assertTrue(CosmicSpawnerPreset.load(TagValueInput.create(ProblemReporter.DISCARDING,lookup,cleared.getCompoundOrEmpty("SpawnerPreset")))
+                .getConfiguredIntrinsicDropRules().isEmpty());
     }
     @Test void libraryAndLootCodecRoundTripKeepsKindsAndFractions(){
         var loot=new SpawnerLootDraft(Collections.nCopies(6,-1F),true,List.of(row("a",0.125F,64),row("b",1,1)));

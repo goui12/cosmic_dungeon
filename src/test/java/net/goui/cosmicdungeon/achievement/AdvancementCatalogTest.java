@@ -36,7 +36,7 @@ class AdvancementCatalogTest {
                 "achievements/dungeon_1_insane", "achievements/dungeon_1_ridiculous"));
         expected.add(TutorialAchievements.ROOT.getPath());
         for (var row : TutorialAchievements.PATH) for (var id : row) assertTrue(expected.add(id.getPath()));
-        assertEquals(51, expected.size());
+        assertEquals(50, expected.size());
         Set<String> actual = new HashSet<>();
         try (var paths = Files.walk(ROOT)) {
             for (Path path : paths.filter(p -> p.toString().endsWith(".json")).toList()) {
@@ -46,6 +46,7 @@ class AdvancementCatalogTest {
         assertEquals(expected, actual);
         assertFalse(expected.contains("achievements/first_player_trade"));
         assertFalse(expected.contains("pyroclast/boom"));
+        assertFalse(expected.contains(TutorialAchievements.RETIRED_SPAWNER.getPath()));
     }
 
     @Test void everyDisplayedAdvancementHasReadableCopyAndAnIntentionalIcon() throws Exception {
@@ -90,7 +91,7 @@ class AdvancementCatalogTest {
 
     @Test void retiredIdsRetainCriteriaWithoutPlayerFacingAwards() throws Exception {
         for (String id : new String[]{"dungeon_monsters", "player_classes", "pyroclast",
-                "pyroclast/boom", "achievements/first_player_trade"}) {
+                "pyroclast/boom", "achievements/first_player_trade", TutorialAchievements.RETIRED_SPAWNER.getPath()}) {
             JsonObject advancement = json(ROOT.resolve(id + ".json"));
             assertFalse(advancement.has("display"), id);
             assertFalse(advancement.has("rewards"), id);

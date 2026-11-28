@@ -2,6 +2,12 @@ package net.goui.cosmicdungeon.block.entity;
 
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
@@ -16,6 +22,30 @@ public final class CosmicSpawnerAwareness {
     public static final String AWAKE = "cosmicdungeon:spawner_awake";
     public static final double DETECTION_RANGE = 8.0;
     private CosmicSpawnerAwareness() {}
+    private static boolean containsWither(CompoundTag entity) {
+        String id = entity.getStringOr("id", "");
+        if ("minecraft:wither".equals(id) || "wither".equals(id)) return true;
+        var passengers = entity.getListOrEmpty("Passengers");
+        for (int i = 0; i < passengers.size(); i++)
+            if (containsWither(passengers.getCompoundOrEmpty(i))) return true;
+        return false;
+    }
+
+    public static boolean allowedBySight(ServerLevel level, BlockPos pos, int range, CompoundTag spawnEntity) {
+        if (!containsWither(spawnEntity)) return true;
+        Vec3 center = Vec3.atCenterOf(pos);
+        var candidates = range < 0 ? level.players() :
+                level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class,new AABB(pos).inflate(range));
+        for (var player : candidates) {
+            if (!player.isAlive() || player.isCreative() || player.isSpectator()) continue;
+            if (range >= 0 && player.distanceToSqr(center) >= (double) range * range) continue;
+            var hit = level.clip(new ClipContext(player.getEyePosition(), center, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, player));
+            if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos)) return true;
+        }
+        return false;
+    }
+
     static boolean managed(Entity entity) {
         return entity.getTags().stream().anyMatch(tag -> CosmicSpawnerEntities.position(tag) != null);
     }

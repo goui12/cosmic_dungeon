@@ -132,6 +132,7 @@ public final class MercenaryEntity extends PathfinderMob implements OwnableEntit
         this.run=run;this.contract=contract;setUUID(contract.id());
         setCustomName(net.minecraft.network.chat.Component.literal(contract.name()));
         setCustomNameVisible(true);
+        MercenaryFireworks.equipCrossbow(this);
     }
     public MercenaryContract contract(){return contract;}
     public long runId(){return run;}
@@ -161,6 +162,7 @@ public final class MercenaryEntity extends PathfinderMob implements OwnableEntit
         fireworks=in.read("mercenary_fireworks",MercenaryFireworkStock.CODEC).orElseGet(MercenaryFireworkStock::initial);
         lightning=in.read("mercenary_lightning",MercenaryLightningState.CODEC).orElseGet(MercenaryLightningState::initial);
         rest=in.read("mercenary_rest",MercenaryRest.CODEC).orElse(null);
+        MercenaryFireworks.equipCrossbow(this);
         if(rest!=null)sleep();
     }
 }

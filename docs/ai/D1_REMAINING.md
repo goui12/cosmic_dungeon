@@ -1,3 +1,7 @@
+# November 28 gameplay, developer tools, and CosmicVideos
+
+[Eight-batch scope and acceptance](tasks/DUNGEON_VIDEO_AND_AUTHORING_20261128.md) · [1.8.17 Beta 1 changes](../releases/1.8.17-beta.1.md). The PR records automated verification. The add-on has its own media and playback acceptance.
+
 # Dungeon 1 tutorial and Watson
 
 [Two-batch implementation and acceptance](tasks/D1_TUTORIAL_WATSON_20261127.md) · [1.8.16 Beta 1](../releases/1.8.16-beta.1.md). Batch 1 contains five parallel assignments. Batch 2 reviews the integrated result. The pull request and release workflow record source validation and publication; the deployment receipt records official-server delivery.

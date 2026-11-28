@@ -87,6 +87,17 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.bump('beta', self.root)
 
+    def test_optional_video_content_is_excluded_from_game_and_loading_jars(self):
+        for jar_path in sorted((self.root / 'build/libs').glob('*.jar')):
+            with self.subTest(jar=jar_path.name):
+                original = jar_path.read_bytes()
+                for entry in ('intro.mp4', 'org/bytedeco/ffmpeg/global/avcodec.class'):
+                    with zipfile.ZipFile(jar_path, 'a') as jar:
+                        jar.writestr(entry, b'fixture')
+                    with self.assertRaisesRegex(ValueError, 'Optional CosmicVideos content'):
+                        p.validate('v1.5.2-beta.1', self.root)
+                    jar_path.write_bytes(original)
+
     def test_actual_jar_metadata_is_checked(self):
         self.assertEqual(p.validate('v1.5.2-beta.1', self.root)['release_type'], 'beta')
         with self.assertRaises(ValueError):

@@ -19,6 +19,7 @@ public final class MercenaryFireworkGameTests {
                 List.of(level.dimension().location().toString()),1,"ACTIVE","",0,List.of(contract.hirer()),List.of(),List.of())
                 .withMercenaries(List.of(contract));
         var merc=new MercenaryEntity(ModEntities.MERCENARY.get(),level);merc.initialize(runId,contract);
+        helper.assertTrue(merc.getMainHandItem().is(Items.CROSSBOW),Component.literal("Hired Pyroclast comes equipped with a crossbow"));
         merc.fireworks(new MercenaryFireworkStock(2,123));merc.supplies().set(0,new ItemStack(Items.DIAMOND,3));
         try{
             for(int i=0;i<3;i++)MercenarySkills.record(data,run,contract,MercenarySkill.FIREWORKS);
@@ -28,6 +29,7 @@ public final class MercenaryFireworkGameTests {
             var restored=new MercenaryEntity(ModEntities.MERCENARY.get(),level);
             restored.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),output.buildResult()));
             restored.resumeAfterRest();
+            helper.assertTrue(restored.getMainHandItem().is(Items.CROSSBOW),Component.literal("Issued crossbow survives rest and reload"));
             helper.assertTrue(restored.fireworks().equals(new MercenaryFireworkStock(2,123))
                     &&restored.supplies().getFirst().getCount()==3,Component.literal("Death and native save/reload retain stock, timer and supplies"));
             helper.assertTrue(MercenarySkills.level(restored,MercenarySkill.FIREWORKS)==3

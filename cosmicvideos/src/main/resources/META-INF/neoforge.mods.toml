@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved; third-party decoder licenses in META-INF/licenses/cosmicvideos"
+
+[[mods]]
+modId="cosmicvideos"
+version="${version}"
+displayName="CosmicVideos"
+authors="${authors}"
+description="Plays the optional local 4K opening cinematic for Cosmic Dungeon."
+
+[[dependencies.cosmicvideos]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.cosmicvideos]]
+modId="neoforge"
+type="required"
+versionRange="[${neo},)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.cosmicvideos]]
+modId="cosmicdungeon"
+type="required"
+versionRange="[${version},)"
+ordering="AFTER"
+side="CLIENT"

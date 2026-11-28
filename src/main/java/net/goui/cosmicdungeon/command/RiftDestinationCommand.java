@@ -90,11 +90,21 @@ public final class RiftDestinationCommand {
         if (!AccessPolicy.isDeveloper(player)) return Authority.deny(src);
 
         String name = cleanName(nameRaw);
-        var destination = RiftRegistryData.get(src.getServer()).getDestination(name).orElse(null);
+        var registry = RiftRegistryData.get(src.getServer());
+        var destination = registry.getDestination(name).orElse(null);
+        if (destination == null) {
+            var matches = registry.listDestinationNamesSorted().stream().filter(name::equalsIgnoreCase).toList();
+            if (matches.size() > 1) {
+                src.sendFailure(Component.literal("Use the exact destination name: " + String.join(", ", matches)));
+                return 0;
+            }
+            if (!matches.isEmpty()) destination = registry.getDestination(matches.getFirst()).orElse(null);
+        }
         if (destination == null) {
             src.sendFailure(Component.literal("No such destination: " + name));
             return 0;
         }
+        String canonicalName = destination.name();
         ResourceLocation dimensionId = ResourceLocation.tryParse(destination.dimensionId());
         if (dimensionId == null) {
             src.sendFailure(Component.literal("Invalid dimension for destination " + name + "."));
@@ -108,7 +118,7 @@ public final class RiftDestinationCommand {
             src.sendFailure(Component.literal("This dungeon instance is unavailable."));
             return 0;
         }
-        var route = DungeonTravelRouter.resolveRift(player, name, dimension.get(), destination.pos(), false);
+        var route = DungeonTravelRouter.resolveRift(player, canonicalName, dimension.get(), destination.pos(), false);
         if (route instanceof DungeonTravelRouter.Result.Rejected rejected) {
             src.sendFailure(Component.literal(rejected.message()));
             return 0;
@@ -118,7 +128,7 @@ public final class RiftDestinationCommand {
             src.sendFailure(Component.literal("Could not land safely at destination " + name + "."));
             return 0;
         }
-        src.sendSuccess(() -> Component.literal("Teleported to " + destination.name() + "."), false);
+        src.sendSuccess(() -> Component.literal("Teleported to " + canonicalName + "."), false);
         return 1;
     }
 

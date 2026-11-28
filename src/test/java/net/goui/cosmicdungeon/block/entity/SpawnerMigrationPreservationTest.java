@@ -21,7 +21,7 @@ final class SpawnerMigrationPreservationTest {
         var components=new CompoundTag();components.putString("futuremod:component","untouched");opaque.put("components",components);
         old.put("eq_mainhand",opaque);old.putLong("future_preset_field",8123);
         var preset=load(old);assertEquals(old,save(preset));
-        preset.upgradeDevelopmentData();var expected=old.copy();expected.putInt("presetVersion",5);
+        preset.upgradeDevelopmentData();var expected=old.copy();expected.putInt("presetVersion",net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.PRESET_VERSION);
         assertEquals(expected,save(preset));assertEquals(expected,save(load(save(preset))));
         var reloaded=load(save(preset));reloaded.setCustomName(net.minecraft.network.chat.Component.literal("Changed"));
         var edited=save(reloaded);

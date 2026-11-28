@@ -96,10 +96,17 @@ public final class AmmoKeybindClient {
     }
     @SubscribeEvent public static void projectile(LivingGetProjectileEvent event){
         var mc=Minecraft.getInstance();
-        if(!current(mc)||event.getEntity()!=mc.player||event.getProjectileWeaponItemStack()!=weapon(mc,view.hand()))return;
+        if (mc.player == null || event.getEntity() != mc.player) return;
+        var weapon = event.getProjectileWeaponItemStack();
+        if (!AmmoChoices.weapon(weapon)) return;
+        if (!AmmoChoices.rocketAllowed(mc.player, weapon, event.getProjectileItemStack())) {
+            event.setProjectileItemStack(ItemStack.EMPTY);
+        }
+        if(!current(mc)||weapon!=weapon(mc,view.hand()))return;
         if(view.slot()<0)return;
         var actual=mc.player.getInventory().getItem(view.slot());
-        if(AmmoChoices.same(actual,view.selected())&&!actual.isEmpty())event.setProjectileItemStack(actual);
+        if(AmmoChoices.same(actual,view.selected())&&!actual.isEmpty()&&AmmoChoices.rocketAllowed(mc.player, weapon, actual))
+            event.setProjectileItemStack(actual);
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(key!=null)while(key.consumeClick()){}
@@ -111,7 +118,7 @@ public final class AmmoKeybindClient {
     @SubscribeEvent public static void render(RenderGuiEvent.Post event){
         var mc=Minecraft.getInstance();
         if(!current(mc)||mc.screen!=null||mc.options.hideGui||hand(mc)!=view.hand())return;
-        var weapon=weapon(mc,view.hand());if(!AmmoChoices.weapon(weapon))return;
+        var weapon=weapon(mc,view.hand());if(!AmmoChoices.weapon(weapon)||!AmmoChoices.rocketAllowed(mc.player,weapon,view.selected()))return;
         int width=Math.min(200,mc.getWindow().getGuiScaledWidth()-12);
         int x=(mc.getWindow().getGuiScaledWidth()-width)/2,y=mc.getWindow().getGuiScaledHeight()-80;
         var graphics=event.getGuiGraphics();graphics.fill(x,y,x+width,y+34,0xC0202028);

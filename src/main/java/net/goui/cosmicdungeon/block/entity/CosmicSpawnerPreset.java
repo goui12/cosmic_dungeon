@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.monster.PatrollingMonster;
 import net.minecraft.world.entity.raid.Raid;
@@ -25,7 +26,7 @@ import org.slf4j.Logger;
 
 public final class CosmicSpawnerPreset {
     private static final Logger LOGGER = LogUtils.getLogger();
-    public static final int PRESET_VERSION = 5;
+    public static final int PRESET_VERSION = 6;
     public static final int LEGACY_1_5_0_PRESET_VERSION = 2;
     public static final String LEGACY_INTRINSIC_DROPS_KEY = "intrinsicDrops";
     public static final String INTRINSIC_DROP_RULES_KEY = "intrinsicDropRules";
@@ -42,14 +43,23 @@ public final class CosmicSpawnerPreset {
     // Untouched old presets retain every original component/tag, even values unknown to this reader.
     private net.minecraft.nbt.CompoundTag preservedPayload;
     private boolean preservedUnchanged=true;
+    private CompoundTag lootSnapshot;
     public int savedVersion(){return savedVersion;}
     public boolean needsDevelopmentUpgrade(){return savedVersion<PRESET_VERSION;}
     public void upgradeDevelopmentData(){
         if(!needsDevelopmentUpgrade())return;
-        if(preservedPayload!=null)preservedPayload.putInt("presetVersion",PRESET_VERSION);
+        if(preservedPayload!=null) {
+            preservedPayload = migrateGear(preservedPayload, legacyNativeEquipment);
+            preservedPayload.putInt("presetVersion",PRESET_VERSION);
+        }
         savedVersion=PRESET_VERSION;
     }
     private void edited(String... keys){
+        lootSnapshot = null;
+        if (preservedUnchanged && preservedPayload != null && savedVersion < PRESET_VERSION) {
+            preservedPayload = migrateGear(preservedPayload, legacyNativeEquipment);
+            savedVersion = PRESET_VERSION;
+        }
         preservedUnchanged=false;
         if(preservedPayload!=null){preservedPayload.remove("presetVersion");for(String key:keys)preservedPayload.remove(key);}
     }
@@ -75,19 +85,24 @@ public final class CosmicSpawnerPreset {
      * for one item stack. The id is stable save data so chat buttons can target
      * duplicate item rows safely after /spawner info refreshes.
      */
-    public record IntrinsicDropRule(String id, ResourceLocation itemId, float chance, int count, Kind kind) {
+    public record IntrinsicDropRule(String id, ResourceLocation itemId, float chance, int count, Kind kind, CompoundTag template) {
+        public IntrinsicDropRule(String id, ResourceLocation itemId, float chance, int count, Kind kind) {
+            this(id, itemId, chance, count, kind, new CompoundTag());
+        }
+        @Override public CompoundTag template() { return template.copy(); }
         public static final int MIN_COUNT = 1;
         public static final int MAX_COUNT = 64;
 
         public IntrinsicDropRule {
+            template = template.copy();
             id = sanitizeRuleId(id);
             chance = clampChance(chance);
             count = clampCount(count);
             kind = kind == null ? Kind.UNKNOWN_CONFIGURED : kind;
         }
 
-        public IntrinsicDropRule withChance(float newChance) { return new IntrinsicDropRule(id, itemId, newChance, count, kind); }
-        public IntrinsicDropRule withCount(int newCount) { return new IntrinsicDropRule(id, itemId, chance, newCount, kind); }
+        public IntrinsicDropRule withChance(float newChance) { return new IntrinsicDropRule(id, itemId, newChance, count, kind, template); }
+        public IntrinsicDropRule withCount(int newCount) { return new IntrinsicDropRule(id, itemId, chance, newCount, kind, template); }
 
         public enum Kind {
             UNKNOWN_CONFIGURED,
@@ -102,6 +117,23 @@ public final class CosmicSpawnerPreset {
     public void setIllagerCaptainVariant(){edited("entityType","illagerCaptainVariant");this.entityTypeId=ResourceLocation.withDefaultNamespace("pillager"); this.illagerCaptainVariant=true;}
     public void setCustomName(Component n){edited("customName");this.customName=n;} public Component getCustomName(){return customName;}
     public ItemStack getEquipment(Slot s){return equipment.get(s);} public void setEquipment(Slot s, ItemStack st){edited("eq_"+s.id,"equipmentMask","dropMask");equipment.put(s,st.copy());equipmentMask |= 1 << s.ordinal();dropMask |= 1 << s.ordinal();} public float getDropChance(Slot s){return dropChances.get(s);} public void setDropChance(Slot s,float f){edited("drop_"+s.id,"dropMask");dropChances.put(s,Math.max(0f,Math.min(1f,f)));dropMask |= 1 << s.ordinal();}
+    public void setEquipmentLoot(Slot slot, float chance, net.minecraft.core.HolderLookup.Provider registries) {
+        var stack = getEquipment(slot);
+        String id = "legacy_gear_" + slot.id;
+        if (stack.isEmpty()) {
+            removeConfiguredIntrinsicDropRule(id);
+            return;
+        }
+        edited(INTRINSIC_DROP_RULES_KEY, LEGACY_INTRINSIC_DROPS_KEY, "intrinsicDropsOverride");
+        intrinsicDropsOverride = true;
+        var itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        intrinsicDropRules.put(id, new IntrinsicDropRule(id, itemId, chance, stack.getCount(),
+                IntrinsicDropRule.Kind.CUSTOM_ADDITION, SpawnerLootStack.encode(stack,registries)));
+    }
+    public float equipmentLootChance(Slot slot) {
+        var rule = intrinsicDropRules.get("legacy_gear_" + slot.id);
+        return rule == null ? 0 : rule.chance();
+    }
     public Map<ResourceLocation, Float> getIntrinsicDropChances(){
         Map<ResourceLocation, Float> chances = new HashMap<>();
         intrinsicDropRules.values().forEach(rule -> chances.putIfAbsent(rule.itemId(), rule.chance()));
@@ -118,7 +150,7 @@ public final class CosmicSpawnerPreset {
         int safeCount = clampCount(count);
         for (IntrinsicDropRule rule : intrinsicDropRules.values()) {
             if (rule.itemId().equals(itemId) && rule.count() == safeCount) {
-                IntrinsicDropRule updated = new IntrinsicDropRule(rule.id(), itemId, chance, safeCount, kind);
+                IntrinsicDropRule updated = new IntrinsicDropRule(rule.id(), itemId, chance, safeCount, kind, rule.template());
                 intrinsicDropRules.put(rule.id(), updated);
                 return updated;
             }
@@ -167,6 +199,7 @@ public final class CosmicSpawnerPreset {
                 SpawnerTagFields.write(rawRules.get(e.getKey()),ruleOut);legacyIntrinsic.putFloat(rule.itemId().toString(),rule.chance());continue;
             }
             SpawnerTagFields.write(unknownRules.getOrDefault(e.getKey(),new net.minecraft.nbt.CompoundTag()),ruleOut);
+            if (!rule.template().isEmpty()) ruleOut.store("stack", CompoundTag.CODEC, rule.template());
             ruleOut.putString("id", rule.id());
             ruleOut.putString("item", rule.itemId().toString());
             ruleOut.putFloat("chance", rule.chance());
@@ -178,7 +211,9 @@ public final class CosmicSpawnerPreset {
         // An edit replaces only its owned fields. Keep opaque equipment/components and other authored keys.
         if(preservedPayload!=null)SpawnerTagFields.write(preservedPayload,out);
     }
-    public static CosmicSpawnerPreset load(ValueInput in){
+    private CompoundTag legacyNativeEquipment = new CompoundTag();
+    public static CosmicSpawnerPreset load(ValueInput in) { return load(in, new CompoundTag()); }
+    static CosmicSpawnerPreset load(ValueInput in, CompoundTag nativeEquipment){
         CosmicSpawnerPreset p=new CosmicSpawnerPreset();
         int presetVersion = in.getIntOr("presetVersion", LEGACY_1_5_0_PRESET_VERSION);
         if (presetVersion > PRESET_VERSION) {
@@ -201,9 +236,50 @@ public final class CosmicSpawnerPreset {
         in.child(INTRINSIC_DROP_RULES_KEY).ifPresent(child -> loadIntrinsicDropRules(child, p));
         in.child(LEGACY_INTRINSIC_DROPS_KEY).ifPresent(child -> loadLegacyIntrinsicDrops(child, p));
         p.preservedPayload=SpawnerTagFields.unknown(in,java.util.Set.of());
+        p.legacyNativeEquipment = nativeEquipment;
+        if (presetVersion < PRESET_VERSION) {
+            var migrated = migrateGear(p.preservedPayload, nativeEquipment);
+            var rows = migrated.getCompoundOrEmpty(INTRINSIC_DROP_RULES_KEY);
+            for (String id : rows.keySet()) {
+                var row = rows.getCompoundOrEmpty(id);
+                if (!p.intrinsicDropRules.containsKey(id) && row.contains("stack")) {
+                    var item = ResourceLocation.tryParse(row.getStringOr("item", ""));
+                    if (item != null) p.intrinsicDropRules.put(id, new IntrinsicDropRule(id,item,row.getFloatOr("chance",0),
+                            row.getIntOr("count",1),IntrinsicDropRule.Kind.CUSTOM_ADDITION,row.getCompoundOrEmpty("stack")));
+                }
+            }
+        }
         p.preservedUnchanged=true;
         return p;
     }
+    /** Legacy saves retain their raw representation until a development upgrade or an explicit edit. */
+    public static CompoundTag migrateGear(CompoundTag source, CompoundTag nativeEquipment) {
+        if (source.getIntOr("presetVersion", 2) >= PRESET_VERSION) return source.copy();
+        var out = source.copy();
+        var rows = out.getCompoundOrEmpty(INTRINSIC_DROP_RULES_KEY).copy();
+        int equipmentMask = out.getIntOr("equipmentMask", 63);
+        int dropMask = out.getIntOr("dropMask", 63);
+        for (var slot : Slot.values()) {
+            int bit = 1 << slot.ordinal();
+            float chance = out.getFloatOr("drop_" + slot.id, 0);
+            if ((dropMask & bit) == 0 || !(chance > 0) || !Float.isFinite(chance)) continue;
+            var stack = (equipmentMask & bit) != 0 ? out.getCompoundOrEmpty("eq_" + slot.id) : nativeEquipment.getCompoundOrEmpty(slot.id);
+            var item = ResourceLocation.tryParse(stack.getStringOr("id", ""));
+            if (item == null || item.getPath().equals("air")) continue;
+            String id = "legacy_gear_" + slot.id;
+            while (rows.contains(id)) id += "_";
+            var row = new CompoundTag();
+            row.putString("id", id); row.putString("item", item.toString());
+            row.putFloat("chance", clampChance(chance)); row.putInt("count", clampCount(stack.getIntOr("count", 1)));
+            row.putString("kind", IntrinsicDropRule.Kind.CUSTOM_ADDITION.name());
+            row.put("stack", stack.copy());
+            rows.put(id, row);
+        }
+        if (!rows.isEmpty()) out.put(INTRINSIC_DROP_RULES_KEY, rows);
+        out.putInt("presetVersion", PRESET_VERSION);
+        return out;
+    }
+
     private static void loadIntrinsicDropRules(ValueInput child, CosmicSpawnerPreset preset) {
         try {
             for (String key : child.keySet()) {
@@ -214,11 +290,11 @@ public final class CosmicSpawnerPreset {
                     float chance = ruleIn.getFloatOr("chance", 1.0f);
                     int count = ruleIn.getIntOr("count", 1);
                     IntrinsicDropRule.Kind kind = parseRuleKind(ruleIn.getStringOr("kind", IntrinsicDropRule.Kind.UNKNOWN_CONFIGURED.name()));
-                    IntrinsicDropRule rule = new IntrinsicDropRule(ruleId, itemId, chance, count, kind);
+                    IntrinsicDropRule rule = new IntrinsicDropRule(ruleId, itemId, chance, count, kind, ruleIn.read("stack", CompoundTag.CODEC).orElseGet(CompoundTag::new));
                     preset.intrinsicDropRules.put(rule.id(), rule);
                     preset.originalRules.put(rule.id(),rule);
                     preset.rawRules.put(rule.id(),SpawnerTagFields.unknown(ruleIn,java.util.Set.of()));
-                    preset.unknownRules.put(rule.id(),SpawnerTagFields.unknown(ruleIn,java.util.Set.of("id","item","chance","count","kind")));
+                    preset.unknownRules.put(rule.id(),SpawnerTagFields.unknown(ruleIn,java.util.Set.of("id","item","chance","count","kind","stack")));
                 });
             }
         } catch (NoSuchElementException ignored) {
@@ -248,9 +324,15 @@ public final class CosmicSpawnerPreset {
         }
     }
 
+    void applyLoot(Entity entity) {
+        if (isFutureVersion()) return;
+        if (lootSnapshot == null) lootSnapshot = CosmicSpawnerEntityIntrinsicDropData.snapshot(intrinsicDropRules);
+        CosmicSpawnerEntityIntrinsicDropData.install(entity, lootSnapshot);
+    }
+
     public void applyToEntity(Entity entity) {
         if (futurePayload != null) return; // Unknown semantics must not clear or replace authored mob data.
-        if(intrinsicDropsOverride) CosmicSpawnerEntityIntrinsicDropData.write(entity, intrinsicDropRules);
+        applyLoot(entity);
         if (customName != null || nameOverride) entity.setCustomName(customName);
 
         if (entity instanceof Mob mob) {

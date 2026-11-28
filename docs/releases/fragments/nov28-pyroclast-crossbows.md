@@ -1,0 +1,1 @@
+Only Pyroclasts can load and fire rockets from a crossbow. Bows continue to shoot arrows. Rockets can be carried, but hand launches and Elytra boosts are disabled. Hired Pyroclasts receive a crossbow and fire the Cinderbite charges they generate.

@@ -28,7 +28,7 @@ import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
 public final class TutorialAchievements {
     public static final ResourceLocation ROOT = id("root");
     public static final ResourceLocation TAMSIN = id("tamsin");
-    public static final ResourceLocation SPAWNER = id("destroy_spawner");
+    public static final ResourceLocation RETIRED_SPAWNER = id("destroy_spawner");
     public static final ResourceLocation ONE_OF_SIX = id("one_of_six");
     public static final ResourceLocation ONE_OF_MANY = id("one_of_many");
     public static final ResourceLocation FIRST_FLAG = id("first_flag");
@@ -38,7 +38,7 @@ public final class TutorialAchievements {
 
     /** The gallery uses two parallel cells for alternative endings and joins them at the following row. */
     public static final List<List<ResourceLocation>> PATH = List.of(
-            List.of(TAMSIN), List.of(SPAWNER), List.of(ONE_OF_SIX), List.of(ONE_OF_MANY),
+            List.of(TAMSIN), List.of(ONE_OF_SIX), List.of(ONE_OF_MANY),
             List.of(FIRST_FLAG), List.of(SUCCESS, FAILURE), List.of(MERCHANT));
 
     private TutorialAchievements() {}
@@ -61,7 +61,6 @@ public final class TutorialAchievements {
     public static boolean hasOutcome(ServerPlayer player, boolean success) { return earned(player, success ? SUCCESS : FAILURE); }
 
     public static void spokeToTamsin(ServerPlayer player) { grant(player, TAMSIN); }
-    public static void brokeSpawner(ServerPlayer player) { grant(player, SPAWNER); }
     public static void plantedFlag(ServerPlayer player) { grant(player, FIRST_FLAG); }
     public static void outcome(ServerPlayer player, boolean success) { grant(player, success ? SUCCESS : FAILURE); }
     public static void traded(ServerPlayer player) { grant(player, MERCHANT); }
@@ -95,8 +94,6 @@ public final class TutorialAchievements {
     public static void restorePersonalHistory(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
         if (TamsinService.accepted(player)) spokeToTamsin(player);
-        if (!earned(player, SPAWNER) && player.getStats().getValue(Stats.BLOCK_MINED.get(ModBlocks.COSMIC_MOB_SPAWNER.get())) > 0)
-            brokeSpawner(player);
         // Vanilla pickup statistics identify the collector. Shared run awards cannot establish that history.
         if (!hasFirstBloom(player)) {
             for (String bloom : WatsonOutcome.BLOOMS) {

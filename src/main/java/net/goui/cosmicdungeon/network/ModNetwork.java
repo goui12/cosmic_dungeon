@@ -32,7 +32,11 @@ public final class ModNetwork {
     private ModNetwork() {}
 
     public static void registerPayloadHandlers(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("41");
+        final PayloadRegistrar registrar = event.registrar("42");
+        registrar.playToClient(DeveloperViewPayload.TYPE, DeveloperViewPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onDeveloperView", payload)));
+        registrar.playToClient(QuestAcceptedPayload.TYPE, QuestAcceptedPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onQuestAccepted", payload)));
         registrar.playToClient(TutorialHintsPayload.TYPE, TutorialHintsPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onTutorialHints", payload)));
         registrar.playToClient(ClassSkillPayloads.View.TYPE,ClassSkillPayloads.View.STREAM_CODEC,

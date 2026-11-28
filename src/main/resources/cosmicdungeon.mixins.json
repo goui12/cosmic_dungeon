@@ -4,6 +4,7 @@
   "package": "net.goui.cosmicdungeon.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "client.DeveloperTerrainMixin",
     "client.OptionsScreenMixin",
     "client.D1CrossbowChargeMixin",
     "client.TitleScreenBrandingMixin",
@@ -104,7 +105,7 @@
     "BogatyrLoveMixin",
     "MobPersistenceAccess",
     "SpawnerBreakAccess",
-    "BowRocketMixin",
+    "FireworkHandUseMixin",
     "AmmoDrawMixin",
     "ClassSkillDeathMixin",
     "ClassBuffEffectMixin"

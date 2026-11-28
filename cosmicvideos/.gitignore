@@ -1,0 +1,5 @@
+/build/
+/.gradle/
+*.mp4
+*.jar
+__pycache__/

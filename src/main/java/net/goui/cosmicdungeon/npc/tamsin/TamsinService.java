@@ -113,11 +113,16 @@ public final class TamsinService {
         }
         var next = TamsinFlow.advance(menu.stage(), action, selected(player));
         if (next == menu.stage()) return;
+        boolean newlyAccepted = false;
         if (menu.stage() == TamsinFlow.Stage.AGREEMENT) {
-            TamsinData.get(player.level().getServer()).accept(player.getUUID());
+            newlyAccepted = TamsinData.get(player.level().getServer()).accept(player.getUUID());
         } else if (!accepted(player)) return;
         menu.setStage(next);
         ClassNet.sendSelectorDataTo(player);
+        if (newlyAccepted) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                    new net.goui.cosmicdungeon.network.QuestAcceptedPayload(containerId));
+        }
     }
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("d1")

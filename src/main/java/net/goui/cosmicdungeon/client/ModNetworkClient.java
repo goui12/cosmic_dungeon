@@ -39,6 +39,14 @@ public final class ModNetworkClient {
 
     private ModNetworkClient() {}
 
+    public static void onDeveloperView(net.goui.cosmicdungeon.network.DeveloperViewPayload payload) {
+        net.goui.cosmicdungeon.client.developer.DeveloperViewClient.accept(payload);
+    }
+
+    public static void onQuestAccepted(net.goui.cosmicdungeon.network.QuestAcceptedPayload payload) {
+        if (Minecraft.getInstance().screen instanceof ClassSelectorScreen screen) screen.onQuestAccepted(payload.containerId());
+    }
+
     public static void onTutorialHints(net.goui.cosmicdungeon.network.TutorialHintsPayload payload) {
         net.goui.cosmicdungeon.client.tutorial.TutorialHintsClient.accept(payload);
     }

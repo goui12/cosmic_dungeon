@@ -31,6 +31,10 @@ final class CosmicSpawnerRuntime {
         }
         if (!owner.mayRetryPlacement(level.getGameTime())) return;
         SpawnData data = owner.currentSpawnData(); // delay(-1) may select a new weighted potential.
+        if (!CosmicSpawnerAwareness.allowedBySight(level, pos, owner.getSpawnerRequiredPlayerRange(), data.getEntityToSpawn())) {
+            owner.deferPlacement(level.getGameTime());
+            return;
+        }
         boolean spawned = false;
         for (int i = 0; i < owner.getSpawnerSpawnCount(); i++) {
             // Ignore authored absolute Pos only for this attempt; never rewrite the saved NBT.
@@ -64,6 +68,8 @@ final class CosmicSpawnerRuntime {
                 part.addTag(owner.oneShotSpawnTag());
                 CosmicSpawnerSpawnDefaults.applyIfNeeded(part);
                 owner.maintainTaggedEntity(part);
+                if (!part.getPersistentData().contains(CosmicSpawnerEntityIntrinsicDropData.ROOT_KEY))
+                    CosmicSpawnerEntityIntrinsicDropData.write(part, java.util.Map.of());
             });
             SpawnerMobScale.apply(entity, owner.getSpawnerMobScale());
             if (!CosmicSpawnerPlacement.place(level, entity, pos)) {

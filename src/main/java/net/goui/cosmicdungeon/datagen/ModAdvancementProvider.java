@@ -59,7 +59,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
         category(saver, TutorialAchievements.ROOT, null, Items.COMPASS, "tutorial.root");
         // Every objective stays within two levels of the automatically visible root, including both endings.
         tutorialStep(saver, TutorialAchievements.TAMSIN, TutorialAchievements.ROOT, Items.FILLED_MAP);
-        tutorialStep(saver, TutorialAchievements.SPAWNER, TutorialAchievements.TAMSIN, ModBlocks.COSMIC_MOB_SPAWNER.get());
+        retired(saver, TutorialAchievements.RETIRED_SPAWNER, "triggered");
         tutorialStep(saver, TutorialAchievements.ONE_OF_SIX, TutorialAchievements.ROOT, ModBlocks.BLOOM_OF_QUIET_ASSURANCE.get());
         tutorialStep(saver, TutorialAchievements.ONE_OF_MANY, TutorialAchievements.ONE_OF_SIX, ModBlocks.LESSER_BLOOM.get());
         tutorialStep(saver, TutorialAchievements.FIRST_FLAG, TutorialAchievements.ROOT, Items.WHITE_BANNER);

@@ -1,0 +1,124 @@
+name: Package CosmicVideos
+on:
+  pull_request:
+    paths:
+      - 'cosmicvideos/**'
+      - 'src/main/java/net/goui/cosmicdungeon/client/video/**'
+      - '.github/workflows/cosmicvideos.yml'
+      - 'settings.gradle'
+  workflow_dispatch:
+    inputs:
+      media_asset_id:
+        description: GitHub release asset ID for the original 4K MP4 in this repository
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Decode a short 4K fixture from the assembled JAR
+        run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          ffmpeg -v error -f lavfi -i color=c=blue:s=3840x2160:r=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 1 -c:v libx264 -preset ultrafast -threads 2 -pix_fmt yuv420p -c:a aac "$RUNNER_TEMP/test-intro.mp4"
+          bash gradlew --no-daemon :cosmicvideos:checkFixture "-PcosmicVideoFixture=$RUNNER_TEMP/test-intro.mp4"
+          mkdir -p "$RUNNER_TEMP/decoder-check/classes"
+          cp cosmicvideos/build/fixtures/CosmicVideos-fixture.jar "$RUNNER_TEMP/decoder-check/"
+          cp -r cosmicvideos/build/classes/java/test/. "$RUNNER_TEMP/decoder-check/classes/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-decoder-check
+          retention-days: 2
+          compression-level: 0
+          path: ${{ runner.temp }}/decoder-check
+
+  desktop-decoders:
+    needs: fixture
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, macos-15, macos-15-intel, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v8
+        with:
+          name: native-decoder-check
+      - name: Verify native video and audio decode, interruption and failure
+        shell: python
+        run: |
+          import os, pathlib, subprocess
+          jar = pathlib.Path("CosmicVideos-fixture.jar").resolve()
+          cp = os.pathsep.join([str(pathlib.Path("classes").resolve()), str(jar)])
+          subprocess.run(["java", "-cp", cp, "net.goui.cosmicvideos.client.IntroDecoderChecks", str(jar)], check=True)
+
+  package:
+    if: github.event_name == 'workflow_dispatch'
+    needs: desktop-decoders
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Download the selected source asset outside the checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MEDIA_ASSET_ID: ${{ inputs.media_asset_id }}
+        shell: bash
+        run: |
+          set -eu
+          [[ "$MEDIA_ASSET_ID" =~ ^[0-9]+$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/releases/assets/$MEDIA_ASSET_ID"
+          gh api "$endpoint" > "$RUNNER_TEMP/source-asset.json"
+          jq -e '.size > 0 and .size < 2000000000 and (.name | ascii_downcase | endswith(".mp4"))' "$RUNNER_TEMP/source-asset.json"
+          gh api -H 'Accept: application/octet-stream' "$endpoint" > "$RUNNER_TEMP/CosmicIntro.mp4"
+          test "$(stat -c%s "$RUNNER_TEMP/CosmicIntro.mp4")" = "$(jq -r .size "$RUNNER_TEMP/source-asset.json")"
+      - name: Verify source streams and build both JARs
+        run: |
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          ffprobe -v error -show_streams -show_format -of json "$RUNNER_TEMP/CosmicIntro.mp4" > "$RUNNER_TEMP/media-streams.json"
+          bash gradlew --no-daemon :build :cosmicvideos:releaseJar "-PcosmicVideo=$RUNNER_TEMP/CosmicIntro.mp4"
+      - name: Record download identity and checked media hash
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, zipfile
+          temp = Path(os.environ["RUNNER_TEMP"])
+          [addon] = Path("cosmicvideos/build/libs").glob("CosmicVideos-*.jar")
+          with addon.open("rb") as f:
+              digest = hashlib.file_digest(f, "sha256").hexdigest()
+          with zipfile.ZipFile(addon) as jar:
+              media = dict(line.split("=", 1) for line in jar.read("cosmicvideos/media/intro.properties").decode("ascii").splitlines())
+          source = json.loads((temp / "source-asset.json").read_text())
+          receipt = dict(filename=addon.name, bytes=addon.stat().st_size, sha256=digest,
+                         git_sha=os.environ["GITHUB_SHA"], source_asset=source["id"], source_name=source["name"],
+                         media=media, streams=json.loads((temp / "media-streams.json").read_text()))
+          (addon.parent / "media-receipt.json").write_text(json.dumps(receipt, indent=2))
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CosmicVideos
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            cosmicvideos/build/libs/CosmicVideos-*.jar
+            cosmicvideos/build/libs/media-receipt.json

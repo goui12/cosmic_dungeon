@@ -52,6 +52,7 @@ public final class SpawnerEditorScreen extends Screen {
     private final List<ItemStack> equipment;
     private final ItemStack held;
     private final List<EquipmentButton> equipmentButtons = new ArrayList<>();
+    private final List<Button> unavailableDrops = new ArrayList<>();
     private record EquipmentButton(Button button, Slot slot) {}
     private SpawnerEquipmentScreen equipmentEditor;
     private SpawnerEquipmentDraft previewEquipment, cachedEquipmentDraft;
@@ -121,7 +122,7 @@ public final class SpawnerEditorScreen extends Screen {
     }
     @Override protected void init() {
         layout = SpawnerEditorLayout.fit(width, height);
-        captions.clear(); navigation.clear(); entityButtons.clear(); equipmentButtons.clear(); previous = null; next = null;
+        captions.clear(); navigation.clear(); entityButtons.clear(); equipmentButtons.clear(); unavailableDrops.clear(); previous = null; next = null;
         nav(SpawnerEditorState.Tab.ENTITY, Items.ZOMBIE_SPAWN_EGG, "Entity and name", 0);
         nav(SpawnerEditorState.Tab.EQUIPMENT, Items.DIAMOND_CHESTPLATE, "Equipment and enchantments", 1);
         nav(SpawnerEditorState.Tab.SPAWNING, Items.SPAWNER, "Spawning and limits", 2);
@@ -144,7 +145,7 @@ public final class SpawnerEditorScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Drops / files"),
                 b -> minecraft.setScreen(new SpawnerManagementScreen(this)))
                 .bounds(layout.x() + 8, layout.footerY(), 82, 20).build())
-                .setTooltip(Tooltip.create(Component.literal("Gear drop chances, default loot, configured rules and named preset files.")));
+                .setTooltip(Tooltip.create(Component.literal("Edit the configured drop table and named preset files.")));
         updateEnabled();
     }
     private void nav(SpawnerEditorState.Tab tab, Item icon, String label, int index) {
@@ -238,10 +239,27 @@ public final class SpawnerEditorScreen extends Screen {
         for (Slot slot : Slot.values()) {
             int column = slot.ordinal() % 2, row = slot.ordinal() / 2;
             String label = "     " + slotName(slot);
+            boolean armor = slot.equipmentSlot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR;
+            int addWidth = armor ? Math.min(64, w / 2) : 0;
             Button button = addRenderableWidget(Button.builder(Component.literal(label), b -> {
                 equipmentEditor = new SpawnerEquipmentScreen(this, slot, originalEquipment(slot), held, state.equipment().get(slot));
                 minecraft.setScreen(equipmentEditor);
-            }).bounds(x + column * (w + 8), y + row * 24, w, 20).build());
+            }).bounds(x + column * (w + 8), y + row * 24, w - addWidth, 20).build());
+            if (armor) {
+                var stack = draftEquipment(slot);
+                var add = addRenderableWidget(Button.builder(Component.literal("Add drop"), b -> {
+                    var loot = new SpawnerLootState(lootSnapshot, state.loot());
+                    var rule = new SpawnerLootDraft.Rule(SpawnerLootState.newId(), BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
+                            1f, Math.min(64,stack.getCount()), net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.IntrinsicDropRule.Kind.CUSTOM_ADDITION,
+                            net.goui.cosmicdungeon.block.entity.SpawnerLootStack.encode(stack,minecraft.level.registryAccess()));
+                    minecraft.setScreen(new SpawnerLootRuleScreen(this,this,rule,edited -> {
+                        if (loot.save(edited)) saveLoot(loot.draft());
+                    }, () -> {}));
+                }).bounds(x + column * (w + 8) + w - addWidth + 2,y + row * 24,addWidth - 2,20).build());
+                int ruleCount = state.loot().replaceRules() ? state.loot().rules().size() : lootSnapshot.rules().size();
+                if (stack.isEmpty() || ruleCount >= SpawnerLootDraft.MAX_RULES) unavailableDrops.add(add);
+                add.setTooltip(Tooltip.create(Component.literal("Copy this exact armor item into a drop row and edit its chance and count.")));
+            }
             equipmentButtons.add(new EquipmentButton(button, slot));
         }
     }
@@ -331,6 +349,7 @@ public final class SpawnerEditorScreen extends Screen {
             if (child instanceof EditBox field) field.setEditable(!state.pending() && !libraryPending() && !state.closed());
         }
         if (apply != null) apply.active = !state.pending() && !libraryPending() && !state.closed() && state.error().isEmpty();
+        for (var button : unavailableDrops) button.active = false;
         if (previous != null) previous.active &= state.page() > 0;
         if (next != null) next.active &= (state.page() + 1) * layout.entityRows() < filteredCount;
     }

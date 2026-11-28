@@ -3,6 +3,7 @@ package net.goui.cosmicdungeon.ammunition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import net.goui.cosmicdungeon.playerclass.api.ClassData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 
@@ -11,6 +12,10 @@ public final class AmmoChoices {
     private AmmoChoices(){}
     public record Choice(int slot,ItemStack stack){}
     public static boolean weapon(ItemStack stack){return stack.getItem() instanceof BowItem||stack.getItem() instanceof CrossbowItem;}
+    public static boolean rocketAllowed(Player player, ItemStack weapon, ItemStack ammo) {
+        return !(ammo.getItem() instanceof FireworkRocketItem)
+                || weapon.getItem() instanceof CrossbowItem && "pyroclast".equals(ClassData.getClassId(player));
+    }
     public static boolean same(ItemStack a,ItemStack b){
         return a.isEmpty()?b.isEmpty():!b.isEmpty()&&ItemStack.isSameItemSameComponents(a,b);
     }

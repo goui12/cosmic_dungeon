@@ -27,3 +27,6 @@ run-data
 repo
 # Local-only canon mirror, sync tooling, and audit evidence (Cameron, 2026-09-15)
 /Google Docs and Sheet/
+
+# Supply the original CosmicVideos export to the packaging task outside Git.
+*.mp4

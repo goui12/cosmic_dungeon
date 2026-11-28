@@ -44,6 +44,12 @@ def digest(path):
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def exclude_video_addon(jar):
+    for entry in jar.namelist():
+        if entry.lower().endswith(".mp4") or entry.startswith(("org/bytedeco/", "cosmicvideos/", "net/goui/cosmicvideos/")):
+            raise ValueError(f"Optional CosmicVideos content in {Path(jar.filename).name}: {entry}")
+
+
 def validate(tag, root=ROOT):
     props = properties(root)
     version = props["mod_version"].strip()
@@ -53,6 +59,7 @@ def validate(tag, root=ROOT):
     files = {"main": root / f"build/libs/cosmicdungeon-{version}.jar",
              "loading": root / f"build/libs/cosmicdungeon-{version}-loading-screen.jar"}
     with zipfile.ZipFile(files["main"]) as jar:
+        exclude_video_addon(jar)
         metadata = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
         mods = [mod for mod in metadata["mods"] if mod["modId"] == "cosmicdungeon"]
         if len(mods) != 1 or mods[0]["version"] != version:
@@ -60,6 +67,7 @@ def validate(tag, root=ROOT):
         if SERVICE in jar.namelist():
             raise ValueError("Client early service must remain outside the shared runtime jar.")
     with zipfile.ZipFile(files["loading"]) as jar:
+        exclude_video_addon(jar)
         if jar.read(SERVICE).decode().strip() != "net.goui.cosmicdungeon.loading.CosmicLoadingWindow":
             raise ValueError("Loading helper service metadata is incorrect.")
         manifest = jar.read("META-INF/MANIFEST.MF").decode()

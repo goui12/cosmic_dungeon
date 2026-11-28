@@ -11,7 +11,7 @@ import java.util.Optional;
 
 public final class CosmicSpawnerEntityIntrinsicDropData {
     public static final String ROOT_KEY = "cosmicdungeon:spawner_intrinsic_drops";
-    private static final int DATA_VERSION = 2;
+    static final int DATA_VERSION = 3;
     private static final String KEY_VERSION = "version";
     private static final String KEY_RULES = "rules";
     private static final String KEY_ID = "id";
@@ -23,13 +23,24 @@ public final class CosmicSpawnerEntityIntrinsicDropData {
     private CosmicSpawnerEntityIntrinsicDropData() {}
 
     public static void write(Entity entity, Map<String, CosmicSpawnerPreset.IntrinsicDropRule> rules) {
-        if (rules == null || rules.isEmpty()) { entity.getPersistentData().remove(ROOT_KEY); return; }
+
+        install(entity, snapshot(rules));
+    }
+
+    static void install(Entity entity, CompoundTag snapshot) {
+        if (!snapshot.equals(entity.getPersistentData().get(ROOT_KEY)))
+            entity.getPersistentData().put(ROOT_KEY, snapshot.copy());
+    }
+
+    static CompoundTag snapshot(Map<String, CosmicSpawnerPreset.IntrinsicDropRule> rules) {
         CompoundTag root = new CompoundTag();
         root.putInt(KEY_VERSION, DATA_VERSION);
         ListTag list = new ListTag();
         for (CosmicSpawnerPreset.IntrinsicDropRule rule : rules.values()) {
             if (rule == null || rule.itemId() == null) continue;
             CompoundTag entry = new CompoundTag();
+            var template = rule.template();
+            if (!template.isEmpty()) entry.put("stack", template);
             entry.putString(KEY_ID, rule.id());
             entry.putString(KEY_ITEM, rule.itemId().toString());
             entry.putFloat(KEY_CHANCE, clamp(rule.chance()));
@@ -38,7 +49,7 @@ public final class CosmicSpawnerEntityIntrinsicDropData {
             list.add(entry);
         }
         root.put(KEY_RULES, list);
-        entity.getPersistentData().put(ROOT_KEY, root);
+        return root;
     }
 
     public static Optional<Map<String, CosmicSpawnerPreset.IntrinsicDropRule>> readRules(Entity entity) {
@@ -58,7 +69,7 @@ public final class CosmicSpawnerEntityIntrinsicDropData {
             CosmicSpawnerPreset.IntrinsicDropRule.Kind kind;
             try { kind = CosmicSpawnerPreset.IntrinsicDropRule.Kind.valueOf(entry.getStringOr(KEY_KIND, CosmicSpawnerPreset.IntrinsicDropRule.Kind.UNKNOWN_CONFIGURED.name())); }
             catch (IllegalArgumentException ex) { kind = CosmicSpawnerPreset.IntrinsicDropRule.Kind.UNKNOWN_CONFIGURED; }
-            CosmicSpawnerPreset.IntrinsicDropRule rule = new CosmicSpawnerPreset.IntrinsicDropRule(id, itemId, chance, count, kind);
+            CosmicSpawnerPreset.IntrinsicDropRule rule = new CosmicSpawnerPreset.IntrinsicDropRule(id, itemId, chance, count, kind, entry.getCompoundOrEmpty("stack"));
             out.put(rule.id(), rule);
         }
         return Optional.of(out);

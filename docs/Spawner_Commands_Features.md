@@ -50,45 +50,21 @@ This document covers the full `/spawner` command surface for Cosmic Dungeon oper
 
 ## `/spawner info` display
 - The top of the panel shows both the entity type (`Mob`) and the custom mob name (`Mob Name`) set by `/spawner name set <display name>`, or `unnamed` when no name is configured.
-- The panel is server command output and includes color-coded sections for mob, equipment, coordinates, runtime properties, equipment drops, and intrinsic drops.
-- Existing base spawners with only `SpawnerEntityId` still show the mob, coordinates, properties, and active intrinsic loot-table drops even when no preset exists.
-- Equipment rows display item identifier, custom-name state, and enchantment list from real item NBT/components.
-- Equipment drop entries include clickable `[+]`/`[-]` controls for each equipment slot. Clicking adjusts the value and immediately re-runs the info panel.
+- The panel displays equipment, coordinates, runtime properties and configured drop rows. A spawner with an empty table has no item drops.
 
-## Intrinsic drops in `/spawner info`
-`/spawner info` and `/spawner drops` now show:
+## Authoring drops
 
-- **Default active loot-table drops** — items discovered from the configured mob's active server loot table/resource data, not from a hardcoded vanilla list.
-- **Overrides** — per-spawner final chances for items that also appear in the default loot table.
-- **Custom-added intrinsic drops** — per-spawner final chances for items that do not appear in that mob's default loot table, such as adding `minecraft:pink_wool` to a zombie spawner.
+Open **Drops and preset files → Drop table → Add item**. Choose an item, enter a chance from 0–100% and a count from 1–64, then choose **Save row**, **Save loot**, and **Apply**. From **Equipment**, **Add drop** beside an occupied armor slot opens an editable copy of its exact stack, including damage, name, lore and enchantments. Apply commits the draft.
 
-Example rows may look like:
-
-- `minecraft:rotten_flesh: default ~66%  [+] [-] [Default]`
-- `minecraft:iron_ingot: default rare/player/looting  [+] [-] [Default]`
-- `minecraft:potato: default rare/player/looting, override 100%  [+] [-] [Default]`
-- `minecraft:pink_wool: custom 25%  [+] [-] [Default]`
-
-Minecraft loot tables can be conditional and include looting, killed-by-player checks, weights, functions, entity state checks, and datapack logic. Simple chances are displayed as approximate percentages. Complex entries are intentionally labeled `complex`, `conditional`, `rare/player/looting`, or similar rather than showing fake exact math.
-
-## Intrinsic drop commands and chat controls
-- `/spawner drop intrinsic <namespace:item> <0.0-1.0>` sets the **final spawner-specific intrinsic chance** for that item. If the item is in the active default loot table, it becomes an override. If it is not in the default table, it becomes a custom-added intrinsic drop.
-- `/spawner drop intrinsic default <namespace:item>` removes the override/addition and returns that item to default loot-table behavior. This is the preferred reset command.
-- `/spawner drop intrinsic clear <namespace:item>` remains supported as a legacy alias for default/reset.
-- `[+]` increases the final spawner-specific chance by 5% and refreshes `/spawner info`.
-- `[-]` decreases the final spawner-specific chance by 5% and refreshes `/spawner info`.
-- `[Default]` removes the spawner-specific override/addition. On a default row it returns to vanilla/datapack behavior; on a custom-added row it removes that custom drop completely.
-- When adjusting a default row with no override, `[+]`/`[-]` starts from the displayed numeric default when safely available. Complex/unknown defaults use safe fallback baselines (`[+]` starts at 5%, `[-]` clamps to 0%).
-
-Examples:
+Each row rolls independently. Two guaranteed diamond swords produce two sword stacks of one. Multiple entries for one item can succeed on the same kill. Vanilla and datapack mob drops, equipped items and special drops such as the Wither's Nether Star require an explicit row. Ordinary mobs, XP orbs and Trace rewards retain their existing behavior.
 
 ```mcfunction
-/spawner info
-/spawner drop intrinsic minecraft:potato 1.0
-/spawner drop intrinsic default minecraft:potato
-/spawner drop intrinsic minecraft:pink_wool 0.25
-/spawner drop intrinsic clear minecraft:pink_wool
+/spawner drop intrinsic minecraft:diamond_sword 1.0 2
+/spawner drop intrinsic add minecraft:bone 0.25 4
+/spawner drop intrinsic clear minecraft:bone
 ```
+
+The first command creates or updates a row with the given item and count. The second always adds an independent row. The third removes every row for that item. The legacy command `/spawner drop intrinsic default <item>` also clears those rows. In `/spawner info`, the chance, count and **[Remove]** controls apply to one row. Slot-based drop commands copy the configured equipment into the table.
 
 ## `/spawner drops`
 - Kept as a compatibility alias that opens the same `/spawner info` panel.
@@ -120,15 +96,9 @@ Examples:
 - Pressing the matching key loads the assigned preset onto the Cosmic Spawner you are currently looking at (within 5 blocks).
 - `/spawner preset load <preset_name>` is unchanged and still supported.
 
-## Phase 6 Cosmic Spawner Intrinsic Drop Counts
+## Preset compatibility
 
-Cosmic Mob Spawner intrinsic drops now use lossless rule rows with a stable rule id, item id, final chance, stack count, and rule kind. Use `/spawner drop intrinsic <namespace:item> <chance 0.0-1.0> [quantity]`; omitted quantity defaults to `1`, and counts are clamped to the safe 1-64 range.
-
-Multiple independent rules for the same item are supported. For example, potato rules at `1.0 1`, `0.5 2`, and `0.1 5` roll separately, so one kill can drop 1, 3, 6, or 8 potatoes depending on which rows succeed. Chance always applies to that configured stack, not to the combined item total.
-
-`/spawner info` shows configured rows as `Chance: <percent> [+] [-] Count: <n> [+] [-] [Default]`. The chance and count buttons target the stable rule id for that row, so duplicate item rows are safe. Clicking `[Default]` on a configured row removes only that rule; `/spawner drop intrinsic default <item>` and the backward-compatible `/spawner drop intrinsic clear <item>` remove all configured rules for that item and restore vanilla/datapack default behavior. `/spawner drop intrinsic add <item> <chance> [quantity]` always adds a new independent rule, while `/spawner drop intrinsic <item> <chance> [quantity]` upserts by item/count for convenience.
-
-Save migration is lazy and backward-compatible: 1.5.0 data, block-entity data versions 150/151, preset versions 2/3, preset file formats 1/2, old `intrinsicDrops` maps, and Phase-5 `intrinsicDropRules` keyed by item id are read as one count-1 rule per old item chance. New block entities save as data version 152, presets save as preset version 4, and preset JSON saves as format version 3 while preserving the full `spawnerPresetNbt` rule list. The legacy `intrinsicDrops` mirror remains compatibility-only and cannot represent duplicate rows.
+Preset schema 6 reads existing item chance maps and rule rows. An older positive, explicitly owned equipment chance becomes one editable row when the equipped stack is known. Named presets and previously unloaded chunks use the same compatible reader. An empty slot or an implicit native chance contributes no row. Old builds cannot interpret schema 6 presets, so reverting requires a world/preset backup from before the upgrade.
 
 ## Phase 7 Cosmic Spawner Spawn Defaults
 

@@ -71,6 +71,30 @@ public final class SpawnerLootGameTests {
             }finally{clear(f);}
         }
     }
+    public static void witherSight(GameTestHelper helper) {
+        try (var f = new CosmicSpawnerGameTests.Fixture(helper, Long.MAX_VALUE - 276)) {
+            var pos = f.spawner(0,1,4);
+            var data = new net.minecraft.nbt.CompoundTag();
+            data.putString("id", "minecraft:wither");
+            f.level.addNewPlayer(f.player);
+            try {
+                for (int y = 0; y <= 2; y++) f.place(0,y,2,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                f.check(!CosmicSpawnerAwareness.allowedBySight(f.level,pos,6,data),"A wall blocks a Wither attempt");
+                data.putString("id","minecraft:wither_skeleton");
+                f.check(CosmicSpawnerAwareness.allowedBySight(f.level,pos,6,data),"A Wither Skeleton retains regular spawner behavior");
+                data.putString("id","minecraft:wither");
+                for (int y = 0; y <= 2; y++) f.place(0,y,2,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                f.player.setYRot(180);
+                f.check(CosmicSpawnerAwareness.allowedBySight(f.level,pos,6,data),"An open line admits a Wither even when looking away");
+                f.check(!CosmicSpawnerAwareness.allowedBySight(f.level,pos,2,data),"A visible distant player cannot activate the spawner");
+                f.player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                f.check(!CosmicSpawnerAwareness.allowedBySight(f.level,pos,6,data),"Spectators cannot activate a Wither");
+                helper.succeed();
+            } finally {
+                f.level.removePlayerImmediately(f.player,Entity.RemovalReason.DISCARDED);
+            }
+        }
+    }
     public static void outcomes(GameTestHelper helper){
         try(var f=new CosmicSpawnerGameTests.Fixture(helper,Long.MAX_VALUE-162)){
             var mob=new Zombie(EntityType.ZOMBIE,f.level);
@@ -88,8 +112,25 @@ public final class SpawnerLootGameTests {
                 drops.add(new ItemEntity(f.level,0,0,0,sword.copy()));
                 CosmicSpawnerIntrinsicDropEvents.onLivingDrops(new LivingDropsEvent(mob,f.level.damageSources().generic(),drops,true));
                 f.check(drops.stream().noneMatch(e->e.getItem().is(Items.ROTTEN_FLESH)),"Zero-percent override removes native item");
-                f.check(drops.stream().filter(e->e.getItem().is(Items.BONE)).mapToInt(e->e.getItem().getCount()).sum()==6,"Independent same-item additions preserve native item and both full-percent rolls");
-                f.check(drops.stream().filter(e->ItemStack.matches(sword,e.getItem())).count()==1,"Intrinsic override preserves matching equipment");
+                f.check(drops.stream().filter(e->e.getItem().is(Items.BONE)).mapToInt(e->e.getItem().getCount()).sum()==5,"Only the two authored bone rolls survive");
+                f.check(drops.stream().filter(e->ItemStack.matches(sword,e.getItem())).count()==0,"Equipped sword also needs an authored drop roll");
+                var custom = sword.copy();
+                custom.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Vault blade"));
+                var template = SpawnerLootStack.encode(custom,f.level.registryAccess());
+                var copied = new IntrinsicDropRule("authored",ResourceLocation.withDefaultNamespace("diamond_sword"),1,2,
+                        IntrinsicDropRule.Kind.CUSTOM_ADDITION,template);
+                CosmicSpawnerEntityIntrinsicDropData.write(mob,Map.of("authored",copied));
+                CosmicSpawnerIntrinsicDropEvents.onLivingDrops(new LivingDropsEvent(mob,f.level.damageSources().generic(),drops,true));
+                f.check(drops.size()==2 && drops.stream().allMatch(e->ItemStack.matches(e.getItem(),custom)),
+                        "Two separate nonstackable swords retain the exact authored components");
+                CosmicSpawnerEntityIntrinsicDropData.write(mob,Map.of());
+                drops.add(new ItemEntity(f.level,0,0,0,new ItemStack(Items.NETHER_STAR)));
+                CosmicSpawnerIntrinsicDropEvents.onLivingDrops(new LivingDropsEvent(mob,f.level.damageSources().generic(),drops,true));
+                f.check(drops.isEmpty(),"Empty table suppresses native loot, including a special death drop");
+                mob.getPersistentData().remove(CosmicSpawnerEntityIntrinsicDropData.ROOT_KEY);
+                drops.add(new ItemEntity(f.level,0,0,0,new ItemStack(Items.ROTTEN_FLESH)));
+                CosmicSpawnerIntrinsicDropEvents.onLivingDrops(new LivingDropsEvent(mob,f.level.damageSources().generic(),drops,true));
+                f.check(drops.size()==1,"Unmarked naturally spawned mobs retain their ordinary loot");
                 drops.forEach(ItemEntity::discard);helper.succeed();
             }finally{mob.discard();}
         }

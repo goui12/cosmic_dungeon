@@ -11,8 +11,6 @@ import net.goui.cosmicdungeon.auth.Authority;
 import net.goui.cosmicdungeon.block.custom.CosmicMobSpawnerBlock;
 import net.goui.cosmicdungeon.block.entity.CosmicSpawnerBlockEntity;
 import net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset;
-import net.goui.cosmicdungeon.block.entity.CosmicSpawnerIntrinsicDropService;
-import net.goui.cosmicdungeon.block.entity.CosmicSpawnerLootTableSummary;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -87,10 +85,10 @@ public final class SpawnerCommand {
                         .then(Commands.literal("clear")
                                 .then(Commands.argument("slot", StringArgumentType.word()).suggests(SpawnerCommand::suggestSlots)
                                         .executes(c -> clearEnchantments(c.getSource(), slot(c))))))
-                 .then(Commands.literal("drop").executes(c -> helpDrop(c.getSource())).then(Commands.argument("slot", StringArgumentType.word()).suggests(SpawnerCommand::suggestSlots).then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> p.setDropChance(slot(c), FloatArgumentType.getFloat(c,"chance"))))))
-                        .then(Commands.literal("armor").then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> {float f=FloatArgumentType.getFloat(c,"chance"); p.setDropChance(CosmicSpawnerPreset.Slot.HEAD,f);p.setDropChance(CosmicSpawnerPreset.Slot.CHEST,f);p.setDropChance(CosmicSpawnerPreset.Slot.LEGS,f);p.setDropChance(CosmicSpawnerPreset.Slot.FEET,f);}))))
-                        .then(Commands.literal("hands").then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> {float f=FloatArgumentType.getFloat(c,"chance"); p.setDropChance(CosmicSpawnerPreset.Slot.MAINHAND,f);p.setDropChance(CosmicSpawnerPreset.Slot.OFFHAND,f);}))))
-                        .then(Commands.literal("all").then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> {float f=FloatArgumentType.getFloat(c,"chance"); for (var s: CosmicSpawnerPreset.Slot.values()) p.setDropChance(s,f);}))))
+                 .then(Commands.literal("drop").executes(c -> helpDrop(c.getSource())).then(Commands.argument("slot", StringArgumentType.word()).suggests(SpawnerCommand::suggestSlots).then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> p.setEquipmentLoot(slot(c), FloatArgumentType.getFloat(c,"chance"),c.getSource().registryAccess())))))
+                        .then(Commands.literal("armor").then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> {float f=FloatArgumentType.getFloat(c,"chance"); p.setEquipmentLoot(CosmicSpawnerPreset.Slot.HEAD,f,c.getSource().registryAccess());p.setEquipmentLoot(CosmicSpawnerPreset.Slot.CHEST,f,c.getSource().registryAccess());p.setEquipmentLoot(CosmicSpawnerPreset.Slot.LEGS,f,c.getSource().registryAccess());p.setEquipmentLoot(CosmicSpawnerPreset.Slot.FEET,f,c.getSource().registryAccess());}))))
+                        .then(Commands.literal("hands").then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> {float f=FloatArgumentType.getFloat(c,"chance"); p.setEquipmentLoot(CosmicSpawnerPreset.Slot.MAINHAND,f,c.getSource().registryAccess());p.setEquipmentLoot(CosmicSpawnerPreset.Slot.OFFHAND,f,c.getSource().registryAccess());}))))
+                        .then(Commands.literal("all").then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f)).executes(c -> withPreset(c.getSource(), p -> {float f=FloatArgumentType.getFloat(c,"chance"); for (var s: CosmicSpawnerPreset.Slot.values()) p.setEquipmentLoot(s,f,c.getSource().registryAccess());}))))
                         .then(Commands.literal("intrinsic")
                                 .then(Commands.argument("item", ResourceLocationArgument.id()).suggests(SpawnerCommand::suggestItems)
                                         .then(Commands.argument("chance", FloatArgumentType.floatArg(0f,1f))
@@ -188,7 +186,6 @@ public final class SpawnerCommand {
             if (be == null) return 0;
             var p = be.getSpawnerPreset();
             ResourceLocation displayMobId = p != null ? p.getDisplayEntityTypeId() : ResourceLocation.tryParse(be.getSpawnerEntityId());
-            ResourceLocation lootMobId = p != null ? p.getEntityTypeId() : displayMobId;
             src.sendSuccess(() -> Component.literal("=== Cosmic Spawner Info ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
             src.sendSuccess(() -> Component.literal("Mob: ").withStyle(ChatFormatting.YELLOW).append(Component.literal(displayMobId != null ? displayMobId.toString() : be.getSpawnerEntityId()).withStyle(ChatFormatting.WHITE)), false);
             src.sendSuccess(() -> Component.literal("Mob Name: ").withStyle(ChatFormatting.YELLOW).append(spawnerMobName(p)), false);
@@ -202,7 +199,7 @@ public final class SpawnerCommand {
                 sendEquipmentInfo(src, p, CosmicSpawnerPreset.Slot.MAINHAND, "Mainhand");
                 sendEquipmentInfo(src, p, CosmicSpawnerPreset.Slot.OFFHAND, "Offhand");
             } else {
-                src.sendSuccess(() -> Component.literal("Preset: none (legacy/base spawner data; showing server loot table defaults).").withStyle(ChatFormatting.DARK_GRAY), false);
+                src.sendSuccess(() -> Component.literal("Preset: none. No item drops configured.").withStyle(ChatFormatting.DARK_GRAY), false);
             }
 
             src.sendSuccess(() -> Component.literal("Spawner Properties:").withStyle(ChatFormatting.LIGHT_PURPLE), false);
@@ -211,14 +208,7 @@ public final class SpawnerCommand {
             src.sendSuccess(() -> Component.literal("  Cap: ").withStyle(ChatFormatting.GRAY).append(Component.literal(Integer.toString(be.getSpawnerMobCap())).withStyle(ChatFormatting.WHITE)), false);
             src.sendSuccess(() -> Component.literal("  Delay: ").withStyle(ChatFormatting.GRAY).append(Component.literal(be.getSpawnerMinSpawnDelay()+"-"+be.getSpawnerMaxSpawnDelay()).withStyle(ChatFormatting.WHITE)), false);
 
-            src.sendSuccess(() -> Component.literal("Drops:").withStyle(ChatFormatting.GREEN), false);
-            if (p != null) {
-                for (var s : CosmicSpawnerPreset.Slot.values()) src.sendSuccess(() -> dropRow(p, s), false);
-            } else {
-                src.sendSuccess(() -> Component.literal("  No equipment drop overrides set in spawner preset.").withStyle(ChatFormatting.DARK_GRAY), false);
-            }
-
-            sendIntrinsicInfo(src, lootMobId, p);
+            sendIntrinsicInfo(src,p);
             return 1;
         } catch (Exception e) {
             src.sendFailure(Component.literal("Failed: " + e.getMessage()));
@@ -227,66 +217,29 @@ public final class SpawnerCommand {
     }
 
 
-    private static void sendIntrinsicInfo(CommandSourceStack src, ResourceLocation lootMobId, CosmicSpawnerPreset preset) {
-        src.sendSuccess(() -> Component.literal("Intrinsic Drops (active loot table + spawner overrides):").withStyle(ChatFormatting.AQUA), false);
-        if (lootMobId == null) {
-            src.sendSuccess(() -> Component.literal("  No valid spawner entity id is configured.").withStyle(ChatFormatting.DARK_GRAY), false);
+    private static void sendIntrinsicInfo(CommandSourceStack src, CosmicSpawnerPreset preset) {
+        src.sendSuccess(() -> Component.literal("Configured drops").withStyle(ChatFormatting.AQUA),false);
+        if (preset == null || preset.getConfiguredIntrinsicDropRules().isEmpty()) {
+            src.sendSuccess(() -> Component.literal("  None").withStyle(ChatFormatting.GRAY),false);
             return;
         }
-
-        var display = CosmicSpawnerIntrinsicDropService.buildDisplay(src.getServer(), lootMobId, preset);
-        display.summary().missingReason().ifPresent(reason ->
-                src.sendSuccess(() -> Component.literal("  " + reason).withStyle(ChatFormatting.DARK_GRAY), false));
-        if (display.rows().isEmpty()) {
-            src.sendSuccess(() -> Component.literal("  No intrinsic drops found or configured.").withStyle(ChatFormatting.DARK_GRAY), false);
-            return;
+        for (var row : preset.getConfiguredIntrinsicDropRuleList()) {
+            src.sendSuccess(() -> Component.literal("  " + row.itemId() + " " + formatChance(row.chance()) + " ")
+                    .append(intrinsicRuleChanceButton(row.id(), 0.05f, "+")).append(" ")
+                    .append(intrinsicRuleChanceButton(row.id(), -0.05f, "-")).append(" Count " + row.count() + " ")
+                    .append(intrinsicRuleCountButton(row.id(), 1, "+")).append(" ")
+                    .append(intrinsicRuleCountButton(row.id(), -1, "-")).append(" ")
+                    .append(intrinsicRuleDefaultButton(row.id(),row.itemId())),false);
         }
-        for (var row : display.rows()) {
-            src.sendSuccess(() -> intrinsicDropRow(row), false);
-        }
-    }
-
-    private static MutableComponent intrinsicDropRow(CosmicSpawnerIntrinsicDropService.Row row) {
-        MutableComponent out = Component.literal("  " + row.itemId() + ": ").withStyle(ChatFormatting.GRAY);
-        if (row.hasOverride()) {
-            out.append(Component.literal("Chance: " + formatChance(row.overrideChance())).withStyle(row.customAdded() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD));
-            out.append(Component.literal(" ")).append(intrinsicRuleChanceButton(row.ruleId(), 0.05f, "+"))
-                    .append(Component.literal(" ")).append(intrinsicRuleChanceButton(row.ruleId(), -0.05f, "-"));
-            out.append(Component.literal(" Count: " + row.count()).withStyle(ChatFormatting.WHITE));
-            out.append(Component.literal(" ")).append(intrinsicRuleCountButton(row.ruleId(), 1, "+"))
-                    .append(Component.literal(" ")).append(intrinsicRuleCountButton(row.ruleId(), -1, "-"));
-            out.append(Component.literal(" ")).append(intrinsicRuleDefaultButton(row.ruleId(), row.itemId()));
-            if (row.kind() != null) out.append(Component.literal(" (" + row.kind().name().toLowerCase(java.util.Locale.ROOT) + ")").withStyle(ChatFormatting.DARK_GRAY));
-        } else {
-            out.append(Component.literal("Chance: default " + formatDefaultChance(row.defaultChance())).withStyle(ChatFormatting.WHITE));
-            out.append(Component.literal(" ")).append(intrinsicChanceButton(row.itemId(), 0.05f, "+"))
-                    .append(Component.literal(" ")).append(intrinsicChanceButton(row.itemId(), -0.05f, "-"));
-            out.append(Component.literal(" Count: default").withStyle(ChatFormatting.WHITE));
-            out.append(Component.literal(" ")).append(intrinsicDefaultCountButton(row.itemId(), row.defaultChance(), 1, "+"))
-                    .append(Component.literal(" ")).append(intrinsicDefaultCountButton(row.itemId(), row.defaultChance(), -1, "-"));
-            out.append(Component.literal(" ")).append(intrinsicDefaultButton(row.itemId()));
-        }
-        return out;
-    }
-
-    private static String formatDefaultChance(CosmicSpawnerLootTableSummary.ChanceDisplay chance) {
-        if (chance == null) return "complex";
-        if (!chance.numeric()) return chance.label();
-        return "~" + formatChance(chance.chance());
     }
 
     private static String formatChance(float chance) {
         return Math.round(Math.max(0f, Math.min(1f, chance)) * 100f) + "%";
     }
 
-    private static MutableComponent intrinsicDefaultButton(ResourceLocation itemId) {
-        String cmd = "/spawner drop intrinsic default " + itemId;
-        return Component.literal("[Default]").withStyle(style -> style.withColor(ChatFormatting.GRAY).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Remove all configured rules and use default loot table behavior for " + itemId))));
-    }
-
     private static MutableComponent intrinsicRuleDefaultButton(String ruleId, ResourceLocation itemId) {
         String cmd = "/spawner drop intrinsic remove " + ruleId;
-        return Component.literal("[Default]").withStyle(style -> style.withColor(ChatFormatting.GRAY).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Remove only this configured intrinsic rule for " + itemId))));
+        return Component.literal("[Remove]").withStyle(style -> style.withColor(ChatFormatting.GRAY).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Remove only this configured intrinsic rule for " + itemId))));
     }
 
     private static Component spawnerMobName(CosmicSpawnerPreset preset) {
@@ -301,7 +254,7 @@ public final class SpawnerCommand {
     }
 
     private static int adjustDrop(CommandSourceStack src, CosmicSpawnerPreset.Slot slot, float delta) {
-        return withPreset(src, p -> p.setDropChance(slot, p.getDropChance(slot) + delta), false, true);
+        return withPreset(src, p -> p.setEquipmentLoot(slot, p.equipmentLootChance(slot) + delta,src.registryAccess()), false, true);
     }
 
     private static int setIntrinsic(CommandSourceStack src, ResourceLocation itemId, float chance, int quantity, boolean alwaysAdd) {
@@ -320,7 +273,7 @@ public final class SpawnerCommand {
                 preset.resetIntrinsicDropRuleToDefault(itemId);
                 be.setSpawnerPreset(preset);
             }
-            src.sendSuccess(() -> Component.literal("Spawner intrinsic override/default addition removed for " + itemId + "."), false);
+            src.sendSuccess(() -> Component.literal("Configured item drops removed for " + itemId + "."), false);
             info(src);
             return 1;
         } catch (Exception e) {
@@ -344,8 +297,7 @@ public final class SpawnerCommand {
             if (!rules.isEmpty()) {
                 preset.adjustIntrinsicDropRuleChance(rules.get(0).id(), delta);
             } else {
-                float baseline = intrinsicAdjustmentBaseline(src, preset.getEntityTypeId(), itemId, delta);
-                preset.upsertConfiguredIntrinsicDropRule(itemId, baseline + delta, 1, CosmicSpawnerPreset.IntrinsicDropRule.Kind.UNKNOWN_CONFIGURED);
+                preset.upsertConfiguredIntrinsicDropRule(itemId, delta, 1, CosmicSpawnerPreset.IntrinsicDropRule.Kind.UNKNOWN_CONFIGURED);
             }
             be.setSpawnerPreset(preset);
             info(src);
@@ -366,14 +318,6 @@ public final class SpawnerCommand {
 
     private static int removeIntrinsicRule(CommandSourceStack src, String ruleId) {
         return withPreset(src, p -> p.removeConfiguredIntrinsicDropRule(ruleId), false, true);
-    }
-
-    private static float intrinsicAdjustmentBaseline(CommandSourceStack src, ResourceLocation entityTypeId, ResourceLocation itemId, float delta) {
-        var defaultChance = CosmicSpawnerIntrinsicDropService.findDefaultChance(src.getServer(), entityTypeId, itemId);
-        if (defaultChance != null && defaultChance.numeric() && defaultChance.chance() != null) {
-            return defaultChance.chance();
-        }
-        return delta > 0f ? 0f : 0.05f;
     }
 
     private static int reset(CommandSourceStack src){ try{ var be=getTargetSpawnerBE(src,src.getPlayerOrException(),src.getPlayerOrException().level()); if(be==null)return 0; be.clearSpawnerPreset(); src.sendSuccess(()->Component.literal("Spawner preset reset."),false); return 1;}catch(Exception e){return 0;}}
@@ -404,35 +348,8 @@ public final class SpawnerCommand {
         }
     }
 
-    private static MutableComponent dropRow(CosmicSpawnerPreset p, CosmicSpawnerPreset.Slot slot) {
-        float chance = p.getDropChance(slot);
-        MutableComponent row = Component.literal("  " + slot.id + ": ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(Math.round(chance * 100f) + "% ").withStyle(ChatFormatting.WHITE));
-        row.append(chanceButton(slot, 0.05f, "+")).append(Component.literal(" ")).append(chanceButton(slot, -0.05f, "-"));
-        return row;
-    }
-
-    private static MutableComponent intrinsicChanceButton(ResourceLocation itemId, float delta, String symbol) { String cmd = "/spawner adjustintrinsic " + itemId + " " + String.format(java.util.Locale.ROOT, "%.2f", delta); return Component.literal("["+symbol+"]").withStyle(style -> style.withColor(delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal((delta > 0 ? "Create/increase" : "Create/decrease") + " count-1 spawner-specific chance by " + Math.abs(Math.round(delta*100f)) + "%")))); }
     private static MutableComponent intrinsicRuleChanceButton(String ruleId, float delta, String symbol) { String cmd = "/spawner adjustintrinsicrule " + ruleId + " " + String.format(java.util.Locale.ROOT, "%.2f", delta); return Component.literal("["+symbol+"]").withStyle(style -> style.withColor(delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal((delta > 0 ? "Increase" : "Decrease") + " this rule chance by " + Math.abs(Math.round(delta*100f)) + "%")))); }
     private static MutableComponent intrinsicRuleCountButton(String ruleId, int delta, String symbol) { String cmd = "/spawner adjustintrinsiccount " + ruleId + " " + delta; return Component.literal("["+symbol+"]").withStyle(style -> style.withColor(delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal((delta > 0 ? "Increase" : "Decrease") + " this rule count by " + Math.abs(delta))))); }
-    private static MutableComponent intrinsicDefaultCountButton(ResourceLocation itemId, CosmicSpawnerLootTableSummary.ChanceDisplay defaultChance, int delta, String symbol) {
-        if (defaultChance == null || !defaultChance.numeric() || defaultChance.chance() == null) {
-            return Component.literal("[" + symbol + "]").withStyle(style -> style
-                    .withColor(ChatFormatting.DARK_GRAY)
-                    .withHoverEvent(new HoverEvent.ShowText(Component.literal("Default chance is complex; set chance explicitly with /spawner drop intrinsic " + itemId + " <chance> [quantity]."))));
-        }
-        int count = delta > 0 ? 2 : 1;
-        String cmd = "/spawner drop intrinsic " + itemId + " "
-                + String.format(java.util.Locale.ROOT, "%.4f", Math.max(0f, Math.min(1f, defaultChance.chance())))
-                + " " + count;
-        return Component.literal("[" + symbol + "]").withStyle(style -> style
-                .withColor(delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)
-                .withClickEvent(new ClickEvent.RunCommand(cmd))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Create a spawner-specific count-" + count + " rule for " + itemId + " while preserving the displayed default chance."))));
-    }
-
-    private static MutableComponent chanceButton(CosmicSpawnerPreset.Slot slot, float delta, String symbol) { String cmd = "/spawner adjustdrop " + slot.id + " " + String.format(java.util.Locale.ROOT, "%.2f", delta); return Component.literal("["+symbol+"]").withStyle(style -> style.withColor(delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Adjust "+slot.id+" by "+Math.round(delta*100f)+"% and refresh info")))); }
-
     private static final Pattern PRESET_NAME_PATTERN = Pattern.compile("^[A-Za-z0-9_-]+$");
     private static boolean validPresetName(CommandSourceStack src, String name, String commandHelp){
         if (!SpawnerPresetFileStore.validName(name)) {

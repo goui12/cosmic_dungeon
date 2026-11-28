@@ -1,0 +1,3 @@
+Developers can inspect a maze with `/xray 5`. The command hides terrain within five blocks of the developer in every direction as they move. Choose a radius from 1 through 16, or use `/xray 0` to restore the view. The cutaway affects only the developer’s screen and clears on leaving the dimension.
+
+In a Dungeon 1 template, the John_Watson marker now previews the six party flag positions with plain banners in the slot colors. The previews follow the same floor and alternate-position rules used to place wool pads in a run. They disappear when the marker is removed and leave the template available for editing.

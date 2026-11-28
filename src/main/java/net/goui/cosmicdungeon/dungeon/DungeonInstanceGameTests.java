@@ -31,6 +31,7 @@ public final class DungeonInstanceGameTests {
         var suite = new FunctionGameTestSuite(ENVIRONMENT);
         suite.add(id("signature_player_persistence"),net.goui.cosmicdungeon.playerclass.skill.SignatureSkillGameTests::playerPersistence);
         suite.add(id("signature_mercenary_compatibility"),net.goui.cosmicdungeon.playerclass.skill.SignatureSkillGameTests::mercenaryCompatibility);
+        suite.add(id("developer_xray_access"), net.goui.cosmicdungeon.command.DeveloperViewGameTests::xrayAccess);
         suite.add(id("watson_marker_authoring"), net.goui.cosmicdungeon.dungeon.d1.WatsonMarkerGameTests::authoring);
         suite.add(id("watson_flag_pad_party"), net.goui.cosmicdungeon.playerclass.d1.WatsonPartyGameTests::flagPads);
         suite.add(id("tutorial_personal_milestones"), net.goui.cosmicdungeon.achievement.tutorial.TutorialGameTests::personalMilestones);
@@ -106,6 +107,7 @@ public final class DungeonInstanceGameTests {
         suite.add(id("spawner_equipment_apply"),net.goui.cosmicdungeon.playerclass.d1.SpawnerEquipmentGameTests::applyAndPreserve);
         suite.add(id("spawner_equipment_validation"),net.goui.cosmicdungeon.playerclass.d1.SpawnerEquipmentGameTests::validation);
         suite.add(id("spawner_loot_drafts"),net.goui.cosmicdungeon.playerclass.d1.SpawnerLootGameTests::drafts);
+        suite.add(id("spawner_wither_sight"), net.goui.cosmicdungeon.playerclass.d1.SpawnerLootGameTests::witherSight);
         suite.add(id("spawner_loot_outcomes"),net.goui.cosmicdungeon.playerclass.d1.SpawnerLootGameTests::outcomes);
         suite.add(id("spawner_preset_library"),net.goui.cosmicdungeon.playerclass.d1.SpawnerLootGameTests::library);
         suite.add(id("party_health_player"),net.goui.cosmicdungeon.npc.tamsin.PartyHealthGameTests::player);

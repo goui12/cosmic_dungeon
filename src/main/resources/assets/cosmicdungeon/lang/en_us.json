@@ -1,10 +1,14 @@
 {
+  "cosmicdungeon.intro.skip": "Skip",
+  "cosmicdungeon.intro.continue": "Continue",
+  "cosmicdungeon.intro.missing": "Quest accepted! Want to watch the 4K intro? Open your CurseForge profile, choose Add More Content, install CosmicVideos, then restart Minecraft.",
+  "cosmicdungeon.intro.failed": "Quest accepted! The intro could not play. Continue to Tamsin’s map.",
   "advancements.cosmicdungeon.tutorial.root.title": "Cosmic Dungeon Tutorial",
   "advancements.cosmicdungeon.tutorial.root.desc": "Follow the objectives of Dungeon 1.",
   "advancements.cosmicdungeon.tutorial.tamsin.title": "Tamsin has a secret…",
   "advancements.cosmicdungeon.tutorial.tamsin.desc": "You agree to investigate!",
-  "advancements.cosmicdungeon.tutorial.destroy_spawner.title": "Destroy them all!",
-  "advancements.cosmicdungeon.tutorial.destroy_spawner.desc": "Good thing I brought a pickaxe…",
+
+
   "advancements.cosmicdungeon.tutorial.one_of_six.title": "One of Six",
   "advancements.cosmicdungeon.tutorial.one_of_six.desc": "You finally found one!",
   "advancements.cosmicdungeon.tutorial.one_of_many.title": "One of Many",
