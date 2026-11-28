@@ -12,12 +12,21 @@ The November 28 set starts at `6aafa3d4237c7dfa6c3dfc24865977b08fbdd2cc`. The ei
 | 6 | Accept with two players independently. Check the map, duplicate notification, replay, missing add-on, failure, Skip, Esc and natural completion. Restore the live selector after a resize. |
 | 7 | Play with sound in a window and fullscreen. Verify aspect ratio, control responsiveness, cleanup and supported platform natives. A small synthetic clip exercises the decoder independently of the original export. |
 | 8 | Complete coding and verify the integrated game and optional player with generated 4K footage. Check artifact isolation, change-of-window geometry, cancellation, codec and desktop compatibility, and dedicated-server startup without the add-on. |
-| 8.5 (deferred) | Cameron will provide a link to Dad’s finished 4K export. Only then can this batch be considered. Inspect the actual export, build the production add-on, compare source and embedded SHA-256, confirm the final JAR fits CurseForge, and report filename, bytes and location. Beta publication and the official server update belong to this batch. |
+| 8.5 | Packaged the supplied 4K export and verified the embedded MP4, decoder isolation and final JAR size. Licensed checks, CurseForge publication and the official server update remain open. |
 
 The actual export, licensed in-game checks and publication receipts are independent evidence. Only claim a platform or scenario was played when that run has been observed.
 
 ## Packaging for Batch 8.5
 
-The [CosmicVideos workflow](../../../.github/workflows/cosmicvideos.yml) accepts the numeric ID of a release asset in this repository. The MP4 stays outside Git history. A build host with an existing copy can use `bash gradlew :cosmicvideos:releaseJar -PcosmicVideo=/absolute/path/to/CosmicIntro.mp4`. The verified player and movie are written to `cosmicvideos/build/libs/CosmicVideos-<version>.jar`. On GitHub, download the **CosmicVideos** workflow artifact for the JAR and its media receipt.
+The production build used the supplied MP4 outside Git history. It contains H.264 video at 3840 × 2160 and 30 fps, plus stereo AAC audio at 48 kHz. Its duration is 363.666667 seconds.
 
-The small `CosmicVideos-fixture.jar` built for native verification contains generated footage and belongs only to testing. Licensed checks during Batch 8.5 include first acceptance with and without the add-on, a server confirmation arriving after the dialog closes, two independent viewers, audible playback, both skip controls and natural completion.
+| Verified artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Source MP4 and the identical MP4 stored inside the add-on | 1,133,141,530 | `02e9bdbed4373ca700f17e107a70cae637f4dc3842a6bd571f98724c94af4a2a` |
+| `cosmicvideos/build/libs/CosmicVideos-1.8.17-beta.1.jar` | 1,263,019,794 | `4be2f7d96e8af348b84d624988214a8a2da0c4fdce8ccddce81cfe47c827abb1` |
+
+The add-on is below the 2,000,000,000-byte CurseForge limit used by the packager. Archive inspection found the MP4 and decoder only in CosmicVideos. The gameplay and loading-screen JARs both passed that isolation check. An automated native decoder check read three RGBA video frames and 8,064 stereo audio sample frames from the packaged export using a simulated audio output.
+
+To reproduce the production package on a build host with the original export, use `bash gradlew :cosmicvideos:releaseJar -PcosmicVideo=/absolute/path/to/CosmicIntro.mp4`. The [CosmicVideos workflow](../../../.github/workflows/cosmicvideos.yml) can also build from a numeric release asset ID for the source MP4 in this repository. That workflow produces the **CosmicVideos** artifact containing the JAR and its media receipt.
+
+The small `CosmicVideos-fixture.jar` contains generated footage for automated tests. Licensed in-game checks remain in TESTING. Check first acceptance with and without the add-on, failure and Continue, a server confirmation arriving after the dialog closes, duplicate confirmations, two independent viewers, audible playback, Skip, Esc and natural completion. Verify the picture in a window and fullscreen and the return to the post-acceptance flow. CurseForge publication and delivery of the gameplay runtime to the stopped official server remain pending.
