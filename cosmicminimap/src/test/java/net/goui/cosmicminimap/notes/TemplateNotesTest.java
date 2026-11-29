@@ -117,6 +117,21 @@ final class TemplateNotesTest {
     }
 
     @Test
+    void mixedUpdatesRoundTripWithPunctuationAndNegativeCoordinates() {
+        var note = new MapNote("WestStairs", DUNGEON, STAIRS, "A stair, a lock… and a door!  ");
+        var packet = new NoteUpdate(12, "cosmicdungeon:dungeon_instance_01",
+                List.of(NoteUpdate.Change.from(note, false), new NoteUpdate.Change("Door", STAIRS.below(), Optional.empty())));
+        var buf = io.netty.buffer.Unpooled.buffer();
+        try {
+            NoteUpdate.CODEC.encode(buf, packet);
+            assertEquals(packet, NoteUpdate.CODEC.decode(buf));
+            assertFalse(buf.isReadable());
+        } finally {
+            buf.release();
+        }
+    }
+
+    @Test
     void staleAddsAndRemovalsCannotUpdateAnotherRunOrPhysicalDimension() {
         var note = new MapNote("WestStairs", DUNGEON, STAIRS, "Turn left!");
         String physical = "cosmicdungeon:dungeon_instance_01";

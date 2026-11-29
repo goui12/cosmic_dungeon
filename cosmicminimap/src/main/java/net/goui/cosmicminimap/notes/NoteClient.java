@@ -12,15 +12,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @EventBusSubscriber(modid = "cosmicminimap", value = Dist.CLIENT)
 public final class NoteClient {
     private static Optional<MapContext> context = Optional.empty();
-    private static final Map<String, NoteUpdate.Change> visible = new LinkedHashMap<>();
+    private static final NoteMarkers visible = new NoteMarkers();
+    private static final List<NoteUpdate.Change> candidates = new ArrayList<>();
 
     private NoteClient() {}
 
@@ -28,11 +27,7 @@ public final class NoteClient {
     public static void register(RegisterClientPayloadHandlersEvent event) {
         event.register(NoteUpdate.TYPE, (update, ignored) -> {
             if (context.filter(update::matches).isEmpty()) return;
-            for (var edit : update.changes()) {
-                String key = MapNote.key(edit.name());
-                if (edit.text().isEmpty()) visible.remove(key);
-                else visible.put(key, edit);
-            }
+            update.changes().forEach(visible::apply);
         });
     }
 
@@ -40,20 +35,24 @@ public final class NoteClient {
     public static void contextChanged(MapClientContextEvent event) {
         context = event.current();
         visible.clear();
+        candidates.clear();
     }
 
     @SubscribeEvent
     public static void draw(DrawMapNotesEvent event) {
-        if (visible.isEmpty()) return;
+        if (visible.empty()) return;
+        candidates.clear();
+        visible.collect(event, candidates);
+        if (candidates.isEmpty()) return;
         var mc = Minecraft.getInstance();
         var graphics = event.graphics();
         int mouseX = (int)mc.mouseHandler.getScaledXPos(mc.getWindow());
         int mouseY = (int)mc.mouseHandler.getScaledYPos(mc.getWindow());
         List<Label> labels = new ArrayList<>();
         List<Component> hovered = new ArrayList<>();
-        for (var note : visible.values()) {
-            int x = (int)Math.round(event.projectX(note.pos().getX() + .5));
-            int y = (int)Math.round(event.projectY(note.pos().getZ() + .5, note.pos().getY()));
+        for (var note : candidates) {
+            int x = event.projectX(note.pos().getX() + .5);
+            int y = event.projectY(note.pos().getZ() + .5, note.pos().getY());
             if (!event.contains(x - 2, y - 2) || !event.contains(x + 2, y + 2)
                     || !event.contains(x - 2, y + 2) || !event.contains(x + 2, y - 2)) continue;
             graphics.fill(x - 2, y - 2, x + 3, y + 3, 0xFF312221);

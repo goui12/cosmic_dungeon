@@ -18,6 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class MapGeometryRenderer {
     private static MapScene scene = new MapScene();
     private static final MapScene SAMPLE = sample();
+    private static MapContext expected;
     private static long run;
     private static String dimension = "";
     private static int floor = Integer.MIN_VALUE;
@@ -28,6 +29,7 @@ public final class MapGeometryRenderer {
     }
 
     private static void receive(MapGeometryPacket packet) {
+        if (expected == null || expected.runId() != packet.runId() || !expected.dimensionId().equals(packet.dimension())) return;
         if (packet.reset()) {
             scene = new MapScene();
             run = packet.runId();
@@ -41,8 +43,11 @@ public final class MapGeometryRenderer {
         }
     }
 
-    @SubscribeEvent public static void contextChanged(MapClientContextEvent event) { clear(); }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); }
+    @SubscribeEvent public static void contextChanged(MapClientContextEvent event) {
+        clear();
+        expected = event.current().orElse(null);
+    }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { expected = null; clear(); }
     @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         var current = MapClientSession.current();
