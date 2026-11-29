@@ -33,11 +33,11 @@ public final class DiscoveryService {
     private DiscoveryService() {}
 
     public static boolean hasDiscovered(ServerPlayer player, MapContext context, BlockPos feet) {
+        if (MapRuns.current(player).filter(context::equals).isEmpty()) return false;
         var session = sessions.get(player.getUUID());
         if (session != null && session.context.equals(context)) return session.tiles.geometry.containsKey(feet.asLong());
         // Other lifecycle listeners may ask during the same event, before our replay queue exists.
-        return MapRuns.current(player).filter(context::equals).isPresent()
-                && DiscoveryData.forRun(player.level(), context.runId()).forPlayer(player.getUUID()).geometry.containsKey(feet.asLong());
+        return DiscoveryData.forRun(player.level(), context.runId()).forPlayer(player.getUUID()).geometry.containsKey(feet.asLong());
     }
 
     @SubscribeEvent public static void changed(MapSessionChangedEvent event) {
@@ -79,13 +79,14 @@ public final class DiscoveryService {
         long deadline = System.nanoTime() + GLOBAL_BUDGET_NS;
         for (int n = 0; n < active.size(); n++) {
             var session = active.get((first + n) % active.size());
-            if (session.level != session.player.level() || session.player.isRemoved()) continue;
+            if (session.level != session.player.level() || session.player.isRemoved()
+                    || MapRuns.current(session.player).filter(session.context::equals).isEmpty()) continue;
             if (System.nanoTime() < deadline) session.survey(deadline);
             if ((session.player.tickCount & 3) == 0) session.flush(false);
         }
     }
 
-    private static final class Session {
+    static final class Session {
         final ServerPlayer player;
         final ServerLevel level;
         final MapContext context;
@@ -98,10 +99,14 @@ public final class DiscoveryService {
         Vec3 eye, forward;
 
         Session(ServerPlayer player, MapContext context) {
+            this(player, context, DiscoveryData.forRun(player.level(), context.runId()));
+        }
+
+        Session(ServerPlayer player, MapContext context, DiscoveryData data) {
             this.player = player;
             this.level = player.level();
             this.context = context;
-            data = DiscoveryData.forRun(level, context.runId());
+            this.data = data;
             tiles = data.forPlayer(player.getUUID());
             replayEnd = tiles.order.size();
             invalidate();
@@ -109,7 +114,7 @@ public final class DiscoveryService {
 
         void invalidate() { remaining = SurveyMath.COLUMNS.size(); }
 
-        void survey(long deadline) {
+        int survey(long deadline) {
             Vec3 now = player.getEyePosition();
             Vec3 look = player.getLookAngle();
             if (eye == null || now.distanceToSqr(eye) > 0.0625 || look.dot(forward) < 0.9986) {
@@ -119,8 +124,8 @@ public final class DiscoveryService {
                 invalidate();
             }
             // Periodically revisit one column for silent world edits, e.g. administrative fill flags.
-            int limit = remaining > 0 ? COLUMNS_PER_SLICE : (player.tickCount % 5 == 0 ? 1 : 0);
-            if (limit == 0) return;
+            int limit = remaining > 0 ? Math.min(remaining, COLUMNS_PER_SLICE) : (player.tickCount % 5 == 0 ? 1 : 0);
+            if (limit == 0) return 0;
             int cx = player.blockPosition().getX(), cz = player.blockPosition().getZ();
             var sight = new LoadedSight(player);
             for (int n = 0; n < limit; n++) {
@@ -128,8 +133,9 @@ public final class DiscoveryService {
                 cursor = (cursor + 1) % SurveyMath.COLUMNS.size();
                 sight.column(cx + offset.x(), cz + offset.z(), tiles, this::record);
                 if (remaining > 0) remaining--;
-                if (System.nanoTime() >= deadline) break;
+                if (System.nanoTime() >= deadline) return n + 1;
             }
+            return limit;
         }
 
         void record(BlockPos feet, byte flags) {
@@ -142,8 +148,13 @@ public final class DiscoveryService {
         }
 
         void flush(boolean reset) {
+            var packet = nextPage(reset);
+            if (packet != null) PacketDistributor.sendToPlayer(player, packet);
+        }
+
+        MapGeometryPacket nextPage(boolean reset) {
             int size = Math.min(MapGeometryPacket.LIMIT, pending.size() + replayEnd - replay);
-            if (!reset && size == 0) return;
+            if (!reset && size == 0) return null;
             long[] positions = new long[size];
             byte[] flags = new byte[size];
             // Live changes take priority. Replayed tiles read the latest flags, even when edited mid-replay.
@@ -156,7 +167,7 @@ public final class DiscoveryService {
                 positions[i] = pos;
                 flags[i] = tiles.geometry.get(pos);
             }
-            PacketDistributor.sendToPlayer(player, new MapGeometryPacket(context.runId(), context.dimensionId(), reset, positions, flags));
+            return new MapGeometryPacket(context.runId(), context.dimensionId(), reset, positions, flags);
         }
     }
 }

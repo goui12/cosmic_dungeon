@@ -20,6 +20,10 @@ public final class DrawMapNotesEvent extends Event {
     public boolean fullscreen() { return fullscreen; }
     public boolean round() { return projection.round; }
     public boolean contains(int sx,int sy) { return projection.contains(sx,sy); }
+    public int minChunkX() { return projection.minChunkX(); }
+    public int maxChunkX() { return projection.maxChunkX(); }
+    public int minChunkZ(int floor) { return projection.minChunkZ(floor); }
+    public int maxChunkZ(int floor) { return projection.maxChunkZ(floor); }
     public int x() { return projection.x; }
     public int y() { return projection.y; }
     public int width() { return projection.width; }

@@ -75,10 +75,60 @@ public final class DiscoveryGameTests {
             survey(player,another,corridor);
             check(test,!another.geometry.containsKey(corridor.asLong()),"Looking away leaves the second survey blank");
             check(test,tiles.geometry.containsKey(corridor.asLong()),"The first survey retains the discovery");
+            measure(test,player,origin);
         } finally {
             for (Map.Entry<BlockPos,BlockState> entry:before.entrySet()) level.setBlock(entry.getKey(),entry.getValue(),2);
         }
         test.succeed();
+    }
+
+    /** Measures the production survey and encoded payloads on a disposable, synchronous fixture.
+     * Simulated ticks use a fixed column budget; timings are observations, never pass thresholds. */
+    private static void measure(GameTestHelper test,FakePlayer player,BlockPos origin) {
+        var data = new DiscoveryData();
+        data.selectRun(17);
+        String dim = player.level().dimension().location().toString();
+        var context = new net.goui.cosmicminimap.MapContext(17,"survey_fixture",dim,dim);
+        var session = new DiscoveryService.Session(player,context,data);
+        player.setYRot(-90);
+        // Finish the initial survey before taking an idle baseline, including the last pending packet.
+        for (int i=0;i<64 && session.remaining>0;i++) { player.tickCount++; session.survey(Long.MAX_VALUE); }
+        check(test,session.remaining==0,"Fixture completed a bounded initial sweep");
+        while (session.nextPage(false)!=null) { }
+        var idle = sample(session,20);
+        check(test,idle.columns==4 && idle.packets==0,"A stationary player uses four fallback column probes and no deltas in 20 ticks");
+        player.snapTo(origin.getX()+9.5,origin.getY()+1,origin.getZ()+5.5,90,0);
+        var moving = sample(session,20);
+        check(test,moving.columns>idle.columns && moving.packets>0 && moving.wireBytes>0,
+                "Motion causes bounded discovery work and geometry deltas");
+        int retained = session.tiles.geometry.size();
+        data.selectRun(18);
+        int retainedAfterReset=data.forPlayer(player.getUUID()).geometry.size();
+        check(test,retained>0 && retainedAfterReset==0,"Retired geometry is absent when the instance space is reused");
+        com.mojang.logging.LogUtils.getLogger().info(
+                "[CosmicMinimap fixture] 20 simulated ticks each. Idle {}. Moving {}. Retained cells before reset {}, after {}.",
+                idle,moving,retained,retainedAfterReset);
+    }
+
+    private record Measurement(int columns,int packets,int wireBytes,long elapsedNs) {}
+
+    private static Measurement sample(DiscoveryService.Session session,int ticks) {
+        int columns=0,packets=0,wireBytes=0;
+        long start=System.nanoTime();
+        for(int i=0;i<ticks;i++) {
+            session.player.tickCount++;
+            columns+=session.survey(Long.MAX_VALUE);
+            if ((session.player.tickCount & 3)!=0) continue;
+            var packet=session.nextPage(false);
+            if(packet==null) continue;
+            var buf=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),session.level.registryAccess());
+            try {
+                MapGeometryPacket.CODEC.encode(buf,packet);
+                wireBytes+=buf.readableBytes();
+                packets++;
+            } finally { buf.release(); }
+        }
+        return new Measurement(columns,packets,wireBytes,System.nanoTime()-start);
     }
 
     private static void persistence(GameTestHelper test) {
