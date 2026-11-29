@@ -124,7 +124,7 @@ public final class AmmoSelectionGameTests {
                 original.set(ModDataComponents.CLASS_ITEM_DUNGEON.get(),2);
                 f.check(f.player.getProjectile(bow).isEmpty(),"Wrong dungeon attunement fails closed without rewriting it");
                 inventory.setItem(9,ItemStack.EMPTY);f.player.tickCount+=20;cycle(f,bow);
-                f.check(view(f).notice()==2&&view(f).selected().isEmpty(),"No stock reports out of ammo on a bounded explicit retry");
+                f.check(view(f).notice()==AmmoPayloads.CURRENT&&view(f).selected().isEmpty(),"No stock reports out of ammo on a bounded explicit retry");
                 count=views(f);for(int i=0;i<20;i++)f.player.getProjectile(bow);
                 f.check(views(f)==count,"Empty repeated queries remain silent after the notice");
                 helper.succeed();
@@ -140,6 +140,86 @@ public final class AmmoSelectionGameTests {
         bow.getItem().onUseTick(f.level,f.player,bow,bow.getUseDuration(f.player)-CrossbowItem.getChargeDuration(bow,f.player));
         f.player.stopUsingItem();
         f.check(CrossbowItem.isCharged(bow),"Native charge completes and owns loaded projectile components");
+    }
+    private static void finishReplacement(CosmicSpawnerGameTests.Fixture f, ItemStack weapon) {
+        int duration = CrossbowItem.getChargeDuration(weapon, f.player);
+        weapon.getItem().onUseTick(f.level, f.player, weapon, weapon.getUseDuration(f.player) - duration + 1);
+        f.check(!CrossbowItem.isCharged(weapon), "The new round cannot be fired before its charge duration");
+        weapon.getItem().onUseTick(f.level, f.player, weapon, weapon.getUseDuration(f.player) - duration);
+        AmmoSelectionService.afterTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(f.player));
+        f.check(CrossbowItem.isCharged(weapon) && !f.player.isUsingItem(), "Native charge completes the R reload once");
+    }
+
+    private static void reloadCases(CosmicSpawnerGameTests.Fixture f) {
+        reset(f);
+        var bow = new ItemStack(Items.CROSSBOW);
+        var enchantments = f.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        bow.enchant(enchantments.getOrThrow(Enchantments.MULTISHOT), 1);
+        bow.enchant(enchantments.getOrThrow(Enchantments.QUICK_CHARGE), 2);
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        var inventory = f.player.getInventory();
+        var arrows = new ItemStack(Items.ARROW, 4);
+        var rockets = named(Items.FIREWORK_ROCKET, "Authored charge", 2);
+        inventory.setItem(9, arrows);
+        inventory.setItem(10, rockets);
+        charge(f, bow);
+        f.check(arrows.getCount() == 3 && rockets.getCount() == 2, "Original paid arrow loaded");
+        cycle(f, bow);
+        f.check(!CrossbowItem.isCharged(bow) && f.player.isUsingItem() && arrows.getCount() == 4 && rockets.getCount() == 2,
+                "R immediately returns exactly the paid arrow and starts a real reload");
+        f.player.releaseUsingItem();
+        f.check(!CrossbowItem.isCharged(bow) && !f.player.isUsingItem() && arrows.getCount() == 4 && rockets.getCount() == 2,
+                "Interrupted reload leaves the crossbow empty and preserves stock");
+
+        charge(f, bow); // manual load uses the still-selected named rocket
+        cycle(f, bow);
+        f.check(rockets.getCount() == 2 && arrows.getCount() == 4 && !CrossbowItem.isCharged(bow),
+                "Unloading a Multishot rocket returns its single authored paid charge");
+        var stale = new AmmoPayloads.Cycle(0, inventory.getSelectedSlot(), bow.copyWithCount(1));
+        AmmoSelectionService.cycle(f.player, stale);
+        finishReplacement(f, bow);
+        var charged = bow.get(DataComponents.CHARGED_PROJECTILES);
+        f.check(charged.getItems().size() == 3 && charged.getItems().getFirst().is(Items.ARROW)
+                        && arrows.getCount() == 3 && rockets.getCount() == 2,
+                "Completed Quick Charge + Multishot spends once and loads the requested replacement");
+        ((CrossbowItem) bow.getItem()).performShooting(f.level, f.player, InteractionHand.MAIN_HAND, bow, 1.6F, 0, null);
+        f.check(!CrossbowItem.isCharged(bow) && arrows.getCount() == 3 && rockets.getCount() == 2,
+                "Firing the replacement does not spend an extra round");
+
+        // A full inventory must keep the saved load intact when its paid ammo cannot be returned.
+        reset(f);
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        inventory.setItem(9, named(Items.FIREWORK_ROCKET, "Saved rocket", 1));
+        charge(f, bow);
+        var saved = bow.copy();
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, saved);
+        for (int i = 1; i < 36; i++) inventory.setItem(i, new ItemStack(Items.ARROW, 64));
+        var prior = saved.get(DataComponents.CHARGED_PROJECTILES);
+        cycle(f, saved);
+        f.check(prior.equals(saved.get(DataComponents.CHARGED_PROJECTILES)) && !f.player.isUsingItem()
+                        && view(f).notice() == AmmoPayloads.REFUND_FULL,
+                "Full inventory leaves the saved charge intact");
+        inventory.setItem(11, ItemStack.EMPTY);
+        cycle(f, saved);
+        f.check(inventory.getItem(11).getCount() == 1 && inventory.getItem(11).getHoverName().getString().equals("Saved rocket")
+                        && !CrossbowItem.isCharged(saved),
+                "Saved Multishot charge refunds exactly one named rocket when space opens");
+        inventory.setSelectedSlot(1);
+        AmmoSelectionService.afterTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(f.player));
+        f.check(!CrossbowItem.isCharged(saved) && !f.player.isUsingItem(), "Swapping away cancels the reload");
+        inventory.setSelectedSlot(0);
+
+        reset(f);
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        var free = named(Items.FIREWORK_ROCKET, "Free shot", 1);
+        free.set(DataComponents.INTANGIBLE_PROJECTILE, net.minecraft.util.Unit.INSTANCE);
+        bow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(List.of(free)));
+        inventory.setItem(9, new ItemStack(Items.ARROW, 2));
+        cycle(f, bow);
+        f.player.releaseUsingItem();
+        f.check(!CrossbowItem.isCharged(bow) && inventory.getNonEquipmentItems().stream()
+                        .noneMatch(stack -> stack.is(Items.FIREWORK_ROCKET)) && inventory.getItem(9).getCount() == 2,
+                "Legacy intangible charges cannot manufacture ammunition when unloaded");
     }
     public static void crossbows(GameTestHelper helper){
         try(var f=new CosmicSpawnerGameTests.Fixture(helper,Long.MAX_VALUE-184)){
@@ -166,9 +246,6 @@ public final class AmmoSelectionGameTests {
                     f.check(ItemStack.isSameItemSameComponents(charged.getItems().getFirst(),original),
                             "Charged rocket preserves authored components");
                     var arrow=new ItemStack(Items.SPECTRAL_ARROW,4);f.player.getInventory().setItem(10,arrow);
-                    cycle(f,bow);
-                    f.check(f.player.getProjectile(bow)==arrow&&bow.get(DataComponents.CHARGED_PROJECTILES).equals(charged),
-                            "Cycling a charged crossbow selects next load without changing its present load");
                     ((CrossbowItem)bow.getItem()).performShooting(f.level,f.player,InteractionHand.MAIN_HAND,bow,1.6F,0,null);
                     var shots=shots(f);
                     f.check(shots.size()==expected&&shots.stream().allMatch(p->p instanceof FireworkRocketEntity),
@@ -221,6 +298,7 @@ public final class AmmoSelectionGameTests {
                 f.runs.put(f.id,run);
                 ((CrossbowItem)bow.getItem()).performShooting(f.level,f.player,InteractionHand.MAIN_HAND,bow,1.6F,0,null);
                 f.check(shots(f).size()==1&&!CrossbowItem.isCharged(bow),"Restored valid authority can fire the preserved load once");
+                reloadCases(f);
                 helper.succeed();
             }finally{
                 f.player.stopUsingItem();shots(f).forEach(Projectile::discard);AmmoSelectionService.clear(f.player);

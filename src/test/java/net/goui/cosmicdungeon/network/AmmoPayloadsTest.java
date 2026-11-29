@@ -29,7 +29,7 @@ final class AmmoPayloadsTest {
             assertThrows(IllegalArgumentException.class,()->new AmmoPayloads.View(-1,0,DIM,"",0,ItemStack.EMPTY,0));
             assertThrows(IllegalArgumentException.class,()->new AmmoPayloads.View(1,0,DIM,"x".repeat(33),0,ItemStack.EMPTY,0));
             for(int slot:new int[]{-2,41})assertThrows(IllegalArgumentException.class,()->new AmmoPayloads.View(1,0,DIM,"",slot,ItemStack.EMPTY,0));
-            assertThrows(IllegalArgumentException.class,()->new AmmoPayloads.View(1,0,DIM,"",0,ItemStack.EMPTY,4));
+            assertThrows(IllegalArgumentException.class,()->new AmmoPayloads.View(1,0,DIM,"",0,ItemStack.EMPTY,AmmoPayloads.CURRENT + 1));
         }finally{raw.release();}
     }
 }

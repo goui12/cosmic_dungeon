@@ -24,6 +24,10 @@ public final class AmmoKeybindClient {
     private static final Presses PRESSES=new Presses();
     private static AmmoPayloads.View view;
     private static Object owner;
+    private static boolean autoReload;
+    private static int hudUntil = Integer.MIN_VALUE;
+    private static int hotbar;
+    private static Component notice;
     private AmmoKeybindClient(){}
     public static void registerKeyMappings(RegisterKeyMappingsEvent event){
         key=new KeyMapping("key.cosmicdungeon.cycle_ammunition",KeyConflictContext.IN_GAME,KeyModifier.NONE,
@@ -34,9 +38,6 @@ public final class AmmoKeybindClient {
         if(mc.player==null)return -1;
         if(AmmoChoices.weapon(mc.player.getMainHandItem()))return 0;
         return AmmoChoices.weapon(mc.player.getOffhandItem())?1:-1;
-    }
-    public static Component hint(){
-        return key==null||key.isUnbound()?Component.translatable("key.cosmicdungeon.unbound"):key.getTranslatedKeyMessage();
     }
     private static Input input(InputConstants.Key key){
         return new Input(key.getType()==InputConstants.Type.MOUSE?Device.MOUSE:
@@ -81,13 +82,42 @@ public final class AmmoKeybindClient {
                 ||!ClassData.getClassId(mc.player).equals(incoming.classId()))return;
         if(owner==mc.player&&view!=null&&incoming.revision()<=view.revision())return;
         owner=mc.player;view=incoming;
-        if(incoming.notice()==0)return;
-        var message=incoming.selected().isEmpty()?Component.literal("Out of ammunition. "):
-                Component.literal(incoming.notice()==3?"Switched ammunition to ":"Ammunition: ").append(incoming.selected().getHoverName()).append(". ");
-        if(!incoming.selected().isEmpty()&&weapon(mc,incoming.hand()).getItem() instanceof CrossbowItem)
-            message.append("Selection applies to the next load. ");
-        message.append("Change ammo: ").append(hint()).append(".");
-        mc.player.displayClientMessage(message,true);
+        if (incoming.notice() == 0) return;
+        int tick = mc.player.tickCount;
+        switch (incoming.notice()) {
+            case AmmoPayloads.RELOADING -> {
+                autoReload = true;
+                hotbar = mc.player.getInventory().getSelectedSlot();
+                notice = Component.literal("Reloading");
+            }
+            case AmmoPayloads.UNLOADED -> {
+                autoReload = false;
+                notice = Component.literal("Unloaded");
+            }
+            case AmmoPayloads.REFUND_FULL -> {
+                autoReload = false;
+                notice = incoming.selected().getHoverName().copy().append(" • Inventory full");
+            }
+            case AmmoPayloads.LOADED -> {
+                autoReload = false;
+                notice = incoming.selected().getHoverName();
+            }
+            case AmmoPayloads.CURRENT -> {
+                autoReload = false;
+                notice = incoming.selected().isEmpty() ? Component.literal("Out of ammunition") : incoming.selected().getHoverName();
+            }
+            default -> { return; }
+        }
+        hudUntil = tick + 45;
+    }
+
+    /** Only suppress the automatic release produced by the physically unheld vanilla Use key. */
+    public static boolean maintainReload() {
+        var mc = Minecraft.getInstance();
+        return autoReload && current(mc) && mc.screen == null && mc.getOverlay() == null && mc.isWindowActive()
+                && mc.player.getInventory().getSelectedSlot() == hotbar
+                && (!mc.player.isUsingItem() || mc.player.getUsedItemHand().ordinal() == view.hand())
+                && weapon(mc, view.hand()).getItem() instanceof CrossbowItem;
     }
     private static ItemStack weapon(Minecraft mc,int hand){return hand==0?mc.player.getMainHandItem():mc.player.getOffhandItem();}
     private static boolean current(Minecraft mc){
@@ -111,21 +141,34 @@ public final class AmmoKeybindClient {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(key!=null)while(key.consumeClick()){}
         var mc=Minecraft.getInstance();
-        if(!current(mc)){view=null;owner=mc.player;}
+        if(!current(mc)){
+            view=null;owner=mc.player;autoReload=false;notice=null;
+        }
+        if (autoReload && (!maintainReload() || mc.options.keyUse.isDown() || mc.options.keyAttack.isDown())) {
+            autoReload = false;
+            if (mc.gameMode != null && mc.player != null
+                    && mc.player.getInventory().getSelectedSlot() == hotbar
+                    && weapon(mc, view.hand()).getItem() instanceof CrossbowItem) {
+                mc.gameMode.releaseUsingItem(mc.player);
+            }
+        }
         if(mc.player==null||!mc.isWindowActive())PRESSES.clear();
     }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event){view=null;owner=null;PRESSES.clear();}
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event){view=null;owner=null;notice=null;autoReload=false;PRESSES.clear();}
     @SubscribeEvent public static void render(RenderGuiEvent.Post event){
         var mc=Minecraft.getInstance();
-        if(!current(mc)||mc.screen!=null||mc.options.hideGui||hand(mc)!=view.hand())return;
-        var weapon=weapon(mc,view.hand());if(!AmmoChoices.weapon(weapon)||!AmmoChoices.rocketAllowed(mc.player,weapon,view.selected()))return;
-        int width=Math.min(200,mc.getWindow().getGuiScaledWidth()-12);
-        int x=(mc.getWindow().getGuiScaledWidth()-width)/2,y=mc.getWindow().getGuiScaledHeight()-80;
-        var graphics=event.getGuiGraphics();graphics.fill(x,y,x+width,y+34,0xC0202028);
-        if(!view.selected().isEmpty())graphics.renderItem(view.selected(),x+4,y+8);
-        String label=view.selected().isEmpty()?"Out of ammunition":view.selected().getHoverName().getString();
-        graphics.drawString(mc.font,mc.font.plainSubstrByWidth(label,width-28),x+24,y+4,0xFFFFFFFF);
-        var hint=Component.literal(weapon.getItem() instanceof CrossbowItem?"Next load | ":"Change ammo | ").append(hint());
-        graphics.drawString(mc.font,mc.font.plainSubstrByWidth(hint.getString(),width-28),x+24,y+19,0xFFBBBBBB);
+        if (!current(mc) || mc.screen != null || mc.options.hideGui || hand(mc) != view.hand() || notice == null
+                || !autoReload && mc.player.tickCount >= hudUntil || !AmmoChoices.weapon(weapon(mc, view.hand()))) return;
+        var g = event.getGuiGraphics();
+        var lines = mc.font.split(notice, Math.max(1, g.guiWidth() - 16));
+        int height = lines.size() * (mc.font.lineHeight + 1) + 3;
+        int y = HudNoticeRows.reserve(g, height);
+        for (var line : lines) {
+            int width = mc.font.width(line);
+            int left = (g.guiWidth() - width) / 2;
+            g.fill(left - 3, y, left + width + 3, y + mc.font.lineHeight + 2, 0xB0202028);
+            g.drawString(mc.font, line, left, y + 1, 0xFFFFFFFF, true);
+            y += mc.font.lineHeight + 1;
+        }
     }
 }

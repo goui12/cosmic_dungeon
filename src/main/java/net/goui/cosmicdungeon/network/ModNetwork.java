@@ -47,7 +47,7 @@ public final class ModNetwork {
         registrar.playToServer(AmmoPayloads.Cycle.TYPE,AmmoPayloads.Cycle.CODEC,
                 (payload,ctx)->ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer player)
                     net.goui.cosmicdungeon.ammunition.AmmoSelectionService.cycle(player,payload);}));
-        registrar.playToClient(AmmoPayloads.View.TYPE,AmmoPayloads.View.CODEC,
+        registrar.versioned("ammo-reload-1").playToClient(AmmoPayloads.View.TYPE,AmmoPayloads.View.CODEC,
                 (payload,ctx)->ctx.enqueueWork(()->ClientNetworkDispatch.dispatch("onAmmoSelection",payload)));
         registrar.playToServer(SpawnerEditorPayloads.Request.TYPE,SpawnerEditorPayloads.Request.STREAM_CODEC,
                 (payload,ctx)->ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer player)

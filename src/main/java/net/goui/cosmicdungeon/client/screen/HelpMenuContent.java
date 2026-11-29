@@ -268,7 +268,7 @@ public final class HelpMenuContent {
             HelpBlock.command("Scroll", "Wheel - pane under cursor; Page Up / Page Down - focused pane (information by default)"),
             HelpBlock.command("Trade", "CAPS LOCK - default Trade Request"),
             HelpBlock.bullet("Cycle ammunition defaults to R. Hold a bow or crossbow in the world; each press selects the next legal exact variant. Rebind or unbind in Controls. Screens, typing, lost focus and conflicting bindings block this action."),
-            HelpBlock.bullet("Ammo feedback shows the exact icon/name and current key. Exhaustion automatically switches and announces the next available type; no stock reports out of ammunition. Charged crossbows keep their current load."),
+            HelpBlock.bullet("R shows the current ammunition. Switching ammo on a loaded crossbow returns the paid round and starts reloading. Interrupting leaves the crossbow empty. Make room in your inventory to return the old round."),
             HelpBlock.paragraph(Component.literal("Shared class controls: ").append(key("Primary class skill", "primary_class_skill"))
                     .append(", ").append(key("Class skill 1", "class_skill_1"))
                     .append(", ").append(key("Class skill 2", "class_skill_2"))
@@ -342,7 +342,7 @@ public final class HelpMenuContent {
             HelpBlock.paragraph("A former pyrotechnician and demolition hobbyist, the Pyroclast brings sword, bow, crossbow and explosive utility to dungeon fights."),
             HelpBlock.bullet("Right-click flint with gravel in your inventory to make gunpowder. Default cost is one flint and one gravel for one gunpowder; keep room for the output."),
             HelpBlock.bullet("The removed 2x2 inventory crafting grid is not used. A pickup reminder may appear when you have matching materials."),
-            HelpBlock.bullet("Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. R cycles legal ammunition for the next load; the hint uses your current binding."),
+            HelpBlock.bullet("Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. Press R to switch between legal ammunition types. A loaded crossbow unloads and begins a timed reload when the type changes."),
             HelpBlock.bullet("Ordinary right-click near a Cosmic Spawner allows weapon use. Developer Shift + right-click deliberately copies held equipment; skeletons can use copied bows."),
             HelpBlock.bullet("Authored D1 Cinderbite and Cindermaul rockets have enhanced enemy-only explosions with obstruction checks and no terrain damage. Damage follows server settings."),
             HelpBlock.bullet("Sword, bow and crossbow progression is passive. Use Pyroclast-attuned gear and class chests; a renamed ordinary item does not gain an ability."),
