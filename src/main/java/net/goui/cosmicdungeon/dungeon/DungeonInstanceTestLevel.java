@@ -18,6 +18,18 @@ public final class DungeonInstanceTestLevel implements AutoCloseable {
     private final Path directory;
 
     public DungeonInstanceTestLevel(ServerLevel template, int slot) throws IOException {
+        this(template, freshRunKey(template, slot));
+    }
+
+    private static ResourceKey<Level> freshRunKey(ServerLevel template, int slot) {
+        var generator = template.dimension();
+        var fixture = new DungeonDefinition("rf_gametest", generator, List.of(generator));
+        long generation = Math.max(1L, UUID.randomUUID().getLeastSignificantBits() & Long.MAX_VALUE);
+        return DungeonInstanceSlots.mapping(fixture, slot, generation).get(generator);
+    }
+
+    /** Make a temporary real level with the exact template key used by the production authoring checks. */
+    public DungeonInstanceTestLevel(ServerLevel template, ResourceKey<Level> physical) throws IOException {
         server = template.getServer();
         // CI does not install the authored D1 snapshot. Its flat GameTest level is a real loaded
         // template with a registered LevelStem, cloned by the same open() path as a saved run.
@@ -25,9 +37,7 @@ public final class DungeonInstanceTestLevel implements AutoCloseable {
         if (server.getLevel(generator) != template) throw new IOException("GameTest template is not live");
         server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM)
                 .getOrThrow(ResourceKey.create(Registries.LEVEL_STEM, generator.location()));
-        var fixture = new DungeonDefinition("rf_gametest", generator, List.of(generator));
-        long generation = Math.max(1L, UUID.randomUUID().getLeastSignificantBits() & Long.MAX_VALUE);
-        key = DungeonInstanceSlots.mapping(fixture, slot, generation).get(generator);
+        key = physical;
         if (server.getLevel(key) != null) throw new IOException("GameTest instance key already exists");
         directory = DungeonWorldSnapshotService.getDimensionFolder(server,key);
         Files.createDirectories(directory.getParent());
