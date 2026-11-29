@@ -1,0 +1,1 @@
+Cosmic Dungeon Minimap is a separate companion for the client and server. During an active dungeon run, use `/map` or M for the corner map and Alt+M for the full map. Both controls can be rebound. The corner map starts hidden and remembers the player's choice.

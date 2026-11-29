@@ -20,23 +20,30 @@ public final class CosmicDungeonOptionsScreen extends Screen {
     protected void init() {
         super.init();
         int centerX = this.width / 2;
-        int y = Math.max(42, this.height / 2 - 46);
+        boolean hasMap = MinimapSettingsEntry.available();
+        int rows = hasMap ? 5 : 4;
+        int spacing = Math.min(24, Math.max(20, (height - 76) / rows));
+        int y = Math.min(Math.max(28, (height - rows * spacing) / 2), height - 34 - rows * spacing);
         addRenderableWidget(Button.builder(Component.literal("Cosmic Spawner HUD"), b ->
                 Minecraft.getInstance().setScreen(new CosmicSpawnerHudOptionsScreen(this)))
                 .bounds(centerX - 100, y, 200, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.literal("Reset Skill Panel UI"), b ->
                 net.goui.cosmicdungeon.client.screen.skills.SkillsPanelClient.resetLayout())
-                .bounds(centerX - 100, y + 24, 200, 20).build());
+                .bounds(centerX - 100, y + spacing, 200, 20).build());
         var group = net.goui.cosmicdungeon.client.screen.GroupSkillPreferences.client();
         addRenderableWidget(net.minecraft.client.gui.components.CycleButton.onOffBuilder(group.defaultCollapsed())
-                .create(centerX - 100, y + 48, 200, 20, Component.literal("Default collapse skills"),
+                .create(centerX - 100, y + 2 * spacing, 200, 20, Component.literal("Default collapse skills"),
                         (button, value) -> group.setDefaultCollapsed(value)));
         addRenderableWidget(Button.builder(tutorialsLabel(), button -> {
             SpawnerHudClientConfig.TUTORIALS_ENABLED.set(!SpawnerHudClientConfig.TUTORIALS_ENABLED.get());
             SpawnerHudClientConfig.save();
             button.setMessage(tutorialsLabel());
-        }).bounds(centerX - 100, y + 72, 200, 20).build());
+        }).bounds(centerX - 100, y + 3 * spacing, 200, 20).build());
+        if (hasMap) {
+            addRenderableWidget(Button.builder(Component.literal("Cosmic Minimap"), button ->
+                    MinimapSettingsEntry.open(this)).bounds(centerX - 100, y + 4 * spacing, 200, 20).build());
+        }
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
                 .bounds(centerX - 100, this.height - 28, 200, 20)
                 .build());
@@ -50,7 +57,7 @@ public final class CosmicDungeonOptionsScreen extends Screen {
     @Override
     public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
-        if (this.height >= 210) {
+        if (this.height >= (MinimapSettingsEntry.available() ? 240 : 210)) {
             graphics.drawCenteredString(this.font, Component.literal("Client display preferences"), this.width / 2, 42, 0xFFAAAAAA);
         }
         super.render(graphics, mouseX, mouseY, partialTick);

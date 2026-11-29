@@ -305,7 +305,10 @@ public final class DungeonRunRegistryData extends SavedData {
         var record = runsById.remove(run);
         boolean wasRetiring = retiring.remove(run);
         var image = startup.remove(Long.toString(run)); setDirty();
-        if (flushVerified()) return true;
+        if (flushVerified()) {
+            if (record != null) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new DungeonRunRetiredEvent(server, run));
+            return true;
+        }
         if (record != null) runsById.put(run, record);
         if (wasRetiring) retiring.add(run);
         if (image != null) startup.put(Long.toString(run), image);

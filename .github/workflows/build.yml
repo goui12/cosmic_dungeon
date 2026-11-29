@@ -93,6 +93,8 @@ jobs:
           path: |
             build/checkpoint/*.json
             build/libs/*.jar
+            cosmicminimap/build/libs/*.jar
+            cosmicminimap/build/test-results/**
             build/reports/**
             build/test-results/**
             run/logs/**
