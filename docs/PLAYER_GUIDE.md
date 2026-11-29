@@ -32,9 +32,9 @@ Mercenaries follow their hirer and use their own class-specific combat/skill rul
 
 Class-attuned gear and class chests require the matching class. The first eligible acquisition binds attuned gear to its owner; picking up another player's discarded gear does not transfer ownership. You may manually drop gear, including class ammunition, and gear drops on death. Only its owner can collect those player drops. Ground drops remain vulnerable to normal environmental loss; dropping an item is not a way to give it to a friend.
 
-Use `/trade <player>` or the **CAPS LOCK** trade-request default while looking at an eligible nearby player. Requests expire after 30 seconds. Accept with `/trade accept <player>`, decline with `/trade deny <player>`, or end the exchange with `/trade cancel`.
+Use `/trade <player>` or the **CAPS LOCK** trade-request default while looking at an eligible nearby player. If that player has already invited you, the same key accepts their request. Requests expire after 30 seconds. You can also accept with `/trade accept <player>`, decline with `/trade deny <player>`, or end the exchange with `/trade cancel`.
 
-All potions may be traded, including types your class cannot craft. Other inventory items may be traded unless they are explicitly class-attuned non-potions; ordinary price, quest, or ability labels are not blanket trade bans. Ownership and transaction checks still apply. Put items and whole currency denominations into your offer. Offered currency is immediately reserved from the available balance. Both players must **Ready**, then **Confirm** the current offers. Any offer edit clears confirmation. There is no countdown to wait out. Cancel, closing, disconnect, or an invalid trade returns the held items and reserved currency safely. A successful authorized trade transfers item custody.
+All potions may be traded, including types your class cannot craft. Other inventory items may be traded unless they are explicitly class-attuned non-potions; ordinary price, quest, or ability labels are not blanket trade bans. Ownership and transaction checks still apply. Put items and whole currency denominations into your offer. Offered currency is immediately reserved from the available balance. Review both offers and click your checkmark once. The trade completes as soon as both players accept the same offers. Changing either player’s items or currency clears both checkmarks. Cancel, closing, disconnect, or an invalid trade returns the held items and reserved currency safely. A successful authorized trade transfers item custody.
 
 ## Potion crafting, fuel, and stacks
 
@@ -51,6 +51,8 @@ Each legal Normal, Strong, and Extended variant has its own labeled row. Scroll 
 The count is an alternative capacity for that recipe, not a reservation or a promise that all displayed tiles can be crafted together.
 
 **Click** crafts exactly one potion onto your cursor. Repeated clicks can stack identical newly crafted potions, with all components matching, up to **64**. A different potion or full cursor spends nothing. **Shift-click** crafts exactly one directly into inventory, preferring the hotbar. Potion crafting requires the open inventory and has no hotkey. Throwing or drinking consumes one potion at a time; drinkable potions return their bottle. Ordinary split, drag, drop, trade, and inventory movement apply within the stack's actual component rules. Existing authored potions are not automatically rewritten into crafted stacks.
+
+Matching stews and soups stack to 16 everywhere. Names, suspicious-stew effects and other components must match. Eating a serving returns one bowl.
 
 Hover a potion tile to see the server-selected route for one output: the one existing potion input consumed, exact remaining ingredient quantities, and own/eligible-group stock. Intermediate stages made within that route are not charged again. The required blaze powder total includes both any reagent and new fuel refill; the fuel line identifies the refill portion, while saved charges reduce it. Own affordable routes are preferred before pooled routes. Unavailable tiles quote no affordable route. Quantities reserve nothing; a pending click shows the previous snapshot until the server replies, and execution rechecks all costs.
 
@@ -114,7 +116,9 @@ Dragoons may use anvils. For **Repair Affinity**, invite a customer with `/repai
 
 A sword, bow, and crossbow fighter with explosive utility. **Right-click flint** while carrying gravel to make gunpowder. Default cost is one flint plus one gravel for one gunpowder; keep output space free. The old shapeless inventory-grid instructions no longer apply.
 
-Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. Hold a bow or crossbow and press **R** to cycle legal ammunition in a stable order; exact tipped-arrow and other component variants remain separate. The icon/name and message show the selected type and your current binding. When that type runs out, selection automatically switches to available legal stock and announces it; no stock shows an out-of-ammo notice. A charged crossbow keeps its loaded ammunition: cycling chooses the next load. Native consumption, enchantments and class/ownership/run restrictions still apply.
+Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. Hold a bow or crossbow and press **R** to cycle legal ammunition in a stable order; exact tipped-arrow and other component variants remain separate. R shows the current ammunition in one HUD row. On a loaded crossbow, switching ammunition returns the paid shot to your inventory and starts a timed reload. The new round is consumed when loading finishes. Switching weapons or interrupting the reload leaves the crossbow empty. If your inventory cannot hold the old round, the crossbow stays loaded. Native consumption, enchantments and class/ownership/run restrictions still apply.
+
+Boss-mode Cosmic Spawners survive Pyroclast fireworks, including rockets fired by hires. Exposed ordinary Cosmic Spawners can still break.
 
 Authored D1 Cinderbite and Cindermaul retain their supported abilities. Their enhanced explosions affect eligible enemies, respect obstruction, and do not damage terrain. Actual damage follows the server configuration. Sword, bow, and crossbow skills progress passively. Renaming an ordinary item does not grant a class ability.
 
@@ -135,11 +139,19 @@ Each activation that damages at least one undead spends the ten-charge bar and e
 
 ## Controls and passive progression
 
-**Cycle ammunition** defaults to **R** and can be rebound or unbound in Controls. It works once per physical press while holding a bow or crossbow in the world; screens, chat, modals, lost focus and conflicting bindings block it. Ammo feedback uses your actual current binding. The following inventory shortcuts are class skills.
+**Cycle ammunition** defaults to **R** and can be rebound or unbound in Controls. It works once per physical press while holding a bow or crossbow in the world; screens, chat, modals, lost focus and conflicting bindings block it. The ammo name appears once. Other notices use separate HUD rows. The following inventory shortcuts are class skills.
 
 Change bindings under **Options > Controls > Key Binds > Cosmic Dungeon**. Gray hints beside active skills show your saved binding, including an unbound state. Active shortcuts work once per press in the world or your inventory when the action is eligible. Chat, other menus, dragging, held cursor items, and modal controls block them. Resolve duplicate chords with other actions in Controls. Different modifier chords are distinct even if Controls highlights the same base key.
 
 The movable Bogatyr Skills panel retains its position; use the Cosmic Dungeon settings reset control if needed. Theurgist/Venefex use their inventory actions. Passive weapon/potion progression has no activation key: eligible combat and useful support earn the relevant class skill, with server-configured limits and bonuses. A class's passive skill is not an unlock for an inactive class or later dungeon.
+
+## Cosmic Dungeon Minimap
+
+With the minimap installed, enter a dungeon and press **M** or type `/map` to toggle the corner view. **Alt+M** opens the full map even when the corner is hidden. Esc or the full-map binding returns to the previous view. Both bindings can be changed under Key Binds.
+
+You discover visible rooms and corridors within 16 blocks, including while the corner map is hidden. The current floor has white borders, other explored floors are gray, and stairs connect the levels. The yellow triangle points where you face. Each player discovers their own route and notes. Returning to the same run restores your discoveries. A new run starts blank.
+
+Open **Cosmic Dungeon Settings → Cosmic Minimap** to change visibility, shape, position or size. Drag the interior to move the map, an edge to resize one axis, or a corner to resize both. Apply keeps the displayed map, group HUD and draggable Skills panel placements. Cancel discards the preview.
 
 ## Dungeon objectives, doors, and progression
 

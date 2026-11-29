@@ -1,6 +1,5 @@
 package net.goui.cosmicdungeon.redstone.rf;
 
-import net.goui.cosmicdungeon.auth.Authority;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -76,12 +75,11 @@ public class RedstoneTransmitterBlock extends Block implements EntityBlock {
         boolean was = state.getValue(POWERED);
         if (now != was) {
             level.setBlock(pos, state.setValue(POWERED, now), Block.UPDATE_ALL);
-            var be = level.getBlockEntity(pos);
-            if (be instanceof RedstoneTransmitterBE tbe) {
-                tbe.onPowerChanged((net.minecraft.server.level.ServerLevel) level, now);
-            }
             level.updateNeighbourForOutputSignal(pos, this);
             level.updateNeighborsAt(pos, this);
+        }
+        if (level.getBlockEntity(pos) instanceof RedstoneTransmitterBE transmitter) {
+            transmitter.onPowerChanged((net.minecraft.server.level.ServerLevel) level, now);
         }
         super.neighborChanged(state, level, pos, neighborBlock, ori, movedByPiston);
     }
@@ -99,34 +97,5 @@ public class RedstoneTransmitterBlock extends Block implements EntityBlock {
 
         HzConfigScreen.openForTransmitter(pos);
         return InteractionResult.SUCCESS;
-    }
-
-
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide()) {
-            var be = level.getBlockEntity(pos);
-            if (be instanceof RedstoneTransmitterBE tbe) {
-                boolean wasPowered = state.hasProperty(POWERED) && state.getValue(POWERED);
-                if (wasPowered) {
-                    RfBusManager.get((net.minecraft.server.level.ServerLevel) level)
-                            .removeActive((net.minecraft.server.level.ServerLevel) level, pos, tbe.getHz(), 0);
-                }
-            }
-        }
-        return super.playerWillDestroy(level, pos, state, player);
-    }
-
-    @Override
-    protected void affectNeighborsAfterRemoval(BlockState state,
-                                               net.minecraft.server.level.ServerLevel level,
-                                               BlockPos pos,
-                                               boolean moved) {
-        var be = level.getBlockEntity(pos);
-        if (be instanceof RedstoneTransmitterBE tbe) {
-            boolean wasPowered = state.hasProperty(POWERED) && state.getValue(POWERED);
-            if (wasPowered) RfBusManager.get(level).removeActive(level, pos, tbe.getHz(), 0);
-        }
-        super.affectNeighborsAfterRemoval(state, level, pos, moved);
     }
 }

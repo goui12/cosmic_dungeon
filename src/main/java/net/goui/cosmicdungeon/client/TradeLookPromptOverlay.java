@@ -32,13 +32,12 @@ public final class TradeLookPromptOverlay {
         Component prompt = Component.translatable("hud.cosmicdungeon.trade.press_key");
 
         int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
         int nameWidth = minecraft.font.width(name);
         int promptWidth = minecraft.font.width(prompt);
         int boxWidth = Math.max(nameWidth, promptWidth) + 12;
         int boxHeight = 24;
         int boxX = (screenWidth - boxWidth) / 2;
-        int boxY = screenHeight - 70;
+        int boxY = HudNoticeRows.reserve(event.getGuiGraphics(), boxHeight);
 
         event.getGuiGraphics().fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0x66000000);
         event.getGuiGraphics().drawString(minecraft.font, name, (screenWidth - nameWidth) / 2, boxY + 4, 0xFFFFFFFF, true);

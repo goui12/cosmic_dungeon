@@ -12,6 +12,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class RedstoneTransmitterBE extends BlockEntity {
     public static final int MAX_HZ = 1_000_000;
     private int hz = 1;
+    private RfBusManager bus;
 
     public RedstoneTransmitterBE(BlockPos pos, BlockState state) {
         super(ModRfBlockEntities.REDSTONE_TRANSMITTER_BE.get(), pos, state);
@@ -30,16 +31,9 @@ public class RedstoneTransmitterBE extends BlockEntity {
         this.hz = clamped;
         setChanged();
 
-        // Update RF bus if currently powered
-        BlockState st = level.getBlockState(worldPosition);
-        boolean powered = st.hasProperty(RedstoneTransmitterBlock.POWERED)
-                && st.getValue(RedstoneTransmitterBlock.POWERED);
-
-        if (powered && !level.getServer().isStopped()) {
-            RfBusManager bus = RfBusManager.get(level);
-            bus.removeActive(level, this.worldPosition, old, getSignalStrength(level));
-            bus.addActive(level, this.worldPosition, this.hz, getSignalStrength(level));
-        }
+        BlockState st = getBlockState();
+        if (bus != null) bus.update(worldPosition, old, 0);
+        onPowerChanged(level, st.getValue(RedstoneTransmitterBlock.POWERED));
 
         // Nudge vanilla client sync (comparators/models watching this BE)
         level.sendBlockUpdated(worldPosition, st, st, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
@@ -50,32 +44,25 @@ public class RedstoneTransmitterBE extends BlockEntity {
 
     void onPowerChanged(ServerLevel level, boolean nowPowered) {
         if (level.getServer().isStopped()) return;
-        RfBusManager bus = RfBusManager.get(level);
-        int strength = nowPowered ? getSignalStrength(level) : 0;
-        bus.updateActive(level, worldPosition, hz, strength);
+        bus = RfBusManager.get(level);
+        bus.update(worldPosition, hz, nowPowered ? getSignalStrength(level) : 0);
     }
 
     @Override
     public void onLoad() {
-        if (this.level instanceof ServerLevel sl && !sl.getServer().isStopped()) {
-            BlockState st = sl.getBlockState(worldPosition);
-            boolean powered = st.hasProperty(RedstoneTransmitterBlock.POWERED)
-                    && st.getValue(RedstoneTransmitterBlock.POWERED);
-            if (powered) {
-                RfBusManager.get(sl).addActive(sl, worldPosition, hz, getSignalStrength(sl));
-            }
+        super.onLoad();
+        if (level instanceof ServerLevel serverLevel) {
+            onPowerChanged(serverLevel, getBlockState().getValue(RedstoneTransmitterBlock.POWERED));
         }
     }
 
     @Override
     public void setRemoved() {
-        if (this.level instanceof ServerLevel sl && !sl.getServer().isStopped()) {
-            BlockState st = sl.getBlockState(worldPosition);
-            boolean powered = st.hasProperty(RedstoneTransmitterBlock.POWERED)
-                    && st.getValue(RedstoneTransmitterBlock.POWERED);
-            if (powered) {
-                RfBusManager.get(sl).removeActive(sl, worldPosition, hz, getSignalStrength(sl));
-            }
+        // Vanilla calls this for both actual removal and clearAllBlockEntities during chunk unload.
+        // Only touch the previously registered, level-local bus. Never ask the world for this block.
+        if (bus != null) {
+            bus.update(worldPosition, hz, 0);
+            bus = null;
         }
         super.setRemoved();
     }

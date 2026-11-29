@@ -38,8 +38,20 @@ public final class MapClientSession {
         }
         return visibility;
     }
-    public static boolean cornerPreference() { return visibility().visible(); }
-    public static void setCornerPreference(boolean enabled) { visibility().set(enabled); }
+    public interface CornerPreferenceStore {
+        boolean visible(boolean legacyPreference);
+        void setVisible(boolean value);
+    }
+    private static CornerPreferenceStore settings;
+    public static void installCornerPreferences(CornerPreferenceStore store) { settings = store; }
+    public static boolean cornerPreference() {
+        boolean previous = visibility().visible();
+        return settings == null ? previous : settings.visible(previous);
+    }
+    public static void setCornerPreference(boolean enabled) {
+        if (settings == null) visibility().set(enabled);
+        else settings.setVisible(enabled);
+    }
 
     private static void change(Optional<MapContext> next, boolean refresh) {
         if (!refresh && context.equals(next)) return;

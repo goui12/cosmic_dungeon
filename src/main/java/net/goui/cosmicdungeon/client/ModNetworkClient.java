@@ -209,10 +209,9 @@ public final class ModNetworkClient {
                 payload.otherBalanceTrace(),
                 payload.selfOfferedTrace(),
                 payload.otherOfferedTrace(),
-                payload.selfReady(),
-                payload.otherReady(),
-                payload.selfConfirmed(),
-                payload.otherConfirmed(),
+                payload.offerRevision(),
+                payload.selfApproved(),
+                payload.otherApproved(),
                 payload.statusMessage()
         ));
     }

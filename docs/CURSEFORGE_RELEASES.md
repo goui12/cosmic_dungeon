@@ -80,6 +80,24 @@ in `config/fml.toml`, preserving unrelated settings. Never put the helper on the
 This one-time profile setup can also be distributed as a CurseForge modpack after a
 separate modpack project is created. The main mod upload does not distribute a world/map.
 
+## Cosmic Dungeon Minimap distribution
+
+Download `CosmicDungeonMinimap-<version>.jar` from the GitHub release matching the
+Cosmic Dungeon runtime. Install both JARs in the client profile’s `mods` directory
+and on the dedicated server. A singleplayer profile uses the same pair. The loading
+screen is a separate client-only JAR.
+
+The tag workflow checks the minimap’s mod ID, embedded version, entry point and
+required core dependency. Its build and publication jobs compare the companion’s
+SHA-256 before upload. The GitHub release includes the JAR and the existing
+`curseforge-receipt.json` with the tagged commit, version and `sha256.minimap`.
+The minimap is distributed through GitHub until it has its own CurseForge file.
+
+When the CurseForge modpack manifest is created, include the matching core and
+minimap files in `files` with `required: true` for each. Use the minimap’s own
+approved CurseForge project and file IDs. Include the same version in the server
+pack. The current repository contains no pack manifest.
+
 ## CosmicVideos distribution
 
 Project `1838591` distributes the optional CosmicVideos client mod. Upload the verified

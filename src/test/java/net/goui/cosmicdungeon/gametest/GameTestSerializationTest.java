@@ -32,7 +32,7 @@ public final class GameTestSerializationTest {
             registration.setAccessible(true);
             registration.invoke(field.get(null), event);
         }
-        var expected = Set.of("developer_xray_access", "watson_marker_authoring", "watson_flag_pad_party",
+        var expected = Set.of("rf_chunk_unload", "rf_level_isolation", "developer_xray_access", "watson_marker_authoring", "watson_flag_pad_party",
                 "tutorial_personal_milestones", "tutorial_villager_scope", "watson_tutorial_outcome_rewards",
                 "rift_destination_teleport", "mercenary_antifarm_thresholds","mercenary_antifarm_damagepaths","mercenary_antifarm_persistence","mercenary_antifarm_healing","mercenary_antifarm_participation","mercenary_antifarm_effect_persistence", "signature_player_persistence", "signature_mercenary_compatibility", "trade_ownership_balance","trade_cancel_disconnect","ownership_drop_paths","ownership_pickup","ownership_death_drops","trade_finalization/item_only", "trade_finalization/currency_only",
                 "trade_finalization/mixed", "trade_finalization/full_inventory", "trade_finalization/capacity_limit",
@@ -54,7 +54,7 @@ public final class GameTestSerializationTest {
             var decoded = GameTestInstance.DIRECT_CODEC.parse(ops, encoded).getOrThrow();
             require(GameTestInstance.DIRECT_CODEC.encodeStart(ops, decoded).getOrThrow().equals(encoded),
                     "Registry payload round trip for " + id);
-            require(decoded.structure().equals(test.structure()) && decoded.maxTicks() == 20
+            require(decoded.structure().equals(test.structure()) && decoded.maxTicks() == (id.getPath().equals("rf_chunk_unload") ? 420 : 20)
                     && decoded.setupTicks() == 0 && decoded.required()
                     && decoded.batch().equals(test.batch()), "Test metadata retained for " + id);
             require(((net.minecraft.nbt.CompoundTag) encoded).getString("function").orElseThrow().equals(id.toString()),

@@ -133,8 +133,8 @@ public final class PartyTradeGameTests {
             long revision=f.party.revision();var session=f.open();f.readyUnchanged(revision);
             f.offer(session,f.member,Items.APPLE,3);f.offer(session,f.outsider,Items.BREAD,2);
             f.member.containerMenu.setCarried(new ItemStack(Items.GOLD_INGOT,5));
-            session.setCurrency(f.member,25);session.setReady(f.member,true);session.setReady(f.outsider,true);
-            session.setConfirm(f.member,true);f.readyUnchanged(revision);
+            session.setCurrency(f.member,25);
+            session.approve(f.member,session.id(),session.offerRevision());f.readyUnchanged(revision);
             f.check(f.start(f.member,revision)!=null&&f.start(f.leader,revision-1)!=null,"Unauthorized and stale Start are rejected");
             f.check(TradeSessionData.isBusy(f.member),"Rejected Start leaves the unfinished trade intact");
             f.ok(f.lobby.unready(f.member.getUUID(), revision));
@@ -146,7 +146,7 @@ public final class PartyTradeGameTests {
             f.check(f.member.getInventory().countItem(Items.APPLE)==3&&f.member.getInventory().countItem(Items.GOLD_INGOT)==5
                     &&f.outsider.getInventory().countItem(Items.BREAD)==2,"Offers and cursor return to their original owners once");
             f.check(CurrencyService.getBalanceTrace(f.member)==100&&CurrencyService.getBalanceTrace(f.outsider)==100,"Unfinished payment is never charged");
-            session.setConfirm(f.outsider,true);session.cancel("duplicate");
+            session.approve(f.outsider,session.id(),session.offerRevision());session.cancel("duplicate");
             f.check(f.member.getInventory().countItem(Items.APPLE)==3&&CurrencyService.getBalanceTrace(f.member)==100,"Stale confirm/cancel cannot transfer or duplicate");
             TradeSessionData.invite(f.outsider,f.member);
             f.check(!TradeSessionData.acceptInvite(f.member,f.outsider)&&!TradeSessionData.isBusy(f.member),"Queued participant cannot reopen a trade");
@@ -158,11 +158,45 @@ public final class PartyTradeGameTests {
     }
     public static void completed(GameTestHelper helper) {
         try(var f=new Fixture(helper)) {
-            long revision=f.party.revision();var session=f.open();
-            f.offer(session,f.member,Items.APPLE,3);f.offer(session,f.outsider,Items.BREAD,2);
-            session.setCurrency(f.member,25);session.setReady(f.member,true);session.setReady(f.outsider,true);
-            session.setConfirm(f.member,true);session.setConfirm(f.outsider,true);
-            f.check(!TradeSessionData.isBusy(f.member),"Both confirmations complete the native trade");
+            long revision = f.party.revision();
+            TradeSessionData.invite(f.leader, f.outsider);
+            f.member.setYRot(0);
+            f.member.setXRot(0);
+            f.outsider.setYRot(180);
+            f.outsider.setXRot(0);
+            f.outsider.setPos(f.member.position().add(0, 0, 2));
+            TradeSessionData.handleLookRequest(f.member, f.outsider.getUUID());
+            f.outsider.setPos(f.member.position().add(0, 0, 6));
+            TradeSessionData.handleLookRequest(f.outsider, f.member.getUUID());
+            f.check(!TradeSessionData.isBusy(f.outsider), "A distant reciprocal request cannot open a trade");
+            f.outsider.setPos(f.member.position().add(0, 0, 2));
+            f.outsider.setYRot(0);
+            TradeSessionData.handleLookRequest(f.outsider, f.member.getUUID());
+            f.check(!TradeSessionData.isBusy(f.outsider), "A reciprocal request must actually look at its target");
+            f.outsider.setYRot(180);
+            TradeSessionData.handleLookRequest(f.outsider, f.member.getUUID());
+            var session = TradeSessionData.get(f.member);
+            f.check(session != null && session == TradeSessionData.get(f.outsider) && !TradeSessionData.isBusy(f.leader),
+                    "Reciprocal look accepts the chosen inviter even with another live invite");
+            long emptyRevision = session.offerRevision();
+            session.approve(f.outsider, session.id(), emptyRevision);
+            f.offer(session, f.member, Items.APPLE, 3);
+            f.offer(session, f.outsider, Items.BREAD, 2);
+            long itemRevision = session.offerRevision();
+            session.approve(f.member, session.id(), itemRevision);
+            session.approve(f.outsider, session.id(), emptyRevision);
+            f.check(TradeSessionData.isBusy(f.member), "A changed item offer invalidates both the checkmark and delayed packet");
+            session.setCurrency(f.member, 25);
+            long pricedRevision = session.offerRevision();
+            session.approve(f.outsider, UUID.randomUUID(), pricedRevision);
+            session.approve(f.member, session.id(), pricedRevision);
+            session.approve(f.member, session.id(), pricedRevision);
+            session.approve(f.outsider, session.id(), itemRevision);
+            f.check(TradeSessionData.isBusy(f.member) && CurrencyService.getBalanceTrace(f.member) == 100,
+                    "Changed currency, wrong session and duplicate signer cannot settle");
+            session.approve(f.outsider, session.id(), pricedRevision);
+            session.approve(f.outsider, session.id(), pricedRevision);
+            f.check(!TradeSessionData.isBusy(f.member), "The second distinct checkmark settles once");
             f.readyUnchanged(revision);
             f.check(f.outsider.getInventory().countItem(Items.APPLE)==3&&f.member.getInventory().countItem(Items.BREAD)==2
                     &&CurrencyService.getBalanceTrace(f.member)==75&&CurrencyService.getBalanceTrace(f.outsider)==125,"Completed items and Trace change owners exactly once; actual="+f.outsider.getInventory().countItem(Items.APPLE)+"/"
@@ -268,8 +302,9 @@ public final class PartyTradeGameTests {
             f.check(session.getContainerFor(f.outsider,true).getItem(0).is(Items.SPLASH_POTION),"Potion exemption reaches native offer");
             f.member.containerMenu.setCarried(new ItemStack(Items.GOLD_INGOT,3));
             session.setCurrency(f.member,5);session.setCurrency(f.outsider,10);
-            session.setReady(f.member,true);session.setReady(f.outsider,true);
-            session.setConfirm(f.member,true);session.setConfirm(f.outsider,true);
+
+            session.approve(f.member, session.id(), session.offerRevision());
+            session.approve(f.outsider, session.id(), session.offerRevision());
             f.check(!TradeSessionData.isBusy(f.member),"Native mixed trade commits");
             f.check(CurrencyService.getBalanceTrace(f.member)==200_005&&CurrencyService.getBalanceTrace(f.outsider)==199_995,
                     "Simultaneous currency offers settle once in opposite directions");
@@ -283,7 +318,7 @@ public final class PartyTradeGameTests {
             f.check(java.util.stream.IntStream.range(0,36).mapToObj(i->f.member.getInventory().getItem(i))
                     .anyMatch(item->item.getCount()==47&&ItemStack.isSameItemSameComponents(expectedPotion,item)),
                     "Native trade retains all potion components and only projects recipient ownership");
-            session.cancel("stale");session.setConfirm(f.member,true);
+            session.cancel("stale");session.approve(f.member,session.id(),session.offerRevision());
             f.check(f.outsider.getInventory().countItem(Items.DIAMOND_SWORD)==1&&CurrencyService.getBalanceTrace(f.member)==200_005,
                     "Stale traffic cannot duplicate delivery/payment");
             var dropped=f.outsider.drop(received.copy(),false);
@@ -310,8 +345,9 @@ public final class PartyTradeGameTests {
                 var session=f.open();f.member.getInventory().setItem(0,offered);
                 ((TradeMenu)f.member.containerMenu).quickMoveStack(f.member,TradeMenu.HOTBAR_START);
                 f.check(session.getContainerFor(f.member,true).getItem(0).is(item),"Personal Chop enters authorized trade escrow");
-                session.setReady(f.member,true);session.setReady(f.outsider,true);
-                session.setConfirm(f.member,true);session.setConfirm(f.outsider,true);
+
+                session.approve(f.member, session.id(), session.offerRevision());
+                session.approve(f.outsider, session.id(), session.offerRevision());
                 if(alreadyOwned) {
                     f.check(f.member.getInventory().countItem(item)==1&&f.outsider.getInventory().countItem(item)==1,
                             "One-Chop capacity conflict cancels without losing either original");
@@ -367,7 +403,8 @@ public final class PartyTradeGameTests {
                 var session=f.open();f.member.getInventory().setItem(0,offered.copy());
                 ((TradeMenu)f.member.containerMenu).quickMoveStack(f.member,TradeMenu.HOTBAR_START);
                 f.check(session.getContainerFor(f.member,true).getItem(0).is(item),"Cooked Chop reaches native offer slots");
-                session.setReady(f.member,true);session.setReady(f.outsider,true);
+
+                session.approve(f.member, session.id(), session.offerRevision());
                 if(scenario!=0) {
                     escrow.remove(run,f.outsider.getUUID());
                     if(scenario==2)escrow.put(new DungeonInventoryEscrowData.Entry(run,f.leader.getUUID(),recipientEscrow.dungeonInventory().copy(),outside.copy(),true));
@@ -379,7 +416,7 @@ public final class PartyTradeGameTests {
                     f.check(rejected,"Cooked custody rejects missing, foreign, or non-outside recipient escrow");
                 }
                 var donorBefore=registry.image(f.member.getUUID());var recipientBefore=registry.image(f.outsider.getUUID());
-                session.setConfirm(f.member,true);session.setConfirm(f.outsider,true);
+                session.approve(f.outsider, session.id(), session.offerRevision());
                 f.check(!TradeSessionData.isBusy(f.member)&&!TradeSessionData.isBusy(f.outsider),"Cooked attempt closes both native menus");
                 if(scenario==0) {
                     var received=java.util.stream.IntStream.range(0,36).mapToObj(i->f.outsider.getInventory().getItem(i)).filter(s->s.is(item)).findFirst().orElseThrow();

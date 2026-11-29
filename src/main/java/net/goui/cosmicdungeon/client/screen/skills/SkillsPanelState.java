@@ -22,6 +22,12 @@ public final class SkillsPanelState {
     }
     private SharedInventoryLayout shared;private Placement placement;private boolean positioned,dirty;
     private boolean compactExpanded;
+    private boolean worldLayoutEnabled;
+
+    void enableHudPlacement() {
+        worldLayoutEnabled = true;
+        rebuild();
+    }
     private int preferredWidth = Integer.MAX_VALUE;
     private int groupWidth, groupBottom, groupMinimum;
 
@@ -107,6 +113,12 @@ public final class SkillsPanelState {
         Rect free = avoidRightPanel(new Rect(x, y, width, height));
         x = free.x();
         y = avoidSplittingGroup(x, free.y(), width, height);
+        if (worldLayoutEnabled) {
+            var rendered = net.goui.cosmicdungeon.client.screen.HudPanelPlacement.skills(
+                    shared.screenWidth(), shared.screenHeight(), new Rect(x, y, width, height), shared.requests());
+            x = rendered.x();
+            y = rendered.y();
+        }
         int header=Math.min(HEADER,height),resource=Math.min(RESOURCE,height-header);
         var panel=new Rect(x,y,width,height);var head=new Rect(x,y,width,header);
         var res=new Rect(x,y+header,width,resource);var body=new Rect(x,y+header+resource,width,height-header-resource);

@@ -20,6 +20,7 @@ public final class HelpMenuContent {
 
     public static final Page DUNGEONS = page("dungeons", "Dungeons", true, List.of(
             HelpBlock.heading("Dungeon Runs"),
+            HelpBlock.bullet("With Cosmic Dungeon Minimap installed, use /map or M for the corner map and Alt+M for the full map. Key Binds lists both controls. Hidden maps still record the rooms you see during that run."),
             HelpBlock.bullet("Follow Tamsin's class and party flow. The leader starts readiness; the final Ready starts entry. A new run starts at full health, and a forfeit restores full health."),
             HelpBlock.bullet("Watch route clues, doors, keys and objective messages. Keep the correct key available for its matching lock; renaming an ordinary item does not make it a key."),
             HelpBlock.examples("key"),
@@ -74,11 +75,11 @@ public final class HelpMenuContent {
             HelpBlock.command("Accept", "/trade accept <player>"),
             HelpBlock.command("Deny", "/trade deny <player>"),
             HelpBlock.command("Cancel", "/trade cancel"),
-            HelpBlock.bullet("CAPS LOCK is the default Trade Request key. Look at an eligible nearby player to use the prompt. Invites expire after 30 seconds."),
+            HelpBlock.bullet("Look at a nearby player and press CAPS LOCK to invite them or accept their incoming request. Invites expire after 30 seconds."),
             HelpBlock.bullet("All potions are tradable, even when your class cannot craft them. Other inventory items may trade except explicitly class-attuned non-potions."),
             HelpBlock.bullet("Ordinary price, quest and ability labels are not blanket bans. Ownership and transaction checks still apply."),
             HelpBlock.bullet("Offer items and whole currency denominations. Offered currency immediately reduces the available displayed balance."),
-            HelpBlock.bullet("Both players Ready, then Confirm the final offers. Offer changes clear confirmations; there is no countdown."),
+            HelpBlock.bullet("Click your checkmark once after reviewing both offers. The second player’s checkmark completes the trade. Changing items or currency clears both checkmarks."),
             HelpBlock.bullet("Cancel, closing, disconnect or a failed trade returns items and reserved currency. Starting an adventure cancels party trades. Successful trades transfer custody."),
             HelpBlock.tip("Dropping gear on the ground is not a transfer: player drops remain owner-only."),
             HelpBlock.paragraph(Component.literal("Read ").append(link("Currency", "currency")).append(" for the Trace account and denominations."))));
@@ -268,7 +269,7 @@ public final class HelpMenuContent {
             HelpBlock.command("Scroll", "Wheel - pane under cursor; Page Up / Page Down - focused pane (information by default)"),
             HelpBlock.command("Trade", "CAPS LOCK - default Trade Request"),
             HelpBlock.bullet("Cycle ammunition defaults to R. Hold a bow or crossbow in the world; each press selects the next legal exact variant. Rebind or unbind in Controls. Screens, typing, lost focus and conflicting bindings block this action."),
-            HelpBlock.bullet("Ammo feedback shows the exact icon/name and current key. Exhaustion automatically switches and announces the next available type; no stock reports out of ammunition. Charged crossbows keep their current load."),
+            HelpBlock.bullet("R shows the current ammunition. Switching ammo on a loaded crossbow returns the paid round and starts reloading. Interrupting leaves the crossbow empty. Make room in your inventory to return the old round."),
             HelpBlock.paragraph(Component.literal("Shared class controls: ").append(key("Primary class skill", "primary_class_skill"))
                     .append(", ").append(key("Class skill 1", "class_skill_1"))
                     .append(", ").append(key("Class skill 2", "class_skill_2"))
@@ -307,6 +308,7 @@ public final class HelpMenuContent {
             HelpBlock.examples("turtle_master"),
             HelpBlock.bullet("Green rows show crafts from your own inventory. A blue count uses eligible shared materials; light-red rows with red 0 are unavailable."),
             HelpBlock.bullet("Counts are alternative recipe capacities, not reservations. Hover for effects and the own/shared-material explanation."),
+            HelpBlock.bullet("Matching stews and soups stack to 16 everywhere. Names, suspicious-stew effects and other components must match. Eating a serving returns one bowl."),
             HelpBlock.bullet("Click creates exactly one potion on the cursor. Repeat to stack identical crafted potions, with all components matching, up to 64. A different/full cursor spends nothing."),
             HelpBlock.bullet("Shift-click crafts exactly one into inventory, hotbar first. Drinking or throwing uses one potion at a time; drinks return a bottle. Crafting has no hotkey."),
             HelpBlock.heading("Max Health"),
@@ -342,9 +344,9 @@ public final class HelpMenuContent {
             HelpBlock.paragraph("A former pyrotechnician and demolition hobbyist, the Pyroclast brings sword, bow, crossbow and explosive utility to dungeon fights."),
             HelpBlock.bullet("Right-click flint with gravel in your inventory to make gunpowder. Default cost is one flint and one gravel for one gunpowder; keep room for the output."),
             HelpBlock.bullet("The removed 2x2 inventory crafting grid is not used. A pickup reminder may appear when you have matching materials."),
-            HelpBlock.bullet("Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. R cycles legal ammunition for the next load; the hint uses your current binding."),
+            HelpBlock.bullet("Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. Press R to switch between legal ammunition types. A loaded crossbow unloads and begins a timed reload when the type changes."),
             HelpBlock.bullet("Ordinary right-click near a Cosmic Spawner allows weapon use. Developer Shift + right-click deliberately copies held equipment; skeletons can use copied bows."),
-            HelpBlock.bullet("Authored D1 Cinderbite and Cindermaul rockets have enhanced enemy-only explosions with obstruction checks and no terrain damage. Damage follows server settings."),
+            HelpBlock.bullet("Authored D1 Cinderbite and Cindermaul rockets have enhanced enemy-only explosions with obstruction checks and no terrain damage. Damage follows server settings. Pyroclast rockets can break exposed ordinary Cosmic Spawners. Boss-mode spawners survive the blast."),
             HelpBlock.bullet("Sword, bow and crossbow progression is passive. Use Pyroclast-attuned gear and class chests; a renamed ordinary item does not gain an ability."),
             HelpBlock.paragraph(Component.literal("Read ").append(link("Gear and trading", "trading")).append(" before handing equipment to another player."))));
 
