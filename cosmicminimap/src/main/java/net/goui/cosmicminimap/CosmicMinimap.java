@@ -9,6 +9,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 @Mod("cosmicminimap")
 public final class CosmicMinimap {
     public CosmicMinimap(IEventBus bus) {
+        net.goui.cosmicminimap.discovery.DiscoveryGameTests.register(bus);
         if (FMLLoader.getCurrent().getDist() == Dist.CLIENT) {
             net.goui.cosmicminimap.client.MapClientControls.register(bus);
         }
