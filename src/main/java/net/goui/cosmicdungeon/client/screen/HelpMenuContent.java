@@ -307,6 +307,7 @@ public final class HelpMenuContent {
             HelpBlock.examples("turtle_master"),
             HelpBlock.bullet("Green rows show crafts from your own inventory. A blue count uses eligible shared materials; light-red rows with red 0 are unavailable."),
             HelpBlock.bullet("Counts are alternative recipe capacities, not reservations. Hover for effects and the own/shared-material explanation."),
+            HelpBlock.bullet("Matching stews and soups stack to 16 everywhere. Names, suspicious-stew effects and other components must match. Eating a serving returns one bowl."),
             HelpBlock.bullet("Click creates exactly one potion on the cursor. Repeat to stack identical crafted potions, with all components matching, up to 64. A different/full cursor spends nothing."),
             HelpBlock.bullet("Shift-click crafts exactly one into inventory, hotbar first. Drinking or throwing uses one potion at a time; drinks return a bottle. Crafting has no hotkey."),
             HelpBlock.heading("Max Health"),

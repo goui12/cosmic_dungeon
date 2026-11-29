@@ -142,7 +142,49 @@ public final class PotionStackGameTests {
         h.succeed();
     }
 
+    private static void stewServings(Fixture f) {
+        for (var item : List.of(Items.MUSHROOM_STEW, Items.RABBIT_STEW, Items.BEETROOT_SOUP, Items.SUSPICIOUS_STEW)) {
+            f.clear();
+            var stack = new ItemStack(item, 15);
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Camp supper"));
+            f.check(stack.getMaxStackSize() == 16, "Stew defaults to 16 servings");
+            f.p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            f.p.getInventory().add(stack.copyWithCount(2));
+            f.check(stack.getCount() == 16 && f.count(item) == 17, "Stew merges to its limit and leaves one serving");
+            var different = stack.copyWithCount(1);
+            different.set(DataComponents.CUSTOM_NAME, Component.literal("Trail lunch"));
+            f.check(!ItemStack.isSameItemSameComponents(stack, different), "A different name prevents merging");
+            f.p.setItemInHand(InteractionHand.MAIN_HAND, stack.finishUsingItem(f.level, f.p));
+            f.check(f.p.getMainHandItem().getCount() == 15 && f.count(Items.BOWL) == 1, "First serving returns a bowl");
+            f.p.setItemInHand(InteractionHand.MAIN_HAND, stack.copyWithCount(1).finishUsingItem(f.level, f.p));
+            f.check(f.p.getMainHandItem().is(Items.BOWL) && f.count(Items.BOWL) == 2, "Final serving becomes a bowl");
+        }
+        var ordinary = new ItemStack(Items.SUSPICIOUS_STEW);
+        var healing = ordinary.copy();
+        var entry = new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(
+                net.minecraft.world.effect.MobEffects.REGENERATION, 80);
+        healing.set(DataComponents.SUSPICIOUS_STEW_EFFECTS,
+                new net.minecraft.world.item.component.SuspiciousStewEffects(List.of(entry)));
+        f.check(!ItemStack.isSameItemSameComponents(ordinary, healing), "Different stew effects cannot merge");
+        f.clear();
+        for (int i = 0; i < 36; i++) f.p.getInventory().setItem(i, new ItemStack(Items.DIAMOND, 64));
+        f.p.setItemInHand(InteractionHand.OFF_HAND, healing.copyWithCount(2));
+        var result = f.p.getOffhandItem().finishUsingItem(f.level, f.p);
+        f.p.setItemInHand(InteractionHand.OFF_HAND, result);
+        f.check(result.getCount() == 1 && ItemStack.isSameItemSameComponents(result, healing)
+                && f.p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION), "One serving applies its effect");
+        f.check(f.drops().stream().filter(e -> e.getItem().is(Items.BOWL)).mapToInt(e -> e.getItem().getCount()).sum() == 1,
+                "Eating with a full inventory drops one bowl");
+        f.reload();
+        f.check(f.p.getOffhandItem().getMaxStackSize() == 16 && ItemStack.isSameItemSameComponents(f.p.getOffhandItem(), healing),
+                "A saved stew retains its components and stack limit on reload");
+        f.clear();
+    }
+
     public static void consumption(GameTestHelper h) {
+        try (var f = new Fixture(h)) {
+            stewServings(f);
+        }
         try(var f=new Fixture(h)) {
             var p=f.p;f.clear();p.setItemInHand(InteractionHand.MAIN_HAND,drink(3));
             p.setItemInHand(InteractionHand.MAIN_HAND,p.getMainHandItem().finishUsingItem(f.level,p));
