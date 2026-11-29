@@ -116,6 +116,8 @@ A sword, bow, and crossbow fighter with explosive utility. **Right-click flint**
 
 Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. Hold a bow or crossbow and press **R** to cycle legal ammunition in a stable order; exact tipped-arrow and other component variants remain separate. The icon/name and message show the selected type and your current binding. When that type runs out, selection automatically switches to available legal stock and announces it; no stock shows an out-of-ammo notice. A charged crossbow keeps its loaded ammunition: cycling chooses the next load. Native consumption, enchantments and class/ownership/run restrictions still apply.
 
+Boss-mode Cosmic Spawners survive Pyroclast fireworks, including rockets fired by hires. Exposed ordinary Cosmic Spawners can still break.
+
 Authored D1 Cinderbite and Cindermaul retain their supported abilities. Their enhanced explosions affect eligible enemies, respect obstruction, and do not damage terrain. Actual damage follows the server configuration. Sword, bow, and crossbow skills progress passively. Renaming an ordinary item does not grant a class ability.
 
 ## Judicator

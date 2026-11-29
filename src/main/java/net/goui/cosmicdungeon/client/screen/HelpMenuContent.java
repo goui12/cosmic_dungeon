@@ -344,7 +344,7 @@ public final class HelpMenuContent {
             HelpBlock.bullet("The removed 2x2 inventory crafting grid is not used. A pickup reminder may appear when you have matching materials."),
             HelpBlock.bullet("Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. R cycles legal ammunition for the next load; the hint uses your current binding."),
             HelpBlock.bullet("Ordinary right-click near a Cosmic Spawner allows weapon use. Developer Shift + right-click deliberately copies held equipment; skeletons can use copied bows."),
-            HelpBlock.bullet("Authored D1 Cinderbite and Cindermaul rockets have enhanced enemy-only explosions with obstruction checks and no terrain damage. Damage follows server settings."),
+            HelpBlock.bullet("Authored D1 Cinderbite and Cindermaul rockets have enhanced enemy-only explosions with obstruction checks and no terrain damage. Damage follows server settings. Pyroclast rockets can break exposed ordinary Cosmic Spawners. Boss-mode spawners survive the blast."),
             HelpBlock.bullet("Sword, bow and crossbow progression is passive. Use Pyroclast-attuned gear and class chests; a renamed ordinary item does not gain an ability."),
             HelpBlock.paragraph(Component.literal("Read ").append(link("Gear and trading", "trading")).append(" before handing equipment to another player."))));
 

@@ -3,6 +3,7 @@ package net.goui.cosmicdungeon.playerclass.d1;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import net.goui.cosmicdungeon.block.ModBlocks;
+import net.goui.cosmicdungeon.block.entity.CosmicSpawnerBlockEntity;
 import net.goui.cosmicdungeon.mercenary.MercenaryBrain;
 import net.goui.cosmicdungeon.mercenary.MercenaryEntity;
 import net.minecraft.core.BlockPos;
@@ -37,7 +38,8 @@ final class CosmicSpawnerFireworks {
         for (BlockPos cursor : BlockPos.betweenClosed(center.offset(-RADIUS,-RADIUS,-RADIUS),
                 center.offset(RADIUS,RADIUS,RADIUS))) {
             if (!level.hasChunkAt(cursor) || Vec3.atCenterOf(cursor).distanceToSqr(rocket.position()) > RADIUS * RADIUS
-                    || !level.getBlockState(cursor).is(ModBlocks.COSMIC_MOB_SPAWNER.get())) continue;
+                    || !level.getBlockState(cursor).is(ModBlocks.COSMIC_MOB_SPAWNER.get())
+                    || !destructibleSpawner(level, cursor)) continue;
             // A diagonal ray can cross a third chunk; require the whole small X/Z corridor to be loaded.
             if (!level.hasChunksAt(Math.min(center.getX(),cursor.getX()), Math.min(center.getZ(),cursor.getZ()),
                     Math.max(center.getX(),cursor.getX()), Math.max(center.getZ(),cursor.getZ()))) continue;
@@ -58,11 +60,14 @@ final class CosmicSpawnerFireworks {
                     || !state.canEntityDestroy(level,pos,owner)) continue;
             if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level,pos,state,actor)).isCanceled()) continue;
             // Native explosion loot/removal hooks keep XP bottles and normal block-entity cleanup.
-            if (level.getBlockState(pos).equals(state)) {
+            if (level.getBlockState(pos).equals(state) && destructibleSpawner(level, pos)) {
                 state.onExplosionHit(level,pos,explosion,(stack,dropPos)->Block.popResource(level,dropPos,stack));
                 if (!level.getBlockState(pos).is(ModBlocks.COSMIC_MOB_SPAWNER.get()))
                     net.goui.cosmicdungeon.dungeon.metrics.DungeonMetricsService.spawner(actor);
             }
         }
+    }
+    private static boolean destructibleSpawner(ServerLevel level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof CosmicSpawnerBlockEntity spawner && !spawner.isBossOneShot();
     }
 }
