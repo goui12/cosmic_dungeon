@@ -32,8 +32,34 @@ class ReleaseTests(unittest.TestCase):
             for asset in ['theme-cosmicdungeon.json', 'cd_minecraft.png', 'cd_loading_background.png',
                           'cd_progress_bar_bg.png', 'cd_progress_bar_fg.png']:
                 jar.writestr('cosmic-loading/' + asset, 'fixture')
+        self.minimap = self.root / 'cosmicminimap/build/libs/CosmicDungeonMinimap-1.5.2-beta.1.jar'
+        self.minimap.parent.mkdir(parents=True)
+        self.minimap_metadata = ('[[mods]]\nmodId="cosmicminimap"\nversion="1.5.2-beta.1"\n'
+                                 '[[dependencies.cosmicminimap]]\nmodId="cosmicdungeon"\ntype="required"\nside="BOTH"')
+        self.write_minimap(self.minimap_metadata)
         self.entries = [dict(id=i, name=n, gameVersionTypeID=1) for i, n in
                         enumerate(['1.21.10', 'NeoForge', 'Java 21', 'Client', 'Server'], 1)]
+
+    def write_minimap(self, metadata):
+        with zipfile.ZipFile(self.minimap, 'w') as jar:
+            jar.writestr('META-INF/neoforge.mods.toml', metadata)
+            jar.writestr('net/goui/cosmicminimap/CosmicMinimap.class', b'fixture')
+
+    def test_minimap_identity_and_build_provenance(self):
+        tag = 'v1.5.2-beta.1'
+        checksum = p.digest(self.minimap)
+        plan = p.validate(tag, self.root, expected_minimap_sha256=checksum)
+        self.assertEqual(plan['artifacts']['minimap']['sha256'], checksum)
+        with self.assertRaisesRegex(ValueError, 'digest'):
+            p.validate(tag, self.root, expected_minimap_sha256='0' * 64)
+        for old, new in [('1.5.2-beta.1', '1.5.1'), ('cosmicminimap', 'anothermod'), ('BOTH', 'CLIENT')]:
+            with self.subTest(replacement=new):
+                self.write_minimap(self.minimap_metadata.replace(old, new))
+                with self.assertRaises(ValueError):
+                    p.validate(tag, self.root)
+        self.minimap.unlink()
+        with self.assertRaises(FileNotFoundError):
+            p.validate(tag, self.root)
 
     def test_channels_and_invalid_versions(self):
         for version, kind in [('1.5.2-alpha.1', 'alpha'), ('1.5.2-beta.1', 'beta'), ('1.6.0-beta', 'beta'), ('1.5.2', 'release')]:
@@ -56,16 +82,15 @@ class ReleaseTests(unittest.TestCase):
         path = self.root / 'gradle.properties'
         path.write_text(path.read_text().replace(old, new))
         (self.root / f'docs/releases/{new}.md').write_text('Completed-set beta.')
-        for suffix in ['', '-loading-screen']:
-            source = self.root / f'build/libs/cosmicdungeon-{old}{suffix}.jar'
-            destination = self.root / f'build/libs/cosmicdungeon-{new}{suffix}.jar'
+        for source in [*(self.root / 'build/libs').glob('*.jar'), self.minimap]:
+            destination = source.with_name(source.name.replace(old, new))
             with zipfile.ZipFile(source) as jar:
                 contents = {name: jar.read(name).replace(old.encode(), new.encode()) for name in jar.namelist()}
             with zipfile.ZipFile(destination, 'w') as jar:
                 for name, body in contents.items():
                     jar.writestr(name, body)
 
-    def test_bare_beta_validates_both_exact_jar_versions(self):
+    def test_bare_beta_validates_exact_jar_versions(self):
         self.bare_beta_fixture()
         result = p.validate('v1.6.0-beta', self.root)
         self.assertEqual(result['version'], '1.6.0-beta')
@@ -87,8 +112,8 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.bump('beta', self.root)
 
-    def test_optional_video_content_is_excluded_from_game_and_loading_jars(self):
-        for jar_path in sorted((self.root / 'build/libs').glob('*.jar')):
+    def test_optional_video_content_is_excluded_from_release_jars(self):
+        for jar_path in [*(self.root / 'build/libs').glob('*.jar'), self.minimap]:
             with self.subTest(jar=jar_path.name):
                 original = jar_path.read_bytes()
                 for entry in ('intro.mp4', 'org/bytedeco/ffmpeg/global/avcodec.class'):

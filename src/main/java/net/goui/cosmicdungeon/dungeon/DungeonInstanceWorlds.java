@@ -100,7 +100,7 @@ public final class DungeonInstanceWorlds {
     }
 
     @SuppressWarnings("deprecation")
-    private void open(ResourceKey<Level> template, ResourceKey<Level> physical) throws IOException {
+    void open(ResourceKey<Level> template, ResourceKey<Level> physical) throws IOException {
         if (closing.containsKey(physical)) throw new IOException("Instance close is still pending: " + physical.location());
         var access = (DungeonServerAccess) server;
         var stem = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM)
@@ -173,7 +173,7 @@ public final class DungeonInstanceWorlds {
     }
 
     @SuppressWarnings("deprecation")
-    private void close(ResourceKey<Level> physical) throws IOException {
+    void close(ResourceKey<Level> physical) throws IOException {
         var level = closing.get(physical);
         if (level == null) {
             level = server.getLevel(physical);

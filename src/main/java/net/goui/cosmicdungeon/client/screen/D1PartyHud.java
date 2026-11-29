@@ -85,8 +85,45 @@ public final class D1PartyHud {
             return new D1PartyHudLayout(group.x(), group.y(), group.width(),
                     Math.max(24, Math.min(content, group.height() - lobbyFooter())));
         }
-        return D1PartyHudLayout.forView(-1, view == null ? 0 : view.members().size());
+        var base = D1PartyHudLayout.forView(-1, view == null ? 0 : view.members().size());
+        var window = Minecraft.getInstance().getWindow();
+        var placed = placedWorldBounds(window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        return new D1PartyHudLayout(placed.x(), placed.y(), base.width(), base.height());
     }
+    /** Real occupied world bounds, including all columns of the compact health HUD. */
+    public static SharedInventoryLayout.Rect naturalWorldBounds(int width, int height) {
+        if (activeHealth() || view == null) {
+            int members = view == null ? 1 : view.members().size() + view.mercenaries().size();
+            var box = PartyHealthLayout.world(width, height, members);
+            int occupied = box.columns() * box.width() + (box.columns() - 1) * 4;
+            return new SharedInventoryLayout.Rect(box.x(), box.y(), occupied, box.height());
+        }
+        var base = D1PartyHudLayout.forView(-1, view.members().size());
+        return new SharedInventoryLayout.Rect(base.x(), base.y(), base.width(),
+                base.height() + MercenaryHudLayout.stackHeight(view.mercenaries().size()));
+    }
+
+    public static void drawWorldPreview(GuiGraphics graphics, SharedInventoryLayout.Rect target, int width, int height) {
+        if (!visible()) {
+            graphics.fill(target.x(),target.y(),target.right(),target.bottom(),0xD0181820);
+            var font = Minecraft.getInstance().font;
+            graphics.drawString(font,"Group",target.x()+4,target.y()+3,0xFFE4C98A,false);
+            graphics.drawString(font,"Party member",target.x()+4,target.y()+25,0xFFFFFFFF,false);
+            graphics.fill(target.x()+4,target.y()+46,target.right()-4,target.y()+48,0xFF66CC88);
+            return;
+        }
+        var live = placedWorldBounds(width,height);
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(target.x()-live.x(),target.y()-live.y());
+        draw(graphics,-1,-1);
+        pose.popMatrix();
+    }
+
+    private static SharedInventoryLayout.Rect placedWorldBounds(int width, int height) {
+        return HudPanelPlacement.group(width, height, naturalWorldBounds(width, height));
+    }
+
     private static boolean activeHealth() { return visible() && view.state().phase().equals("ACTIVE"); }
     private static PartyHealthLayout healthLayout() {
         var screen = Minecraft.getInstance().screen;
@@ -94,7 +131,10 @@ public final class D1PartyHud {
             var group = groupLane((AbstractContainerScreen<?>)screen);
             return PartyHealthHud.fit(view, new PartyHealthLayout(group.x(), group.y(), group.width(), group.height(), 1, 0));
         }
-        return PartyHealthHud.worldLayout(view);
+        var box = PartyHealthHud.worldLayout(view);
+        var window = Minecraft.getInstance().getWindow();
+        var placed = placedWorldBounds(window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        return new PartyHealthLayout(placed.x(), placed.y(), box.width(), box.height(), box.columns(), box.rowsPerColumn());
     }
     static boolean inspectionCurrent(long run,String subject) {
         return activeHealth()&&view.state().revision()==run&&view.members().stream().anyMatch(m->m.memberId().equals(subject));

@@ -106,7 +106,6 @@ public final class CosmicSpawnerHudOptionsScreen extends Screen {
 
     @Override
     public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, Component.literal("Cosmic Dungeon Settings"), this.width / 2, 14, 0xFFFFFFFF);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 32, 0xFFFFD98A);
         super.render(graphics, mouseX, mouseY, partialTick);

@@ -198,7 +198,8 @@ public final class TutorialHintsClient {
         var mc = Minecraft.getInstance();
         if (!enabled(mc) || visibleBlooms.isEmpty() && visiblePad == null) return;
         var graphics = event.getGuiGraphics();
-        int y = graphics.guiHeight() / 2 + 16;
+        int rows = (visibleBlooms.isEmpty() ? 0 : 1) + (visiblePad == null ? 0 : 1);
+        int y = net.goui.cosmicdungeon.client.HudNoticeRows.reserve(graphics, rows * (mc.font.lineHeight + 2));
         if (!visibleBlooms.isEmpty()) {
             graphics.drawCenteredString(mc.font, Component.translatable("hud.cosmicdungeon.tutorials.blooms", state.blooms()),
                     graphics.guiWidth() / 2, y, BLOOM_COLOR);

@@ -122,9 +122,16 @@ public final class CosmicSpawnerGameTests {
             var shielded=f.spawner(3,0,0);var wall=f.place(2,0,0,Blocks.STONE.defaultBlockState());
             var protectedPos=f.spawner(0,3,0);var vetoed=f.spawner(0,-3,0);
             var ordinary=f.place(1,0,0,Blocks.STONE.defaultBlockState());
+            var bossPos = f.spawner(0, 0, -3);
+            var boss = (CosmicSpawnerBlockEntity) f.level.getBlockEntity(bossPos);
+            boss.setBossOneShot(true);
+            var bossData = boss.saveWithoutMetadata(f.level.registryAccess());
+            var retuned = f.spawner(0, 2, 2);
             var authored=((CosmicSpawnerBlockEntity)f.level.getBlockEntity(protectedPos)).saveWithoutMetadata(f.level.registryAccess());
             var shot=f.rocket(hired?f.merc:f.player);
-            Consumer<BlockEvent.BreakEvent> protection=e->{if(e.getLevel()==f.level&&e.getPos().equals(protectedPos))e.setCanceled(true);};
+            Consumer<BlockEvent.BreakEvent> protection=e->{if(e.getLevel()==f.level&&e.getPos().equals(protectedPos))e.setCanceled(true);
+                if(e.getLevel()==f.level&&e.getPos().equals(retuned))
+                    ((CosmicSpawnerBlockEntity) f.level.getBlockEntity(retuned)).setBossOneShot(true);};
             Consumer<ExplosionEvent.Detonate> filter=e->{if(e.getExplosion().getDirectSourceEntity()==shot){
                 e.getAffectedBlocks().remove(vetoed);e.getAffectedBlocks().add(ordinary);e.getAffectedBlocks().add(exposed);
             }};
@@ -132,6 +139,9 @@ public final class CosmicSpawnerGameTests {
             try {
                 f.check(D1RocketAbilities.explode(shot,f.level),"Admitted Pyroclast detonation is handled");
                 f.check(!f.remains(exposed)&&!f.remains(boundary),"Exposed spawners through inclusive five-block boundary break");
+                f.check(f.remains(bossPos) && bossData.equals(boss.saveWithoutMetadata(f.level.registryAccess())),
+                        "Boss-mode spawner survives with its authored settings");
+                f.check(f.remains(retuned), "Boss mode enabled by a break listener protects the spawner");
                 for(var pos:List.of(screened,outside,shielded,protectedPos,vetoed))
                     f.check(f.remains(pos),"Walls, radius and protection vetoes preserve spawners");
                 f.check(f.level.getBlockState(wall).is(Blocks.STONE)&&f.level.getBlockState(ordinary).is(Blocks.STONE),

@@ -22,7 +22,8 @@ public final class FunctionGameTestSuite {
 
     private final ResourceLocation environmentId;
     private final DeferredRegister<Consumer<GameTestHelper>> functions;
-    private final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> tests = new ArrayList<>();
+    private record Test(DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> function, int timeout) {}
+    private final List<Test> tests = new ArrayList<>();
 
     public FunctionGameTestSuite(ResourceLocation environmentId) {
         this.environmentId = environmentId;
@@ -30,10 +31,14 @@ public final class FunctionGameTestSuite {
     }
 
     public void add(ResourceLocation id, Consumer<GameTestHelper> test) {
+        add(id, test, 20);
+    }
+
+    public void add(ResourceLocation id, Consumer<GameTestHelper> test, int timeout) {
         if (!id.getNamespace().equals(environmentId.getNamespace())) {
             throw new IllegalArgumentException("Test function must belong to the suite namespace: " + id);
         }
-        tests.add(functions.register(id.getPath(), () -> test));
+        tests.add(new Test(functions.register(id.getPath(), () -> test), timeout));
     }
 
     public void register(IEventBus eventBus) {
@@ -47,9 +52,9 @@ public final class FunctionGameTestSuite {
 
     private void registerTests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(environmentId, new TestEnvironmentDefinition.AllOf());
-        var data = new TestData<>(environment, EMPTY_STRUCTURE, 20, 0, true, Rotation.NONE);
         for (var test : tests) {
-            event.registerTest(test.getId(), new FunctionGameTestInstance(test.getKey(), data));
+            var data = new TestData<>(environment, EMPTY_STRUCTURE, test.timeout(), 0, true, Rotation.NONE);
+            event.registerTest(test.function().getId(), new FunctionGameTestInstance(test.function().getKey(), data));
         }
     }
 }

@@ -1,0 +1,32 @@
+plugins { id 'java-library' }
+
+group = rootProject.group
+version = rootProject.version
+base.archivesName = 'CosmicDungeonMinimap'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories { mavenCentral() }
+sourceSets.main.compileClasspath += rootProject.sourceSets.main.compileClasspath
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
+
+dependencies {
+    compileOnly rootProject.sourceSets.main.output
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.test { useJUnitPlatform() }
+tasks.processResources {
+    def variables = [version: version.toString(), neo: rootProject.neo_version, minecraft: rootProject.minecraft_version,
+                     authors: rootProject.mod_authors]
+    inputs.properties(variables)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(variables) }
+}
+
+rootProject.neoForge.mods.create('cosmicminimap').sourceSet(sourceSets.main)
+tasks.jar {
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+    manifest.attributes('Implementation-Version': project.version.toString(), 'FMLModType': 'MOD')
+}

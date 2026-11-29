@@ -8,6 +8,11 @@ import net.minecraft.world.item.ItemStack;
 
 /** Requests carry only an expected held-weapon snapshot; server stock is never supplied by the client. */
 public final class AmmoPayloads {
+    public static final int RELOADING = 4;
+    public static final int UNLOADED = 5;
+    public static final int LOADED = 6;
+    public static final int REFUND_FULL = 7;
+    public static final int CURRENT = 8;
     private AmmoPayloads(){}
     private static ResourceLocation id(String value){return ResourceLocation.fromNamespaceAndPath("cosmicdungeon",value);}
     public record Cycle(int hand,int hotbar,ItemStack weapon) implements CustomPacketPayload {
@@ -22,7 +27,7 @@ public final class AmmoPayloads {
     }
     public record View(long revision,int hand,ResourceLocation dimension,String classId,int slot,ItemStack selected,int notice)
             implements CustomPacketPayload {
-        public View{if(revision<0||hand<0||hand>1||classId.length()>32||slot< -1||slot>40||notice<0||notice>3)
+        public View{if(revision<0||hand<0||hand>1||classId.length()>32||slot< -1||slot>40||notice<0||notice>CURRENT)
             throw new IllegalArgumentException("Invalid ammunition view");selected=selected.copyWithCount(selected.isEmpty()?0:1);}
         public static final Type<View> TYPE=new Type<>(id("ammo_view"));
         public static final StreamCodec<RegistryFriendlyByteBuf,View> CODEC=new StreamCodec<>(){

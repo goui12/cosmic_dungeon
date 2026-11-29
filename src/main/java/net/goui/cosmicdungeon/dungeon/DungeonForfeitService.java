@@ -35,6 +35,7 @@ public final class DungeonForfeitService {
         player.sendSystemMessage(Component.literal("type /ff to forfeit the dungeon instance.")
                 .withStyle(style -> style.withColor(ChatFormatting.YELLOW)
                         .withClickEvent(new ClickEvent.RunCommand("/ff"))));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new DungeonMapEntryEvent(player));
     }
 
     public int open(ServerPlayer player) {

@@ -1,0 +1,8 @@
+{
+  "key.category.cosmicminimap.map": "Cosmic Dungeon Minimap",
+  "key.cosmicminimap.corner": "Toggle corner minimap",
+  "key.cosmicminimap.full": "Open or close full map",
+  "cosmicminimap.full": "Dungeon Map",
+  "cosmicminimap.entry": "Type /map or press %1$s to toggle the minimap. Press %2$s for the full map. Both keys can be changed in Key Binds.",
+  "cosmicminimap.outside": "The minimap is available inside an active dungeon run."
+}

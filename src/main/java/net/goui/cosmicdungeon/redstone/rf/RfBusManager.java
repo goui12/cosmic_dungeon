@@ -2,145 +2,106 @@ package net.goui.cosmicdungeon.redstone.rf;
 
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-
-import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
-
-import com.mojang.serialization.Codec;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
-/**
- * Global bus manager for RF redstone frequencies.
- * Defers any world mutations (like block updates) to the next server tick
- * to avoid freezing the integrated server during world save/unload.
- */
-final class RfBusManager extends SavedData {
-    private static final String SAVE_ID = "cosmicdungeon_rf_bus";
-
-    static final SavedDataType<RfBusManager> TYPE =
-            new SavedDataType<>(SAVE_ID, RfBusManager::new, Codec.unit(new RfBusManager()));
-
-    private final Int2ObjectOpenHashMap<Long2IntOpenHashMap> transmittersByHz = new Int2ObjectOpenHashMap<>();
-    private final Int2IntOpenHashMap maxSignalByHz = new Int2IntOpenHashMap();
+/** Derived from loaded block entities. The wiring itself is saved by each block entity. */
+@EventBusSubscriber(modid = "cosmicdungeon")
+public final class RfBusManager {
+    // Values contain coordinates and signals only. No references back to a level or block entity.
+    private static final Map<ServerLevel, RfBusManager> LEVELS = new WeakHashMap<>();
+    private final Int2ObjectOpenHashMap<Long2IntOpenHashMap> transmitters = new Int2ObjectOpenHashMap<>();
+    private final Int2IntOpenHashMap signals = new Int2IntOpenHashMap();
+    private final Int2ObjectOpenHashMap<Set<BlockPos>> receivers = new Int2ObjectOpenHashMap<>();
+    private final IntOpenHashSet pending = new IntOpenHashSet();
 
     private RfBusManager() {}
 
     static RfBusManager get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(TYPE);
+        return LEVELS.computeIfAbsent(level, ignored -> new RfBusManager());
     }
 
     int getSignal(int hz) {
-        return maxSignalByHz.getOrDefault(hz, 0);
+        return signals.get(hz);
     }
 
-    void addActive(ServerLevel level, BlockPos transmitterPos, int hz, int signal) {
-        updateActive(level, transmitterPos, hz, signal);
-    }
-
-    void removeActive(ServerLevel level, BlockPos transmitterPos, int hz, int signal) {
-        updateActive(level, transmitterPos, hz, 0);
-    }
-
-    void updateActive(ServerLevel level, BlockPos transmitterPos, int hz, int signal) {
-        Long2IntOpenHashMap txMap = transmittersByHz.computeIfAbsent(hz, k -> new Long2IntOpenHashMap());
-        long key = transmitterPos.asLong();
-        int clamped = Math.max(0, Math.min(signal, 15));
-
-        if (clamped <= 0) txMap.remove(key);
-        else txMap.put(key, clamped);
-
-        if (txMap.isEmpty()) {
-            transmittersByHz.remove(hz);
+    void update(BlockPos pos, int hz, int strength) {
+        int signal = Math.clamp(strength, 0, 15);
+        var sources = transmitters.get(hz);
+        if (sources == null) {
+            if (signal == 0) return;
+            sources = new Long2IntOpenHashMap();
+            transmitters.put(hz, sources);
         }
+        long key = pos.asLong();
+        int old = sources.get(key);
+        if (old == signal) return;
+        if (signal == 0) sources.remove(key);
+        else sources.put(key, signal);
 
-        int previous = maxSignalByHz.getOrDefault(hz, 0);
-        int updated = 0;
-        if (!txMap.isEmpty()) {
-            for (int value : txMap.values()) {
-                if (value > updated) updated = value;
-            }
+        int oldMax = getSignal(hz);
+        int max = Math.max(signal, oldMax);
+        if (signal < old && old == oldMax) {
+            max = 0;
+            for (int remaining : sources.values()) max = Math.max(max, remaining);
         }
-        if (updated == 0) maxSignalByHz.remove(hz);
-        else maxSignalByHz.put(hz, updated);
-        setDirty();
+        if (sources.isEmpty()) transmitters.remove(hz);
+        if (max == 0) signals.remove(hz);
+        else signals.put(hz, max);
+        if ((oldMax > 0) != (max > 0)) pending.add(hz);
+    }
 
-        boolean activeNow = updated > 0;
-        if (previous != updated && !isServerStopping(level)) {
-            level.getServer().execute(() -> {
-                if (!isServerStopping(level)) {
-                    notifyReceivers(level, hz, activeNow);
+    void registerReceiver(int hz, BlockPos pos) {
+        receivers.computeIfAbsent(hz, ignored -> new HashSet<>()).add(pos.immutable());
+    }
+
+    void unregisterReceiver(int hz, BlockPos pos) {
+        var positions = receivers.get(hz);
+        if (positions != null && positions.remove(pos) && positions.isEmpty()) receivers.remove(hz);
+    }
+
+    @SubscribeEvent
+    public static void tick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level && !level.getServer().isStopped()) {
+            var bus = LEVELS.get(level);
+            if (bus != null) bus.deliver(level);
+        }
+    }
+
+    void deliver(ServerLevel level) {
+        if (pending.isEmpty()) return;
+        int[] changed = pending.toIntArray();
+        pending.clear();
+        for (int hz : changed) {
+            var positions = receivers.get(hz);
+            if (positions == null) continue;
+            // Native redstone callbacks may remove or retune receivers while notifying this frequency.
+            for (BlockPos pos : Set.copyOf(positions)) {
+                var chunks = level.getChunkSource();
+                int x = pos.getX() >> 4;
+                int z = pos.getZ() >> 4;
+                if (!chunks.hasChunk(x, z)) continue;
+                var chunk = chunks.getChunkNow(x, z);
+                if (chunk != null && chunk.getBlockEntity(pos) instanceof RedstoneReceiverBE receiver
+                        && !receiver.isRemoved() && receiver.getHz() == hz) {
+                    receiver.reconcile(level, this);
                 }
-            });
-        }
-    }
-
-    private static boolean isServerStopping(ServerLevel level) {
-        return level.getServer().isStopped();
-    }
-
-    private void notifyReceivers(ServerLevel level, int hz, boolean active) {
-        ReceiverIndex idx = ReceiverIndex.get(level);
-        Set<BlockPos> positions = idx.positionsFor(hz);
-        if (positions.isEmpty()) return;
-        Set<BlockPos> stale = null;
-
-        for (BlockPos pos : positions) {
-            BlockState st = level.getBlockState(pos);
-            if (st.getBlock() instanceof RedstoneReceiverBlock block) {
-                block.setPowered(level, pos, st, active);
-            } else {
-                if (stale == null) stale = new HashSet<>();
-                stale.add(pos);
-            }
-        }
-
-        if (stale != null) {
-            for (BlockPos pos : stale) {
-                idx.remove(hz, pos);
             }
         }
     }
 
-    /* ----------------------------------------------------- */
-
-    static final class ReceiverIndex extends SavedData {
-        private static final String SAVE_ID = "cosmicdungeon_rf_receivers";
-
-        static final SavedDataType<ReceiverIndex> TYPE =
-                new SavedDataType<>(SAVE_ID, ReceiverIndex::new, Codec.unit(new ReceiverIndex()));
-
-        private final Int2ObjectOpenHashMap<ObjectOpenHashSet<BlockPos>> byHz =
-                new Int2ObjectOpenHashMap<>();
-
-        private ReceiverIndex() {}
-
-        static ReceiverIndex get(ServerLevel level) {
-            return level.getDataStorage().computeIfAbsent(TYPE);
-        }
-
-        void add(int hz, BlockPos pos) {
-            byHz.computeIfAbsent(hz, k -> new ObjectOpenHashSet<>()).add(pos.immutable());
-            setDirty();
-        }
-
-        void remove(int hz, BlockPos pos) {
-            ObjectOpenHashSet<BlockPos> set = byHz.get(hz);
-            if (set == null) return;
-            set.remove(pos);
-            if (set.isEmpty()) byHz.remove(hz);
-            setDirty();
-        }
-
-        Set<BlockPos> positionsFor(int hz) {
-            ObjectOpenHashSet<BlockPos> set = byHz.get(hz);
-            return set == null ? Collections.emptySet() : Collections.unmodifiableSet(set);
-        }
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) LEVELS.remove(level);
     }
 }

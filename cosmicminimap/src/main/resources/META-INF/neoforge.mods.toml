@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="cosmicminimap"
+version="${version}"
+displayName="Cosmic Dungeon Minimap"
+authors="${authors}"
+description="Dungeon exploration maps and template notes for Cosmic Dungeon."
+
+[[dependencies.cosmicminimap]]
+modId="neoforge"
+type="required"
+versionRange="[${neo},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cosmicminimap]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cosmicminimap]]
+modId="cosmicdungeon"
+type="required"
+versionRange="[${version},)"
+ordering="AFTER"
+side="BOTH"

@@ -50,14 +50,15 @@ def exclude_video_addon(jar):
             raise ValueError(f"Optional CosmicVideos content in {Path(jar.filename).name}: {entry}")
 
 
-def validate(tag, root=ROOT):
+def validate(tag, root=ROOT, expected_minimap_sha256=None):
     props = properties(root)
     version = props["mod_version"].strip()
     kind = channel(version)
     if tag != "v" + version:
         raise ValueError("Release tag must exactly match gradle.properties mod_version.")
     files = {"main": root / f"build/libs/cosmicdungeon-{version}.jar",
-             "loading": root / f"build/libs/cosmicdungeon-{version}-loading-screen.jar"}
+             "loading": root / f"build/libs/cosmicdungeon-{version}-loading-screen.jar",
+             "minimap": root / f"cosmicminimap/build/libs/CosmicDungeonMinimap-{version}.jar"}
     with zipfile.ZipFile(files["main"]) as jar:
         exclude_video_addon(jar)
         metadata = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
@@ -79,6 +80,24 @@ def validate(tag, root=ROOT):
                       "cd_progress_bar_bg.png", "cd_progress_bar_fg.png"]:
             if not jar.read("cosmic-loading/" + asset):
                 raise ValueError("Loading helper contains an empty theme asset.")
+    with zipfile.ZipFile(files["minimap"]) as jar:
+        exclude_video_addon(jar)
+        metadata = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
+        mods = metadata.get("mods", [])
+        if len(mods) != 1 or mods[0].get("modId") != "cosmicminimap" or mods[0].get("version") != version:
+            raise ValueError("Minimap jar's embedded version/mod ID does not match the release.")
+        if not jar.getinfo("net/goui/cosmicminimap/CosmicMinimap.class").file_size:
+            raise ValueError("Minimap entry point is empty.")
+        dependencies = metadata.get("dependencies", {}).get("cosmicminimap", [])
+        required_core = [dep for dep in dependencies if dep.get("modId") == "cosmicdungeon"]
+        if len(required_core) != 1 or required_core[0].get("type") != "required" or required_core[0].get("side") != "BOTH":
+            raise ValueError("Minimap must require Cosmic Dungeon on both client and server.")
+        if any(name.startswith("net/goui/cosmicdungeon/") for name in jar.namelist()):
+            raise ValueError("Minimap jar must not bundle the Cosmic Dungeon runtime.")
+    artifacts = {role: {"path": str(path), "filename": path.name, "sha256": digest(path)}
+                 for role, path in files.items()}
+    if expected_minimap_sha256 is not None and artifacts["minimap"]["sha256"] != expected_minimap_sha256:
+        raise ValueError("Minimap digest differs from the verified build.")
     changelog_path = root / f"docs/releases/{version}.md"
     changelog = changelog_path.read_text(encoding="utf-8")
     if not changelog.strip():
@@ -88,8 +107,7 @@ def validate(tag, root=ROOT):
         raise ValueError("Unexpected main CurseForge project ID.")
     return {"version": version, "release_type": kind, "project_id": project,
             "minecraft": props["minecraft_version"], "changelog": changelog,
-            "artifacts": {role: {"path": str(path), "filename": path.name,
-                                  "sha256": digest(path)} for role, path in files.items()}}
+            "artifacts": artifacts}
 
 
 def request(path, token, data=None, content_type=None, *, content_length=None):
@@ -265,6 +283,7 @@ def main():
     parser.add_argument("--link-loading", action="store_true",
                         default=os.environ.get("CURSEFORGE_LOADING_RELATION_APPROVED", "").lower() == "true",
                         help="Declare the optional relation only after the companion project is approved.")
+    parser.add_argument("--expected-minimap-sha256", help="Minimap digest from the validated build job.")
     parser.add_argument("--github-release", action="store_true")
     args = parser.parse_args()
     if args.command == "bump":
@@ -274,7 +293,7 @@ def main():
         return
     if not args.tag:
         parser.error("validate/upload needs --tag")
-    plan = validate(args.tag)
+    plan = validate(args.tag, expected_minimap_sha256=args.expected_minimap_sha256)
     if args.command == "validate":
         print(json.dumps({key: value for key, value in plan.items() if key != "changelog"}, indent=2))
     else:

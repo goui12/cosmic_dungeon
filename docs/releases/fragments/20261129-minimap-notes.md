@@ -1,0 +1,1 @@
+Developers can place template notes with /map note new <name> <text> and delete them with /map note delete <name>. Players see a note after discovering its position. Deleting it removes it from active and future runs.

@@ -80,6 +80,66 @@ in `config/fml.toml`, preserving unrelated settings. Never put the helper on the
 This one-time profile setup can also be distributed as a CurseForge modpack after a
 separate modpack project is created. The main mod upload does not distribute a world/map.
 
+## Cosmic Dungeon Minimap distribution
+
+Download `CosmicDungeonMinimap-<version>.jar` from the GitHub release matching the
+Cosmic Dungeon runtime. Install both JARs in the client profile’s `mods` directory
+and on the dedicated server. A singleplayer profile uses the same pair. The loading
+screen is a separate client-only JAR.
+
+The tag workflow checks the minimap’s mod ID, embedded version, entry point and
+required core dependency. Its build and publication jobs compare the companion’s
+SHA-256 before upload. The GitHub release includes the JAR and the existing
+`curseforge-receipt.json` with the tagged commit, version and `sha256.minimap`.
+The minimap is distributed through GitHub until it has its own CurseForge file.
+
+When the CurseForge modpack manifest is created, include the matching core and
+minimap files in `files` with `required: true` for each. Use the minimap’s own
+approved CurseForge project and file IDs. Include the same version in the server
+pack. The current repository contains no pack manifest.
+
+### Official server installation from a temporary folder
+
+For a Beta or stable gameplay pair, use PowerShell under the Windows account that
+owns the pinned official WinSCP site. An authenticated GitHub CLI, the confirmed
+release tag and the reviewed deployment-script commit are required. Normally the
+script commit is the release commit; use a reviewed later commit for a deployment
+tooling fix. Run from any folder, outside existing checkouts. Replace the two
+placeholders with the exact tag and 40-character commit.
+
+```powershell
+$tag = 'v<release-version>'
+$scriptCommit = '<reviewed-deployment-script-commit>'
+if ($scriptCommit -cnotmatch '^[0-9a-f]{40}$') { throw 'Expected a full deployment-script commit.' }
+$cache = Join-Path $env:USERPROFILE 'Documents\mod_development\CosmicDungeon_AI'
+$tmp = Join-Path $env:TEMP ('CosmicDeploy-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($tmp)
+$names = 'cd-common.ps1','deploy-server-core.ps1','official-server-session.ps1','deploy-pair-core.ps1','deploy-official-pair.ps1','deploy-mod.ps1'
+foreach ($name in $names) {
+    $file = gh api --hostname github.com "repos/goui12/cosmic_dungeon/contents/scripts/${name}?ref=$scriptCommit" | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $file.type -cne 'file' -or $file.encoding -cne 'base64') { throw "Cannot retrieve $name" }
+    [IO.File]::WriteAllBytes((Join-Path $tmp $name),[Convert]::FromBase64String($file.content))
+}
+$entry = Join-Path $tmp 'deploy-mod.ps1'
+& $entry -Tag $tag -CacheRoot $cache
+& $entry -Tag $tag -CacheRoot $cache -Apply
+```
+
+The dry run inspects the release, receipt, old inventory and shutdown evidence.
+Apply stages the exact two GitHub assets outside the mods directory, rechecks
+shutdown, then backs up old files and moves both stages into place. Keep the
+server stopped throughout. The receipt is
+`CosmicDungeon_AI/releases/<tag>/official/server-installation.json`.
+Use the established single-JAR command for historical core-only releases.
+
+A pending transaction blocks fresh deployment. With the server still stopped,
+pass `-Apply -Reconcile Finish` to resume a known pair or `-Apply -Reconcile Restore`
+to restore the old set, including a first install that had no prior minimap. Both
+commands use the journal and inspect recorded paths before any uncertain rename.
+An unacknowledged upload can be retained outside the mods directory by restoring
+and then starting a fresh transaction. If neither exact file arrangement matches,
+preserve the pending journal, remote stages and backups for manual reconciliation.
+
 ## CosmicVideos distribution
 
 Project `1838591` distributes the optional CosmicVideos client mod. Upload the verified
@@ -114,9 +174,10 @@ Accepted upload is not proof of moderation approval or visibility in the app.
 
 Alpha builds finish after successful runtime/companion publication. Retain the publication receipt and complete the batch: no sFTP, server-state checks, deployment runtime download or pending server-delivery gate. Record server delivery as not required, never deployed. No local-client installs or additional hash checks.
 
-Only Beta and official/stable builds deploy to the stopped official server. After successful publication, download the exact tagged runtime and publication receipt
-from its GitHub release. Use `scripts/deploy-mod.ps1 -Jar <runtime> -ReleaseReceipt <receipt>`
-for a dry run; add `-Apply` after it establishes fresh official-server shutdown evidence.
+Beta and stable builds deploy to the stopped official server after publication.
+For releases carrying the core and minimap, follow [the paired installation procedure](#official-server-installation-from-a-temporary-folder).
+For older core-only releases, run `scripts/deploy-mod.ps1 -Jar <runtime> -ReleaseReceipt <receipt>` with the tagged assets.
+Add `-Apply` after the dry run verifies shutdown.
 CI retains full build/test/version/hash provenance. No extra post-publication artifact,
 staging or installed/readback hashes. Deployment retains pinned SFTP, exact source/version/
 receipt, byte counts, acknowledged transfer/renames and a transaction journal.

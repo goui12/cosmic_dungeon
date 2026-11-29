@@ -29,6 +29,9 @@ public final class SkillsPanelClient {
     private static BiConsumer<Screen,String> help=(screen,id)->{};
     private static SkillsPanelPreferences preferences;
     private static Screen screen;private static String classId;private static SkillsPanelState state;
+    private static SharedInventoryLayout lastInventoryLayout;
+    private static String lastLayoutClass = "";
+    private static int reserveWidth, reserveBottom, reserveMinimum;
     private static SkillsPanelModel model;private static boolean warned;
     private SkillsPanelClient(){}
     public static void classHelp(BiConsumer<Screen,String> opener){help=Objects.requireNonNull(opener);}
@@ -66,23 +69,62 @@ public final class SkillsPanelClient {
         String id=ClassKeys.clamp(ClassData.getClassId(mc.player));
         if(screen!=candidate||!id.equals(classId)){
             persist();if(state!=null)state.release();
-            screen=candidate;classId=id;state=new SkillsPanelState(skillsLayout(candidate),preferences().get(id).orElse(null));
-        }else state.resize(skillsLayout(candidate));
+            screen=candidate;classId=id;
+            lastInventoryLayout=skillsLayout(candidate);lastLayoutClass=id;
+            reserveWidth=reserveBottom=reserveMinimum=0;
+            state=new SkillsPanelState(lastInventoryLayout,preferences().get(id).orElse(null));
+            state.enableHudPlacement();
+        }else {
+            lastInventoryLayout=skillsLayout(candidate);
+            state.resize(lastInventoryLayout);
+        }
+        model = currentModel(mc, id);
+        measure(mc, model, state);
+        return true;
+    }
+    private static SkillsPanelModel currentModel(Minecraft mc, String id) {
         var provider=PROVIDERS.get(id);
-        model=provider==null?INITIAL.computeIfAbsent(id,SkillsPanelModel::initial):Objects.requireNonNull(provider.view(mc.player));
+        var model=provider==null || mc.player==null?INITIAL.computeIfAbsent(id,SkillsPanelModel::initial):Objects.requireNonNull(provider.view(mc.player));
         if(!model.classId().equals(id))throw new IllegalStateException("Skills provider changed class identity");
-        model=ClassAbilityClient.augment(model);
+        return ClassAbilityClient.augment(model);
+    }
+    private static void measure(Minecraft mc, SkillsPanelModel model, SkillsPanelState state) {
         int desiredWidth = Math.max(70, SkillBindingLabels.textWidth(mc.font, model.title()) + 40);
         desiredWidth = Math.max(desiredWidth, SkillBindingLabels.textWidth(mc.font, model.resource()) + 8);
         for (var action : model.actions())
             desiredWidth = Math.max(desiredWidth, SkillBindingLabels.textWidth(mc.font, action.label()) + 22);
         state.content(model.actions().size(), desiredWidth);
-        return true;
+    }
+    public record LayoutPreview(SharedInventoryLayout.Rect bounds, SharedInventoryLayout.Rect palette,
+                                SkillsPanelModel model, SkillsPanelState state) {
+        public void draw(net.minecraft.client.gui.GuiGraphics graphics, SharedInventoryLayout.Rect target) {
+            var pose = graphics.pose();
+            pose.pushMatrix();
+            pose.translate(target.x()-bounds.x(),target.y()-bounds.y());
+            SkillsPanelComponent.draw(graphics,Minecraft.getInstance().font,model,state,-1,-1);
+            pose.popMatrix();
+        }
+    }
+    /** Rebuild the inventory panel without opening a container or touching saved class preferences. */
+    public static LayoutPreview preview(int width, int height) {
+        var mc = Minecraft.getInstance();
+        String id = mc.player == null ? ClassKeys.CLASS_ID_NONE : ClassKeys.clamp(ClassData.getClassId(mc.player));
+        boolean known = id.equals(lastLayoutClass) && lastInventoryLayout != null
+                && lastInventoryLayout.screenWidth() == width && lastInventoryLayout.screenHeight() == height;
+        int left = (width - 176) / 2, top = (height - 166) / 2;
+        var layout = known ? lastInventoryLayout : reservePalette(SharedInventoryLayout.of(width, height, left, top, 176, 166),
+                PotionCraftClient.brewer(id) ? PotionPaletteLayout.of(width, height, left, top, 176, 0).panel() : NO_PALETTE);
+        var detached = new SkillsPanelState(layout, preferences().get(id).orElse(null));
+        var previewModel = currentModel(mc, id);
+        measure(mc, previewModel, detached);
+        if (known) detached.reserveGroup(reserveWidth, reserveBottom, reserveMinimum);
+        return new LayoutPreview(detached.geometry().panel(), layout.requests(), previewModel, detached);
     }
     /** Group layout follows the actual movable panel, including after minimization or resize. */
     public static SharedInventoryLayout.Rect groupLane(Screen candidate, int width, int bottom, int minimum) {
         var full = new SharedInventoryLayout.Rect(8, 8, width, Math.max(24, bottom - 8));
         if (!inventory(candidate) || (screen != candidate || state == null) && !refresh(candidate)) return full;
+        reserveWidth=width; reserveBottom=bottom; reserveMinimum=minimum;
         state.reserveGroup(width, bottom, minimum);
         var panel = state.geometry().panel();
         if (panel.x() >= full.right() || panel.right() <= full.x()) return full;
@@ -121,7 +163,7 @@ public final class SkillsPanelClient {
     /** Settings action resets all known class placements; no player/world data is touched. */
     public static void resetLayout(){
         try{preferences().reset();}catch(IOException error){warn(error);}
-        if(state!=null){state.release();state=new SkillsPanelState(skillsLayout(screen),null);}
+        if(state!=null){state.release();state=new SkillsPanelState(skillsLayout(screen),null);state.enableHudPlacement();}
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void init(ScreenEvent.Init.Post event){refresh(event.getScreen());}
@@ -182,6 +224,7 @@ public final class SkillsPanelClient {
         if(screen==event.getScreen()){persist();if(state!=null)state.release();screen=null;classId=null;state=null;model=null;}
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event){
+        lastInventoryLayout=null;lastLayoutClass="";reserveWidth=reserveBottom=reserveMinimum=0;
         persist();if(state!=null)state.release();screen=null;classId=null;state=null;model=null;
     }
 }
