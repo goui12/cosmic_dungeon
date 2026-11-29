@@ -133,19 +133,14 @@ public class TradeScreen extends AbstractContainerScreen<TradeMenu> {
 
     private void clickAccept() {
         var view = TradeClientState.currentFor(menu.containerId);
-        if (view != null && view.selfReady() && view.otherReady() && !view.selfConfirmed())
-            ModNetwork.sendToServer(new TradePayloads.C2S_Confirm(true));
-        else if (view == null || !view.selfReady())
-            ModNetwork.sendToServer(new TradePayloads.C2S_Ready(true));
-        else if (view.otherReady() && !view.selfConfirmed())
-            ModNetwork.sendToServer(new TradePayloads.C2S_Confirm(true));
+        if (view != null && !view.selfApproved()) {
+            ModNetwork.sendToServer(new TradePayloads.C2S_Approve(view.sessionId(), view.offerRevision()));
+        }
     }
 
     private boolean handleOwnCurrencyClick(int mx, int my, int button) {
         var hovered = hoveredCurrency(mx, my, ownCells, OWN_CURRENCY_Y);
         if (hovered == null) return false;
-        var view = TradeClientState.currentFor(menu.containerId);
-        if (view != null && view.selfReady()) return true;
         int amount = Minecraft.getInstance().hasShiftDown() ? 10 : 1;
         ModNetwork.sendToServer(new TradePayloads.C2S_AdjustCurrencyOffer(
                 CURRENCY_ICONS[hovered.index()].denomination().id(), button == 0 ? amount : -amount));
@@ -153,7 +148,7 @@ public class TradeScreen extends AbstractContainerScreen<TradeMenu> {
     }
 
     private void renderTradeButtons(GuiGraphics g, TradeClientState.TradeView view) {
-        boolean accepted = view != null && (view.otherReady() || view.otherConfirmed());
+        boolean accepted = view != null && view.otherApproved();
         g.blit(RenderPipelines.GUI_TEXTURED, ACCEPT_BUTTON, leftPos + ACCEPT_X, topPos + OTHER_ACCEPT_Y,
                 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, accepted ? -1 : DISABLED_TEXTURE_COLOR);
         if (accepted) drawBorder(g, leftPos + ACCEPT_X, topPos + OTHER_ACCEPT_Y, ICON_SIZE, ICON_SIZE, READY_BORDER_COLOR, 1);
@@ -167,8 +162,8 @@ public class TradeScreen extends AbstractContainerScreen<TradeMenu> {
         g.drawString(font, font.plainSubstrByWidth(data.otherName() + "'s offer", 183),
                 leftPos + 9, topPos + 8, 0xffeeeeee, false);
         g.drawString(font, "Your offer", leftPos + 9, topPos + 62, 0xffffffff, false);
-        String theirs = tradeStatus(view != null && view.otherReady(), view != null && view.otherConfirmed());
-        String ours = tradeStatus(view != null && view.selfReady(), view != null && view.selfConfirmed());
+        String theirs = view != null && view.otherApproved() ? "Accepted" : "Waiting";
+        String ours = view != null && view.selfApproved() ? "Accepted" : "Waiting";
         g.drawString(font, theirs, leftPos + WIDTH - 10 - font.width(theirs), topPos + 8, 0xffcccccc, false);
         g.drawString(font, ours, leftPos + WIDTH - 10 - font.width(ours), topPos + 62, 0xffcccccc, false);
         g.drawString(font, playerInventoryTitle, leftPos + 9, topPos + 148, 0xff404040, false);
@@ -205,7 +200,7 @@ public class TradeScreen extends AbstractContainerScreen<TradeMenu> {
                     Component.literal("Offer Attunement " + displayName(CURRENCY_ICONS[own.index()].denomination())),
                     Component.literal("Your offer: " + own.count()),
                     Component.literal("Left-click: add 1"), Component.literal("Right-click: remove 1"),
-                    Component.literal(view != null && view.selfReady() ? "Locked after accepting" : "Shift: adjust by 10"),
+                    Component.literal("Shift: adjust by 10"),
                     Component.literal("Your offered currency: " + CurrencyAmount.ofTrace(data.selfOffered()).formatNormalized()),
                     Component.literal("Available after offer: " + CurrencyAmount.ofTrace(
                             net.goui.cosmicdungeon.trade.TradeOfferBalance.remaining(data.selfBalance(), data.selfOffered())).formatNormalized())), mx, my);
@@ -215,14 +210,14 @@ public class TradeScreen extends AbstractContainerScreen<TradeMenu> {
                     Component.literal("Their offered currency: " + CurrencyAmount.ofTrace(data.otherOffered()).formatNormalized())), mx, my);
         } else if (inside(mx, my, ACCEPT_X, OWN_ACCEPT_Y, ICON_SIZE, ICON_SIZE)) {
             g.setComponentTooltipForNextFrame(font, List.of(Component.literal(acceptTooltipTitle(view)),
-                    Component.literal("Locks your current item and currency offer."),
-                    Component.literal("Offer changes reset accepted/finalized state.")), mx, my);
+                    Component.literal("Both checkmarks complete this trade."),
+                    Component.literal("Changing an offer clears both checkmarks.")), mx, my);
         } else if (inside(mx, my, DENY_X, DENY_Y, ICON_SIZE, ICON_SIZE)) {
             g.setComponentTooltipForNextFrame(font, List.of(Component.literal("Cancel trade"),
                     Component.literal("Returns offered items and closes both screens.")), mx, my);
         } else if (inside(mx, my, ACCEPT_X, OTHER_ACCEPT_Y, ICON_SIZE, ICON_SIZE)) {
             g.setComponentTooltipForNextFrame(font, List.of(Component.literal("Other player status"),
-                    Component.literal(view != null && (view.otherReady() || view.otherConfirmed()) ? "Accepted" : "Not accepted yet")), mx, my);
+                    Component.literal(view != null && view.otherApproved() ? "Accepted" : "Not accepted yet")), mx, my);
         } else if (inside(mx, my, 9, 38, 183, 9)) {
             g.setComponentTooltipForNextFrame(font, List.of(Component.literal("Trading with: " + data.otherName()),
                     Component.literal("Available after offer: " + CurrencyAmount.ofTrace(
@@ -257,23 +252,16 @@ public class TradeScreen extends AbstractContainerScreen<TradeMenu> {
         };
     }
 
-    private static String tradeStatus(boolean ready, boolean confirmed) {
-        return confirmed ? "Finalized" : ready ? "Accepted" : "Waiting";
-    }
-
     private static String statusText(TradeClientState.TradeView view) {
         if (view == null) return "Waiting for trade state...";
         if (!view.statusMessage().isBlank()) return view.statusMessage();
-        if (view.otherConfirmed() && !view.selfConfirmed()) return "Other player finalized. Press Accept to finalize.";
-        if (view.selfConfirmed() && !view.otherConfirmed()) return "Finalized. Waiting for other player to finalize.";
-        if (view.otherReady() && !view.selfConfirmed()) return "Other player accepted. Press Accept to finalize.";
-        if (view.selfReady() && !view.otherReady()) return "Waiting for other player to accept.";
+        if (view.selfApproved()) return "Waiting for the other player to accept.";
+        if (view.otherApproved()) return "Other player accepted. Press Accept to trade.";
         return "Review offers, then press Accept.";
     }
 
     private static String acceptTooltipTitle(TradeClientState.TradeView view) {
-        if (view != null && view.selfReady() && view.otherReady() && !view.selfConfirmed()) return "Finalize trade";
-        if (view != null && view.selfReady()) return "Waiting for other player";
+        if (view != null && view.selfApproved()) return "Waiting for other player";
         return "Accept current offer";
     }
 
@@ -318,10 +306,9 @@ public class TradeScreen extends AbstractContainerScreen<TradeMenu> {
                 long otherBalanceTrace,
                 long selfOfferedTrace,
                 long otherOfferedTrace,
-                boolean selfReady,
-                boolean otherReady,
-                boolean selfConfirmed,
-                boolean otherConfirmed,
+                long offerRevision,
+                boolean selfApproved,
+                boolean otherApproved,
                 String statusMessage
         ) {}
     }

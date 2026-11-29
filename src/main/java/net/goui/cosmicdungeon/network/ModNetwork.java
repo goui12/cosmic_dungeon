@@ -20,7 +20,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -497,7 +496,7 @@ public final class ModNetwork {
         });
         registrar.playToServer(TradePayloads.C2S_RequestLookTrade.TYPE, TradePayloads.C2S_RequestLookTrade.STREAM_CODEC, (payload, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
-            handleLookTradeRequest(sp, payload.targetPlayerId());
+            net.goui.cosmicdungeon.trade.TradeSessionData.handleLookRequest(sp, payload.targetPlayerId());
         });
         registrar.playToServer(TradePayloads.C2S_AcceptTrade.TYPE, TradePayloads.C2S_AcceptTrade.STREAM_CODEC, (payload, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
@@ -512,8 +511,12 @@ public final class ModNetwork {
         });
         registrar.playToServer(TradePayloads.C2S_UpdateCurrencyOffer.TYPE, TradePayloads.C2S_UpdateCurrencyOffer.STREAM_CODEC, (payload, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) { var s0=net.goui.cosmicdungeon.trade.TradeSessionData.get(sp); if (s0!=null) s0.setCurrency(sp, payload.traceAmount()); } });
         registrar.playToServer(TradePayloads.C2S_AdjustCurrencyOffer.TYPE, TradePayloads.C2S_AdjustCurrencyOffer.STREAM_CODEC, (payload, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) { var s0=net.goui.cosmicdungeon.trade.TradeSessionData.get(sp); if (s0!=null) s0.adjustCurrency(sp, payload.denominationId(), payload.deltaCount()); } });
-        registrar.playToServer(TradePayloads.C2S_Ready.TYPE, TradePayloads.C2S_Ready.STREAM_CODEC, (payload, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) { var s0=net.goui.cosmicdungeon.trade.TradeSessionData.get(sp); if (s0!=null) s0.setReady(sp, payload.ready()); } });
-        registrar.playToServer(TradePayloads.C2S_Confirm.TYPE, TradePayloads.C2S_Confirm.STREAM_CODEC, (payload, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) { var s0=net.goui.cosmicdungeon.trade.TradeSessionData.get(sp); if (s0!=null) s0.setConfirm(sp, payload.confirm()); } });
+        registrar.playToServer(TradePayloads.C2S_Approve.TYPE, TradePayloads.C2S_Approve.STREAM_CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer player) {
+                var session = net.goui.cosmicdungeon.trade.TradeSessionData.get(player);
+                if (session != null) session.approve(player, payload.sessionId(), payload.offerRevision());
+            }
+        });
         registrar.playToServer(TradePayloads.C2S_Cancel.TYPE, TradePayloads.C2S_Cancel.STREAM_CODEC, (payload, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) net.goui.cosmicdungeon.trade.TradeSessionData.cancel(sp, "Cancelled"); });
         registrar.playToClient(
                 TradePayloads.S2C_TradePromptState.TYPE,
@@ -556,37 +559,6 @@ public final class ModNetwork {
                 RegionLookAllPayload.STREAM_CODEC,
                 RegionLookAllClientPayloadHandler::handle
         );
-    }
-
-    private static void handleLookTradeRequest(ServerPlayer sender, java.util.UUID targetPlayerId) {
-        var server = sender.level().getServer();
-        if (server == null) return;
-
-        ServerPlayer target = server.getPlayerList().getPlayer(targetPlayerId);
-        if (target == null || target == sender) {
-            sender.sendSystemMessage(net.minecraft.network.chat.Component.literal("Unable to trade with that player right now."));
-            return;
-        }
-        if (!sender.level().dimension().equals(target.level().dimension())) {
-            sender.sendSystemMessage(net.minecraft.network.chat.Component.literal("Unable to trade with that player right now."));
-            return;
-        }
-        if (sender.distanceToSqr(target) > 3.25D * 3.25D) {
-            sender.sendSystemMessage(net.minecraft.network.chat.Component.literal("Look at a player within 3 blocks to request a trade."));
-            return;
-        }
-        if (!isApproximatelyLookingAt(sender, target)) {
-            sender.sendSystemMessage(net.minecraft.network.chat.Component.literal("Look at a player within 3 blocks to request a trade."));
-            return;
-        }
-
-        net.goui.cosmicdungeon.trade.TradeSessionData.invite(sender, target);
-    }
-
-    private static boolean isApproximatelyLookingAt(ServerPlayer sender, ServerPlayer target) {
-        Vec3 eye = sender.getEyePosition();
-        Vec3 end = eye.add(sender.getLookAngle().scale(3.25D));
-        return target.getBoundingBox().inflate(0.25D).clip(eye, end).isPresent();
     }
 
     public static void sendToServer(CustomPacketPayload payload) {

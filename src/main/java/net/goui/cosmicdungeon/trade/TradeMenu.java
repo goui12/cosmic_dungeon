@@ -8,6 +8,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.server.level.ServerPlayer;
+import net.goui.cosmicdungeon.network.ModNetwork;
+import net.goui.cosmicdungeon.network.TradePayloads;
 import net.minecraft.world.item.ItemStack;
 
 public class TradeMenu extends AbstractContainerMenu implements net.goui.cosmicdungeon.menu.SessionMenu {
@@ -41,11 +43,31 @@ public class TradeMenu extends AbstractContainerMenu implements net.goui.cosmicd
     private final java.util.UUID sessionId;
     private final net.goui.cosmicdungeon.menu.MenuBalanceRefresh balanceRefresh = new net.goui.cosmicdungeon.menu.MenuBalanceRefresh();
     @Override public java.util.UUID sessionId() { return sessionId; }
+    private TradePayloads.S2C_TradeState pendingView;
+    private boolean predictingClientClick;
+
+    void queueView(TradePayloads.S2C_TradeState view) { pendingView = view; }
+
+    @Override public void suppressRemoteUpdates() {
+        super.suppressRemoteUpdates();
+        predictingClientClick = true;
+    }
+
+    @Override public void resumeRemoteUpdates() {
+        super.resumeRemoteUpdates();
+        predictingClientClick = false;
+    }
+
     @Override public void broadcastChanges() {
         super.broadcastChanges();
         if (session != null && self instanceof ServerPlayer sp && sp.containerMenu == this
                 && balanceRefresh.due(sp.level().getGameTime(), net.goui.cosmicdungeon.Config.MENU_BALANCE_POLL_TICKS.get()))
             session.refreshBalances(sp, balanceRefresh);
+        // The native slot updates must precede the revision players can approve.
+        if (pendingView != null && !predictingClientClick && self instanceof ServerPlayer sp && sp.containerMenu == this) {
+            ModNetwork.sendTo(sp, pendingView);
+            pendingView = null;
+        }
     }
     public TradeMenu(int id, Inventory inv, TradeSessionData.TradeSession session) {
         this(id, inv, session, session == null ? new java.util.UUID(0, 0) : session.id());
@@ -151,22 +173,8 @@ public class TradeMenu extends AbstractContainerMenu implements net.goui.cosmicd
         super.removed(player);
     }
 
-    @Override
-    public void slotsChanged(Container container) {
-        super.slotsChanged(container);
-        if (container == ownContainer) {
-            notifyOwnOfferChanged();
-        }
-    }
-
     private boolean canEditOwnOffer(Player player) {
         return session == null || session.canEditOffer(player);
-    }
-
-    private void notifyOwnOfferChanged() {
-        if (session != null) {
-            session.onOfferChanged(self);
-        }
     }
 
     private static boolean isOtherOfferSlot(int idx) {
@@ -200,11 +208,6 @@ public class TradeMenu extends AbstractContainerMenu implements net.goui.cosmicd
             return canEditOwnOffer(player);
         }
 
-        @Override
-        public void setChanged() {
-            super.setChanged();
-            notifyOwnOfferChanged();
-        }
     }
 
     private static final class ReadOnlyTradeSlot extends Slot {

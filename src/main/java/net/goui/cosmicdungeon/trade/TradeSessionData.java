@@ -3,9 +3,10 @@ package net.goui.cosmicdungeon.trade;
 import net.goui.cosmicdungeon.achievement.TradeAchievementService;
 import net.goui.cosmicdungeon.economy.CurrencyDenomination;
 import net.goui.cosmicdungeon.economy.CurrencyService;
-import net.goui.cosmicdungeon.network.ModNetwork;
 import net.goui.cosmicdungeon.network.TradePayloads;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -77,6 +78,28 @@ public final class TradeSessionData {
 
         to.sendSystemMessage(inviteMessage(from.getName().getString()));
         from.sendSystemMessage(Component.literal("Trade invite sent to " + to.getName().getString() + "."));
+    }
+
+    public static void handleLookRequest(ServerPlayer actor, UUID targetId) {
+        ServerPlayer target = actor.level().getServer().getPlayerList().getPlayer(targetId);
+        if (target == null || target == actor || actor.level() != target.level()) {
+            actor.sendSystemMessage(Component.literal("Unable to trade with that player right now."));
+            return;
+        }
+        var eye = actor.getEyePosition();
+        var end = eye.add(actor.getLookAngle().scale(3.25));
+        if (actor.distanceToSqr(target) > 3.25 * 3.25
+                || target.getBoundingBox().inflate(0.25).clip(eye, end).isEmpty()
+                || !actor.hasLineOfSight(target)) {
+            actor.sendSystemMessage(Component.literal("Look at a player within 3 blocks to trade."));
+            return;
+        }
+        cleanupExpiredInvites(actor);
+        if (invites.containsKey(new InviteKey(target.getUUID(), actor.getUUID()))) {
+            acceptInvite(actor, target);
+        } else {
+            invite(actor, target);
+        }
     }
 
     public static boolean acceptInvite(ServerPlayer accepter, ServerPlayer inviter) {
@@ -271,19 +294,42 @@ public final class TradeSessionData {
         private boolean finalizing;
         private long aCurrency;
         private long bCurrency;
-        private boolean aReady;
-        private boolean bReady;
-        private boolean aConfirm;
-        private boolean bConfirm;
+        private long offerRevision;
+        private CompoundTag aAccepted, bAccepted;
+        private final NonNullList<ItemStack> lastA = NonNullList.withSize(TradeMenu.OFFER_SLOTS, ItemStack.EMPTY);
+        private final NonNullList<ItemStack> lastB = NonNullList.withSize(TradeMenu.OFFER_SLOTS, ItemStack.EMPTY);
 
         public TradeSession(ServerPlayer a, ServerPlayer b) {
             this.a = a.getUUID();
             this.b = b.getUUID();
-            aOffer.addListener(container->persistOffers());
-            bOffer.addListener(container->persistOffers());
+            aOffer.addListener(container -> itemsChanged());
+            bOffer.addListener(container -> itemsChanged());
         }
         public UUID id(){return sessionId;}
-        private net.minecraft.nbt.CompoundTag aAccepted,bAccepted;
+        public long offerRevision() { return offerRevision; }
+
+        private static boolean updateSnapshot(SimpleContainer items, NonNullList<ItemStack> snapshot) {
+            boolean changed = false;
+            for (int slot = 0; slot < items.getContainerSize(); slot++) {
+                ItemStack stack = items.getItem(slot);
+                if (!ItemStack.matches(stack, snapshot.get(slot))) {
+                    snapshot.set(slot, stack.copy());
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        private void itemsChanged() {
+            if (ended || finalizing) return;
+            boolean firstChanged = updateSnapshot(aOffer, lastA);
+            boolean secondChanged = updateSnapshot(bOffer, lastB);
+            if (firstChanged || secondChanged) {
+                persistOffers();
+                invalidateApprovals();
+            }
+        }
+
         private void persistOffers(){
             if(ended)return;var srv=server();if(srv==null)return;
             var left=srv.getPlayerList().getPlayer(a);if(left!=null)TradeCustody.capture(left);
@@ -308,11 +354,7 @@ public final class TradeSessionData {
         }
 
         public boolean canEditOffer(net.minecraft.world.entity.player.Player p) {
-            if (!isValidFor(p)) return false;
-            UUID u = p.getUUID();
-            if (u.equals(a)) return !aReady && !aConfirm && !finalizing;
-            if (u.equals(b)) return !bReady && !bConfirm && !finalizing;
-            return false;
+            return !finalizing && isValidFor(p);
         }
 
         public boolean canCancelFromMenuClose(ServerPlayer p) {
@@ -357,26 +399,17 @@ public final class TradeSessionData {
             return true;
         }
 
-        public void onOfferChanged(net.minecraft.world.entity.player.Player p) {
-            if (ended || finalizing || p == null || !contains(p)) return;
-            if (!canEditOffer(p)) {
-                syncAll("Offer locked after accepting. Cancel to change it.");
-                return;
-            }
-            boolean hadAcceptance = aReady || bReady || aConfirm || bConfirm;
-            aReady = false;
-            bReady = false;
-            aConfirm = false;
-            bConfirm = false;
-            syncAll(hadAcceptance ? "Offer changed; acceptance reset." : "");
+        private void invalidateApprovals() {
+            boolean wasApproved = aAccepted != null || bAccepted != null;
+            aAccepted = null;
+            bAccepted = null;
+            offerRevision++;
+            syncAll(wasApproved ? "Offer changed. Review it and accept again." : "");
         }
 
         public void setCurrency(ServerPlayer p, long amt) {
             if (ended || finalizing || p == null || !contains(p)) return;
-            if (!canEditOffer(p)) {
-                syncAll("Currency offer locked after accepting. Cancel to change it.");
-                return;
-            }
+            if (!canEditOffer(p)) return;
             if (amt < 0L) amt = 0L;
             long balance = CurrencyService.getAvailableTrace(p);
             if (amt > balance) amt = balance;
@@ -389,7 +422,7 @@ public final class TradeSessionData {
             } else {
                 return;
             }
-            onOfferChanged(p);
+            invalidateApprovals();
         }
 
         public void adjustCurrency(ServerPlayer p, String denominationId, int deltaCount) {
@@ -417,44 +450,27 @@ public final class TradeSessionData {
             setCurrency(p, adjusted);
         }
 
-        public void setReady(ServerPlayer p, boolean v) {
-            if (ended || finalizing || p == null || !contains(p)) return;
-            if(!isValidFor(p)||!(p.containerMenu instanceof TradeMenu menu)||!menu.belongsTo(this))return;
-            TradeCustody.capture(p);
-            if (p.getUUID().equals(a)) {
-                aAccepted=v?TradeCustody.read(p):null;
-                aReady = v;
-                aConfirm = false;
-            } else if (p.getUUID().equals(b)) {
-                bAccepted=v?TradeCustody.read(p):null;
-                bReady = v;
-                bConfirm = false;
-            } else {
-                return;
-            }
-            if (!v) {
-                aConfirm = false;
-                bConfirm = false;
-            }
-            syncAll("");
+        public void approve(ServerPlayer player, UUID displayedSession, long displayedRevision) {
+            if (ended || finalizing || player == null || !sessionId.equals(displayedSession)
+                    || !isValidFor(player) || !(player.containerMenu instanceof TradeMenu menu) || !menu.belongsTo(this)) return;
+            // Recheck in-place mutations even when an external inventory writer bypassed setChanged().
+            itemsChanged();
+            if (displayedRevision != offerRevision) return;
+            boolean first = a.equals(player.getUUID());
+            if ((first ? aAccepted : bAccepted) != null) return;
+            TradeCustody.capture(player);
+            CompoundTag approved = approvedOffer(player);
+            if (first) aAccepted = approved;
+            else bAccepted = approved;
+            if (aAccepted != null && bAccepted != null) finalizeTrade();
+            else syncAll("");
         }
 
-        public void setConfirm(ServerPlayer p, boolean v) {
-            if (ended || finalizing || p == null || !contains(p) || !(aReady && bReady)) return;
-            if (p.getUUID().equals(a)) {
-                if (!aReady) return;
-                aConfirm = v;
-            } else if (p.getUUID().equals(b)) {
-                if (!bReady) return;
-                bConfirm = v;
-            } else {
-                return;
-            }
-            if (aConfirm && bConfirm) {
-                finalizeTrade();
-            } else {
-                syncAll("");
-            }
+        private static CompoundTag approvedOffer(ServerPlayer player) {
+            // The cursor stays with its owner. Changing it alone does not change the displayed trade.
+            CompoundTag image = TradeCustody.read(player);
+            image.remove("cursor");
+            return image;
         }
 
         private void finalizeTrade() {
@@ -476,7 +492,7 @@ public final class TradeSessionData {
             persistOffers();
             if(!isValidFor(sa)||!(sa.containerMenu instanceof TradeMenu ma)||!ma.belongsTo(this)
                     ||!(sb.containerMenu instanceof TradeMenu mb)||!mb.belongsTo(this)
-                    ||aAccepted==null||bAccepted==null||!aAccepted.equals(TradeCustody.read(sa))||!bAccepted.equals(TradeCustody.read(sb))){
+                    ||aAccepted==null||bAccepted==null||!aAccepted.equals(approvedOffer(sa))||!bAccepted.equals(approvedOffer(sb))){
                 cancel("The accepted offer or session changed.");return;
             }
             if(!CurrencyService.transactionsAllowed(sa)||!CurrencyService.transactionsAllowed(sb)){
@@ -509,8 +525,7 @@ public final class TradeSessionData {
             if (other != null && refresh.changed(CurrencyService.getAvailableTrace(viewer), CurrencyService.getAvailableTrace(other))) {
                 boolean left = viewer.getUUID().equals(a);
                 syncTo(viewer, other, left ? aCurrency : bCurrency, left ? bCurrency : aCurrency,
-                        left ? aReady : bReady, left ? bReady : aReady,
-                        left ? aConfirm : bConfirm, left ? bConfirm : aConfirm, lastDisplayStatus);
+                        left ? aAccepted != null : bAccepted != null, left ? bAccepted != null : aAccepted != null, lastDisplayStatus);
             }
         }
         private void syncAll(String statusMessage) {
@@ -520,8 +535,8 @@ public final class TradeSessionData {
             ServerPlayer sa = srv.getPlayerList().getPlayer(a);
             ServerPlayer sb = srv.getPlayerList().getPlayer(b);
             if (sa != null && sb != null) {
-                syncTo(sa, sb, aCurrency, bCurrency, aReady, bReady, aConfirm, bConfirm, statusMessage);
-                syncTo(sb, sa, bCurrency, aCurrency, bReady, aReady, bConfirm, aConfirm, statusMessage);
+                syncTo(sa, sb, aCurrency, bCurrency, aAccepted != null, bAccepted != null, statusMessage);
+                syncTo(sb, sa, bCurrency, aCurrency, bAccepted != null, aAccepted != null, statusMessage);
             }
         }
 
@@ -530,14 +545,12 @@ public final class TradeSessionData {
                 ServerPlayer other,
                 long selfOfferedTrace,
                 long otherOfferedTrace,
-                boolean selfReady,
-                boolean otherReady,
-                boolean selfConfirmed,
-                boolean otherConfirmed,
+                boolean selfApproved,
+                boolean otherApproved,
                 String statusMessage
         ) {
             if (!(self.containerMenu instanceof TradeMenu menu) || !menu.belongsTo(this)) return;
-            ModNetwork.sendTo(self, new TradePayloads.S2C_TradeState(
+            menu.queueView(new TradePayloads.S2C_TradeState(
                     self.containerMenu.containerId,
                     sessionId,
                     self.getName().getString(),
@@ -546,10 +559,9 @@ public final class TradeSessionData {
                     CurrencyService.getAvailableTrace(other),
                     selfOfferedTrace,
                     otherOfferedTrace,
-                    selfReady,
-                    otherReady,
-                    selfConfirmed,
-                    otherConfirmed,
+                    offerRevision,
+                    selfApproved,
+                    otherApproved,
                     statusMessage == null ? "" : statusMessage
             ));
         }

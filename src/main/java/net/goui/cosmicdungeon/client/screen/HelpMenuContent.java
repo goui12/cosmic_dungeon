@@ -74,11 +74,11 @@ public final class HelpMenuContent {
             HelpBlock.command("Accept", "/trade accept <player>"),
             HelpBlock.command("Deny", "/trade deny <player>"),
             HelpBlock.command("Cancel", "/trade cancel"),
-            HelpBlock.bullet("CAPS LOCK is the default Trade Request key. Look at an eligible nearby player to use the prompt. Invites expire after 30 seconds."),
+            HelpBlock.bullet("Look at a nearby player and press CAPS LOCK to invite them or accept their incoming request. Invites expire after 30 seconds."),
             HelpBlock.bullet("All potions are tradable, even when your class cannot craft them. Other inventory items may trade except explicitly class-attuned non-potions."),
             HelpBlock.bullet("Ordinary price, quest and ability labels are not blanket bans. Ownership and transaction checks still apply."),
             HelpBlock.bullet("Offer items and whole currency denominations. Offered currency immediately reduces the available displayed balance."),
-            HelpBlock.bullet("Both players Ready, then Confirm the final offers. Offer changes clear confirmations; there is no countdown."),
+            HelpBlock.bullet("Click your checkmark once after reviewing both offers. The second player’s checkmark completes the trade. Changing items or currency clears both checkmarks."),
             HelpBlock.bullet("Cancel, closing, disconnect or a failed trade returns items and reserved currency. Starting an adventure cancels party trades. Successful trades transfer custody."),
             HelpBlock.tip("Dropping gear on the ground is not a transfer: player drops remain owner-only."),
             HelpBlock.paragraph(Component.literal("Read ").append(link("Currency", "currency")).append(" for the Trace account and denominations."))));
