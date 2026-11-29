@@ -45,11 +45,14 @@ public final class MapRuns {
         var next = current(player);
         var previous = sent.get(player.getUUID());
         boolean changed = !Objects.equals(previous, next.orElse(null));
-        if (!changed && action == MapSessionPayload.Action.SYNC) return next.isPresent();
+        // A respawn can replace the ServerPlayer object while keeping the UUID, dimension and run.
+        boolean refresh = action == MapSessionPayload.Action.RESPAWN && next.isPresent();
+        if (!changed && (action == MapSessionPayload.Action.SYNC
+                || action == MapSessionPayload.Action.RESPAWN && !refresh)) return next.isPresent();
         if (next.isPresent()) sent.put(player.getUUID(), next.get());
         else sent.remove(player.getUUID());
         PacketDistributor.sendToPlayer(player, new MapSessionPayload(next, action));
-        if (changed) NeoForge.EVENT_BUS.post(new MapSessionChangedEvent(player, previous, next.orElse(null)));
+        if (changed || refresh) NeoForge.EVENT_BUS.post(new MapSessionChangedEvent(player, previous, next.orElse(null)));
         return next.isPresent();
     }
 
@@ -61,6 +64,9 @@ public final class MapRuns {
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) synchronize(p, MapSessionPayload.Action.SYNC);
+    }
+    @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) synchronize(p, MapSessionPayload.Action.RESPAWN);
     }
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) synchronize(p, MapSessionPayload.Action.SYNC);

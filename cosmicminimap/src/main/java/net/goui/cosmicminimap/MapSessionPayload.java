@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Full context on every transition so that rejoins and dimension changes recover independently. */
 public record MapSessionPayload(Optional<MapContext> context, Action action) implements CustomPacketPayload {
-    public enum Action { SYNC, ENTRY, TOGGLE }
+    public enum Action { SYNC, ENTRY, TOGGLE, RESPAWN }
     public static final Type<MapSessionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("cosmicminimap", "session"));
     public static final StreamCodec<RegistryFriendlyByteBuf, MapSessionPayload> CODEC = new StreamCodec<>() {
         public void encode(RegistryFriendlyByteBuf buf, MapSessionPayload packet) {

@@ -41,8 +41,8 @@ public final class MapClientSession {
     public static boolean cornerPreference() { return visibility().visible(); }
     public static void setCornerPreference(boolean enabled) { visibility().set(enabled); }
 
-    private static void change(Optional<MapContext> next) {
-        if (context.equals(next)) return;
+    private static void change(Optional<MapContext> next, boolean refresh) {
+        if (!refresh && context.equals(next)) return;
         var previous = context;
         context = next;
         var mc = Minecraft.getInstance();
@@ -51,7 +51,7 @@ public final class MapClientSession {
     }
 
     static void receive(MapSessionPayload packet) {
-        change(packet.context());
+        change(packet.context(), packet.action() == MapSessionPayload.Action.RESPAWN);
         if (packet.context().isEmpty()) return;
         var mc = Minecraft.getInstance();
         if (packet.action() == MapSessionPayload.Action.ENTRY) {
@@ -68,7 +68,7 @@ public final class MapClientSession {
         else if (mc.screen == null && current().isPresent()) mc.setScreen(new FullMapScreen());
     }
     static boolean fullOpen() { return Minecraft.getInstance().screen instanceof FullMapScreen; }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { change(Optional.empty()); }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { change(Optional.empty(), false); }
 
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event) {
         var mc = Minecraft.getInstance();
