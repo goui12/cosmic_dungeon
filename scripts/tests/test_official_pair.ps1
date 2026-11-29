@@ -76,7 +76,7 @@ $cache=Join-Path $base 'CosmicDungeon_AI'
 $oldLocalAppData = $env:LOCALAPPDATA
 try {
     if (!$oldLocalAppData) { $env:LOCALAPPDATA = $base }
-    foreach ($name in @('deploy-official-pair.ps1','deploy-pair-core.ps1','cd-common.ps1','deploy-server-core.ps1')) {
+    foreach ($name in @('deploy-mod.ps1','deploy-official-pair.ps1','deploy-pair-core.ps1','cd-common.ps1','deploy-server-core.ps1')) {
         Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) $name) -Destination $scripts
     }
     @'
@@ -111,7 +111,13 @@ function Send-CDOfficialStage($Transport,$Source,$Destination,$Bytes){ $Transpor
         if ($name -ceq 'curseforge-receipt.json') {[IO.File]::WriteAllText($dest,$global:ReceiptText,[Text.UTF8Encoding]::new($false))}
         else { [IO.File]::WriteAllBytes($dest,[byte[]](1,2,3,4,5)) }
     }
-    $script=Join-Path $scripts 'deploy-official-pair.ps1'
+    $script=Join-Path $scripts 'deploy-mod.ps1'
+    'param([string]$Jar,[string]$ReleaseReceipt,[switch]$Apply); return "$Jar/$ReleaseReceipt/$Apply"' |
+        Set-Content (Join-Path $scripts 'deploy-mod.safe.ps1')
+    Check ((& $script -Jar 'core.jar' -ReleaseReceipt 'receipt.json' -Apply) -ceq 'core.jar/receipt.json/True') 'Legacy named runtime arguments are forwarded'
+    Check ((& $script 'core.jar' 'receipt.json') -ceq 'core.jar/receipt.json/False') 'Legacy positional dry run still works'
+    Reject { & $script -Tag $tagName -CacheRoot $cache -Jar 'other.jar' }
+    Reject { & $script -Tag $tagName -CacheRoot $cache -Reconcile Finish }
     $null=& $script -Tag $tagName -CacheRoot $cache
     $out=& $script -Tag $tagName -CacheRoot $cache -Apply
     if ($out -notmatch 'complete' -or $global:MockTransport.Disk["/srv/mods/CosmicDungeonMinimap-$version.jar"] -ne 5) {throw 'Full apply failed'}

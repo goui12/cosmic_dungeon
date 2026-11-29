@@ -114,13 +114,13 @@ if ($scriptCommit -cnotmatch '^[0-9a-f]{40}$') { throw 'Expected a full deployme
 $cache = Join-Path $env:USERPROFILE 'Documents\mod_development\CosmicDungeon_AI'
 $tmp = Join-Path $env:TEMP ('CosmicDeploy-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($tmp)
-$names = 'cd-common.ps1','deploy-server-core.ps1','official-server-session.ps1','deploy-pair-core.ps1','deploy-official-pair.ps1'
+$names = 'cd-common.ps1','deploy-server-core.ps1','official-server-session.ps1','deploy-pair-core.ps1','deploy-official-pair.ps1','deploy-mod.ps1'
 foreach ($name in $names) {
     $file = gh api --hostname github.com "repos/goui12/cosmic_dungeon/contents/scripts/${name}?ref=$scriptCommit" | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or $file.type -cne 'file' -or $file.encoding -cne 'base64') { throw "Cannot retrieve $name" }
     [IO.File]::WriteAllBytes((Join-Path $tmp $name),[Convert]::FromBase64String($file.content))
 }
-$entry = Join-Path $tmp 'deploy-official-pair.ps1'
+$entry = Join-Path $tmp 'deploy-mod.ps1'
 & $entry -Tag $tag -CacheRoot $cache
 & $entry -Tag $tag -CacheRoot $cache -Apply
 ```
@@ -174,9 +174,10 @@ Accepted upload is not proof of moderation approval or visibility in the app.
 
 Alpha builds finish after successful runtime/companion publication. Retain the publication receipt and complete the batch: no sFTP, server-state checks, deployment runtime download or pending server-delivery gate. Record server delivery as not required, never deployed. No local-client installs or additional hash checks.
 
-Only Beta and official/stable builds deploy to the stopped official server. After successful publication, download the exact tagged runtime and publication receipt
-from its GitHub release. Use `scripts/deploy-mod.ps1 -Jar <runtime> -ReleaseReceipt <receipt>`
-for a dry run; add `-Apply` after it establishes fresh official-server shutdown evidence.
+Beta and stable builds deploy to the stopped official server after publication.
+For releases carrying the core and minimap, follow [the paired installation procedure](#official-server-installation-from-a-temporary-folder).
+For older core-only releases, run `scripts/deploy-mod.ps1 -Jar <runtime> -ReleaseReceipt <receipt>` with the tagged assets.
+Add `-Apply` after the dry run verifies shutdown.
 CI retains full build/test/version/hash provenance. No extra post-publication artifact,
 staging or installed/readback hashes. Deployment retains pinned SFTP, exact source/version/
 receipt, byte counts, acknowledged transfer/renames and a transaction journal.
