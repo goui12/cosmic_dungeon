@@ -49,7 +49,6 @@ public final class CosmicDungeonOptionsScreen extends Screen {
 
     @Override
     public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
         if (this.height >= 210) {
             graphics.drawCenteredString(this.font, Component.literal("Client display preferences"), this.width / 2, 42, 0xFFAAAAAA);
