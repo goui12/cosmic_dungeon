@@ -15,6 +15,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  */
 public class RedstoneReceiverBE extends BlockEntity {
     private int hz = 1;
+    private RfBusManager bus;
 
     public RedstoneReceiverBE(BlockPos pos, BlockState state) {
         super(ModRfBlockEntities.REDSTONE_RECEIVER_BE.get(), pos, state);
@@ -33,52 +34,38 @@ public class RedstoneReceiverBE extends BlockEntity {
         this.hz = clamped;
         setChanged();
 
-        // Maintain receiver index
-        RfBusManager.ReceiverIndex idx = RfBusManager.ReceiverIndex.get(level);
-        idx.remove(old, worldPosition);
-        idx.add(this.hz, worldPosition);
-
-        // Update powered state from the bus (if server still running)
-        if (!level.getServer().isStopped()) {
-            boolean active = RfBusManager.get(level).getSignal(this.hz) > 0;
-            BlockState st = level.getBlockState(worldPosition);
-            if (st.getBlock() instanceof RedstoneReceiverBlock block) {
-                block.setPowered(level, worldPosition, st, active);
-            }
-            // Nudge vanilla sync
-            level.sendBlockUpdated(worldPosition, st, st, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        }
+        if (bus != null) bus.unregisterReceiver(old, worldPosition);
+        register(level);
 
         // Broadcast authoritative Hz to all tracking players
         RfNet.broadcastHz(level, this.worldPosition, this.hz);
     }
 
     void register(ServerLevel level) {
-        RfBusManager.ReceiverIndex.get(level).add(hz, worldPosition);
-        if (!level.getServer().isStopped()) {
-            boolean active = RfBusManager.get(level).getSignal(hz) > 0;
-            BlockState st = level.getBlockState(worldPosition);
-            if (st.getBlock() instanceof RedstoneReceiverBlock block) {
-                block.setPowered(level, worldPosition, st, active);
-            }
-        }
+        if (level.getServer().isStopped()) return;
+        bus = RfBusManager.get(level);
+        bus.registerReceiver(hz, worldPosition);
+        reconcile(level, bus);
     }
 
-    void unregister(ServerLevel level) {
-        RfBusManager.ReceiverIndex.get(level).remove(hz, worldPosition);
+    void reconcile(ServerLevel level, RfBusManager source) {
+        BlockState state = getBlockState();
+        if (source == bus && state.getBlock() instanceof RedstoneReceiverBlock block) {
+            block.setPowered(level, worldPosition, state, source.getSignal(hz) > 0);
+        }
     }
 
     @Override
     public void onLoad() {
-        if (this.level instanceof ServerLevel sl) {
-            register(sl);
-        }
+        super.onLoad();
+        if (level instanceof ServerLevel serverLevel) register(serverLevel);
     }
 
     @Override
     public void setRemoved() {
-        if (this.level instanceof ServerLevel sl && !sl.getServer().isStopped()) {
-            unregister(sl);
+        if (bus != null) {
+            bus.unregisterReceiver(hz, worldPosition);
+            bus = null;
         }
         super.setRemoved();
     }
