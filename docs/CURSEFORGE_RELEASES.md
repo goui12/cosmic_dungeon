@@ -98,6 +98,48 @@ minimap files in `files` with `required: true` for each. Use the minimap’s own
 approved CurseForge project and file IDs. Include the same version in the server
 pack. The current repository contains no pack manifest.
 
+### Official server installation from a temporary folder
+
+For a Beta or stable gameplay pair, use PowerShell under the Windows account that
+owns the pinned official WinSCP site. An authenticated GitHub CLI, the confirmed
+release tag and the reviewed deployment-script commit are required. Normally the
+script commit is the release commit; use a reviewed later commit for a deployment
+tooling fix. Run from any folder, outside existing checkouts. Replace the two
+placeholders with the exact tag and 40-character commit.
+
+```powershell
+$tag = 'v<release-version>'
+$scriptCommit = '<reviewed-deployment-script-commit>'
+if ($scriptCommit -cnotmatch '^[0-9a-f]{40}$') { throw 'Expected a full deployment-script commit.' }
+$cache = Join-Path $env:USERPROFILE 'Documents\mod_development\CosmicDungeon_AI'
+$tmp = Join-Path $env:TEMP ('CosmicDeploy-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($tmp)
+$names = 'cd-common.ps1','deploy-server-core.ps1','official-server-session.ps1','deploy-pair-core.ps1','deploy-official-pair.ps1'
+foreach ($name in $names) {
+    $file = gh api --hostname github.com "repos/goui12/cosmic_dungeon/contents/scripts/${name}?ref=$scriptCommit" | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $file.type -cne 'file' -or $file.encoding -cne 'base64') { throw "Cannot retrieve $name" }
+    [IO.File]::WriteAllBytes((Join-Path $tmp $name),[Convert]::FromBase64String($file.content))
+}
+$entry = Join-Path $tmp 'deploy-official-pair.ps1'
+& $entry -Tag $tag -CacheRoot $cache
+& $entry -Tag $tag -CacheRoot $cache -Apply
+```
+
+The dry run inspects the release, receipt, old inventory and shutdown evidence.
+Apply stages the exact two GitHub assets outside the mods directory, rechecks
+shutdown, then backs up old files and moves both stages into place. Keep the
+server stopped throughout. The receipt is
+`CosmicDungeon_AI/releases/<tag>/official/server-installation.json`.
+Use the established single-JAR command for historical core-only releases.
+
+A pending transaction blocks fresh deployment. With the server still stopped,
+pass `-Apply -Reconcile Finish` to resume a known pair or `-Apply -Reconcile Restore`
+to restore the old set, including a first install that had no prior minimap. Both
+commands use the journal and inspect recorded paths before any uncertain rename.
+An unacknowledged upload can be retained outside the mods directory by restoring
+and then starting a fresh transaction. If neither exact file arrangement matches,
+preserve the pending journal, remote stages and backups for manual reconciliation.
+
 ## CosmicVideos distribution
 
 Project `1838591` distributes the optional CosmicVideos client mod. Upload the verified
