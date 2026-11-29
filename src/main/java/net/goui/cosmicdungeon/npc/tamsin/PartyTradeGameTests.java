@@ -404,6 +404,7 @@ public final class PartyTradeGameTests {
                 ((TradeMenu)f.member.containerMenu).quickMoveStack(f.member,TradeMenu.HOTBAR_START);
                 f.check(session.getContainerFor(f.member,true).getItem(0).is(item),"Cooked Chop reaches native offer slots");
 
+                session.approve(f.member, session.id(), session.offerRevision());
                 if(scenario!=0) {
                     escrow.remove(run,f.outsider.getUUID());
                     if(scenario==2)escrow.put(new DungeonInventoryEscrowData.Entry(run,f.leader.getUUID(),recipientEscrow.dungeonInventory().copy(),outside.copy(),true));
@@ -415,7 +416,6 @@ public final class PartyTradeGameTests {
                     f.check(rejected,"Cooked custody rejects missing, foreign, or non-outside recipient escrow");
                 }
                 var donorBefore=registry.image(f.member.getUUID());var recipientBefore=registry.image(f.outsider.getUUID());
-                session.approve(f.member, session.id(), session.offerRevision());
                 session.approve(f.outsider, session.id(), session.offerRevision());
                 f.check(!TradeSessionData.isBusy(f.member)&&!TradeSessionData.isBusy(f.outsider),"Cooked attempt closes both native menus");
                 if(scenario==0) {

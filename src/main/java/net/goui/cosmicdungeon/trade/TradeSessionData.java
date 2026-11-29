@@ -452,7 +452,11 @@ public final class TradeSessionData {
 
         public void approve(ServerPlayer player, UUID displayedSession, long displayedRevision) {
             if (ended || finalizing || player == null || !sessionId.equals(displayedSession)
-                    || !isValidFor(player) || !(player.containerMenu instanceof TradeMenu menu) || !menu.belongsTo(this)) return;
+                    || get(player) != this || !(player.containerMenu instanceof TradeMenu menu) || !menu.belongsTo(this)) return;
+            if (!isValidFor(player)) {
+                cancel("The participants are no longer eligible to trade.");
+                return;
+            }
             // Recheck in-place mutations even when an external inventory writer bypassed setChanged().
             itemsChanged();
             if (displayedRevision != offerRevision) return;
