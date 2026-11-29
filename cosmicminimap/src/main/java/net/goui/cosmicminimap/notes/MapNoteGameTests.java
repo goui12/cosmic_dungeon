@@ -4,7 +4,10 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.goui.cosmicdungeon.auth.Rank;
 import net.goui.cosmicdungeon.auth.RankStore;
+import net.goui.cosmicdungeon.dungeon.DungeonDefinition;
 import net.goui.cosmicdungeon.dungeon.DungeonDefinitions;
+import net.goui.cosmicdungeon.dungeon.DungeonInstanceTestLevel;
+import net.minecraft.server.level.ServerLevel;
 import net.goui.cosmicdungeon.gametest.FunctionGameTestSuite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -15,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
+import java.io.IOException;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -29,13 +33,27 @@ public final class MapNoteGameTests {
     }
 
     private static void authorityAndTemplate(GameTestHelper test) {
-        var server = test.getLevel().getServer();
         var definition = DungeonDefinitions.DUNGEON_1;
-        var template = server.getLevel(definition.primaryDimension());
-        if (template == null) {
-            test.fail(Component.literal("The native test could not load the D1 template dimension."));
-            return;
+        var existing = test.getLevel().getServer().getLevel(definition.primaryDimension());
+        if (existing != null) {
+            exercise(test, definition, existing);
+        } else {
+            // The flat CI preset lacks the authored dungeon levels. Clone its registered generator
+            // into a fresh, genuinely D1-keyed level; never alias an overworld as a template.
+            try (var fixture = new DungeonInstanceTestLevel(test.getLevel(), definition.primaryDimension())) {
+                exercise(test, definition, fixture.level());
+            } catch (IOException error) {
+                throw new IllegalStateException("Could not open or retire the D1 map-note fixture", error);
+            }
         }
+        test.succeed();
+    }
+
+    private static void exercise(GameTestHelper test, DungeonDefinition definition, ServerLevel template) {
+        var server = test.getLevel().getServer();
+        test.assertTrue(template != null && template.dimension().equals(definition.primaryDimension())
+                        && server.getLevel(definition.primaryDimension()) == template,
+                Component.literal("The native note test is exercising the live D1 template dimension."));
         var dispatcher = server.getCommands().getDispatcher();
         var player = new FakePlayer(template, new GameProfile(UUID.randomUUID(), "MapAuthor"));
         var ranks = RankStore.get(server);
@@ -83,6 +101,5 @@ public final class MapNoteGameTests {
             template.setBlockAndUpdate(feet, oldFeet);
             template.setBlockAndUpdate(feet.below(), oldGround);
         }
-        test.succeed();
     }
 }

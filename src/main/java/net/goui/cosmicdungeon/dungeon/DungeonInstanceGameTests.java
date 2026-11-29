@@ -38,6 +38,8 @@ public final class DungeonInstanceGameTests {
         suite.add(id("tutorial_villager_scope"), net.goui.cosmicdungeon.achievement.tutorial.TutorialGameTests::villagerScope);
         suite.add(id("watson_tutorial_outcome_rewards"), net.goui.cosmicdungeon.playerclass.d1.WatsonTutorialGameTests::rewardRecovery);
         suite.add(id("rift_destination_teleport"), net.goui.cosmicdungeon.command.RiftDestinationGameTests::teleport);
+        suite.add(id("rf_chunk_unload"), net.goui.cosmicdungeon.redstone.rf.RfGameTests::chunkUnload, 420);
+        suite.add(id("rf_level_isolation"), net.goui.cosmicdungeon.redstone.rf.RfLevelIsolationGameTest::run);
         suite.add(id("slot_mapping"), DungeonInstanceGameTests::slotMapping);
         suite.add(id("legacy_run_codec"), DungeonInstanceGameTests::legacyRunCodec);
         suite.add(id("farrows_chop_target_codec"), DungeonInstanceGameTests::farrowsChopTargetCodec);
