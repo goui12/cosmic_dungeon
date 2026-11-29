@@ -6,6 +6,7 @@ import java.nio.file.*;
 import java.util.*;
 import net.goui.cosmicdungeon.playerclass.api.ClassData;
 import net.goui.cosmicdungeon.transaction.PlayerSaveProof;
+import net.goui.cosmicdungeon.trade.TradeMenu;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.*;
@@ -151,13 +152,14 @@ public final class PotionStackGameTests {
             f.p.setItemInHand(InteractionHand.MAIN_HAND, stack);
             f.p.getInventory().add(stack.copyWithCount(2));
             f.check(stack.getCount() == 16 && f.count(item) == 17, "Stew merges to its limit and leaves one serving");
-            var different = stack.copyWithCount(1);
-            different.set(DataComponents.CUSTOM_NAME, Component.literal("Trail lunch"));
-            f.check(!ItemStack.isSameItemSameComponents(stack, different), "A different name prevents merging");
-            f.p.setItemInHand(InteractionHand.MAIN_HAND, stack.finishUsingItem(f.level, f.p));
-            f.check(f.p.getMainHandItem().getCount() == 15 && f.count(Items.BOWL) == 1, "First serving returns a bowl");
-            f.p.setItemInHand(InteractionHand.MAIN_HAND, stack.copyWithCount(1).finishUsingItem(f.level, f.p));
-            f.check(f.p.getMainHandItem().is(Items.BOWL) && f.count(Items.BOWL) == 2, "Final serving becomes a bowl");
+            for (int eaten = 1; eaten <= 16; eaten++) {
+                var held = f.p.getMainHandItem();
+                f.p.setItemInHand(InteractionHand.MAIN_HAND, held.finishUsingItem(f.level, f.p));
+                f.check(f.count(Items.BOWL) == eaten && f.count(item) == 17 - eaten,
+                        "Every serving consumes exactly one stew and returns one bowl, including the final serving");
+            }
+            f.check(f.p.getMainHandItem().is(Items.BOWL), "The empty hand stack becomes the final bowl");
+
         }
         var ordinary = new ItemStack(Items.SUSPICIOUS_STEW);
         var healing = ordinary.copy();
@@ -165,7 +167,32 @@ public final class PotionStackGameTests {
                 net.minecraft.world.effect.MobEffects.REGENERATION, 80);
         healing.set(DataComponents.SUSPICIOUS_STEW_EFFECTS,
                 new net.minecraft.world.item.component.SuspiciousStewEffects(List.of(entry)));
-        f.check(!ItemStack.isSameItemSameComponents(ordinary, healing), "Different stew effects cannot merge");
+        // Use the native trade menu's actual quick-move path on isolated offer containers.
+        // Hotbar 0..3 maps to HOTBAR_START..+3. OWN_OFFER_START identifies the first of nine own-offer slots.
+        f.clear();
+        var inventory = f.p.getInventory();
+        var menu = new TradeMenu(1, inventory, null);
+        var renamed = healing.copy();
+        renamed.set(DataComponents.CUSTOM_NAME, Component.literal("Camp supper"));
+        inventory.setItem(0, ordinary.copyWithCount(15));
+        inventory.setItem(1, ordinary.copyWithCount(2));
+        inventory.setItem(2, healing.copyWithCount(3));
+        inventory.setItem(3, renamed.copyWithCount(4));
+        for (int i = 0; i < 4; i++) {
+            menu.quickMoveStack(f.p, TradeMenu.HOTBAR_START + i);
+            f.check(inventory.getItem(i).isEmpty(), "Shift-click transfers the complete stew stack into the menu");
+        }
+        int first = TradeMenu.OWN_OFFER_START;
+        f.check(ItemStack.matches(menu.getSlot(first).getItem(), ordinary.copyWithCount(16))
+                        && ItemStack.matches(menu.getSlot(first + 1).getItem(), ordinary),
+                "Matching stews merge to 16 and overflow into a separate slot");
+        f.check(ItemStack.matches(menu.getSlot(first + 2).getItem(), healing.copyWithCount(3))
+                        && ItemStack.matches(menu.getSlot(first + 3).getItem(), renamed.copyWithCount(4)),
+                "The same menu keeps distinct stew effects and names in separate slots");
+        for (int i = 0; i < 4; i++) menu.quickMoveStack(f.p, first + i);
+        f.check(f.count(Items.SUSPICIOUS_STEW) == 24
+                        && java.util.stream.IntStream.range(0, 4).allMatch(i -> menu.getSlot(first + i).getItem().isEmpty()),
+                "Shift-clicking the offers back returns every serving");
         f.clear();
         for (int i = 0; i < 36; i++) f.p.getInventory().setItem(i, new ItemStack(Items.DIAMOND, 64));
         f.p.setItemInHand(InteractionHand.OFF_HAND, healing.copyWithCount(2));
