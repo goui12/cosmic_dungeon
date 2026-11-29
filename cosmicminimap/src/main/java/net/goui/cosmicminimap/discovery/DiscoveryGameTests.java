@@ -95,25 +95,37 @@ public final class DiscoveryGameTests {
         for (int i=0;i<64 && session.remaining>0;i++) { player.tickCount++; session.survey(Long.MAX_VALUE); }
         check(test,session.remaining==0,"Fixture completed a bounded initial sweep");
         while (session.nextPage(false)!=null) { }
-        var idle = sample(session,20);
-        check(test,idle.columns==4 && idle.packets==0,"A stationary player uses four fallback column probes and no deltas in 20 ticks");
-        player.snapTo(origin.getX()+9.5,origin.getY()+1,origin.getZ()+5.5,90,0);
-        var moving = sample(session,20);
-        check(test,moving.columns>idle.columns && moving.packets>0 && moving.wireBytes>0,
-                "Motion causes bounded discovery work and geometry deltas");
+        // The entire lower room was occluded during the initial sweep. Move into that room,
+        // facing along its floor, and require a particular formerly hidden cell in an encoded delta.
+        // Looking straight into an adjacent wall could leave no new forward-facing surfaces.
+        var target=origin.offset(4,-3,5);
+        check(test,!session.tiles.geometry.containsKey(target.asLong()),"The measurement target starts behind the intact floor");
+        var idle = sample(session,20,target);
+        check(test,idle.columns==4 && idle.packets==0,"A stationary player uses four fallback column probes and no deltas in 20 ticks: "+idle);
+        player.snapTo(origin.getX()+1.5,origin.getY()-3,origin.getZ()+5.5,-90,0);
+        // A measurement of the surveyed area covers its full bounded sweep, including the packet
+        // cadence. It must never depend on the order of radial offsets at one particular deadline.
+        int sweepTicks=(SurveyMath.COLUMNS.size()+27)/28+4;
+        var moving = sample(session,sweepTicks,target);
+        check(test, moving.columns>idle.columns && moving.columns<=sweepTicks*28,
+                "Moving starts a bounded column sweep: "+moving);
+        check(test,session.tiles.geometry.containsKey(target.asLong()) && moving.targetInPayload,
+                "Entering the lower room reveals its target and sends it in a geometry delta: "+moving);
+        check(test,moving.packets>0 && moving.wireBytes>0,"Moved survey produces encoded payload bytes: "+moving);
         int retained = session.tiles.geometry.size();
         data.selectRun(18);
         int retainedAfterReset=data.forPlayer(player.getUUID()).geometry.size();
         check(test,retained>0 && retainedAfterReset==0,"Retired geometry is absent when the instance space is reused");
         com.mojang.logging.LogUtils.getLogger().info(
-                "[CosmicMinimap fixture] 20 simulated ticks each. Idle {}. Moving {}. Retained cells before reset {}, after {}.",
-                idle,moving,retained,retainedAfterReset);
+                "[CosmicMinimap fixture] Idle (20 ticks) {}. Moving ({} ticks) {}. Retained cells before reset {}, after {}.",
+                idle,sweepTicks,moving,retained,retainedAfterReset);
     }
 
-    private record Measurement(int columns,int packets,int wireBytes,long elapsedNs) {}
+    private record Measurement(int columns,int packets,int wireBytes,boolean targetInPayload,long elapsedNs) {}
 
-    private static Measurement sample(DiscoveryService.Session session,int ticks) {
+    private static Measurement sample(DiscoveryService.Session session,int ticks,BlockPos target) {
         int columns=0,packets=0,wireBytes=0;
+        boolean targetInPayload=false;
         long start=System.nanoTime();
         for(int i=0;i<ticks;i++) {
             session.player.tickCount++;
@@ -125,10 +137,13 @@ public final class DiscoveryGameTests {
             try {
                 MapGeometryPacket.CODEC.encode(buf,packet);
                 wireBytes+=buf.readableBytes();
+                for (long cell : MapGeometryPacket.CODEC.decode(buf).cells()) {
+                    if (cell==target.asLong()) targetInPayload=true;
+                }
                 packets++;
             } finally { buf.release(); }
         }
-        return new Measurement(columns,packets,wireBytes,System.nanoTime()-start);
+        return new Measurement(columns,packets,wireBytes,targetInPayload,System.nanoTime()-start);
     }
 
     private static void persistence(GameTestHelper test) {
