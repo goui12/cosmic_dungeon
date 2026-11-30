@@ -1,3 +1,7 @@
+# Dungeon Skills artwork
+
+One Alpha batch. [Changes and compatible companions](../releases/1.8.19-alpha.1.md). In-game acceptance is pending: inspect a class at two GUI scales, hover a long binding, drag and minimize the panel, then compare the world HUD.
+
 # November 29 playtest and minimap
 
 [Ten-card delivery and remaining playtest checks](tasks/PLAYTEST_MINIMAP_20261129.md) · [1.8.18 Beta 1](../releases/1.8.18-beta.1.md). Follow the GitHub release and publisher receipt for artifact availability.

@@ -151,9 +151,9 @@ class ReleaseTests(unittest.TestCase):
     def test_successful_retry_does_not_upload_again(self, _git):
         plan = p.validate('v1.5.2-beta.1', self.root)
         receipt = self.root / 'receipt.json'
-        with patch.object(p, 'request', side_effect=[self.entries, {'id': 100}, {'id': 101}]) as call:
+        with patch.object(p, 'request', side_effect=[self.entries, {'id': 100}, {'id': 101}, {'id': 102}]) as call:
             p.publish(plan, receipt, 0)
-            self.assertEqual(call.call_count, 3)
+            self.assertEqual(call.call_count, 4)
             archive = call.call_args_list[2].args[2].split(b'\r\n\r\n', 1)[1].split(b'\r\n', 1)[0]
             metadata = json.loads(archive)
             self.assertEqual(metadata['parentFileID'], 100)
@@ -182,7 +182,7 @@ class ReleaseTests(unittest.TestCase):
     def test_companion_precedes_main_without_redundant_archive(self, _git):
         plan = p.validate('v1.5.2-beta.1', self.root)
         with patch.object(p, 'multipart', return_value=(b'jar', 'multipart/test')) as multipart:
-            with patch.object(p, 'request', side_effect=[self.entries, {'id': 90}, {'id': 100}]):
+            with patch.object(p, 'request', side_effect=[self.entries, {'id': 90}, {'id': 100}, {'id': 101}]):
                 p.publish(plan, self.root / 'receipt.json', 999, loading_slug='cosmic-loading-screen')
         metadata = [call.args[0] for call in multipart.call_args_list]
         self.assertEqual(metadata[0]['gameVersionNames'], ['1.21.10', 'NeoForge', 'Java 21', 'Client'])
@@ -190,7 +190,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertNotIn('gameVersions', metadata[0])
         self.assertNotIn('gameVersions', metadata[1])
         self.assertEqual(metadata[1]['relations']['projects'][0]['slug'], 'cosmic-loading-screen')
-        self.assertEqual(len(metadata), 2)
+        self.assertEqual(len(metadata), 3)
         self.assertIsInstance(metadata[1]['relations']['projects'][0]['projectID'], int)
         self.assertEqual(metadata[1]['relations']['projects'][0]['projectID'], 999)
 
@@ -213,6 +213,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(multipart.call_count, 2)
         self.assertEqual(multipart.call_args_list[1].args[0]['parentFileID'], 100)
         self.assertNotIn('main_loading_project', result)
+        self.assertNotIn('minimap', result['files'])
 
 
     @patch.dict(os.environ, {'CURSEFORGE_API_TOKEN': 'test-only'})
@@ -221,11 +222,11 @@ class ReleaseTests(unittest.TestCase):
         plan = p.validate('v1.5.2-beta.1', self.root)
         receipt = self.root / 'receipt.json'
         with patch.object(p, 'multipart', return_value=(b'jar', 'multipart/test')) as multipart:
-            with patch.object(p, 'request', side_effect=[self.entries, {'id': 90}, {'id': 100}]) as call:
+            with patch.object(p, 'request', side_effect=[self.entries, {'id': 90}, {'id': 100}, {'id': 101}]) as call:
                 result = p.publish(plan, receipt, 999, loading_slug='cosmic-loading-screen', link_loading=False)
-                self.assertEqual(call.call_count, 3)
+                self.assertEqual(call.call_count, 4)
         self.assertNotIn('relations', multipart.call_args_list[1].args[0])
-        self.assertEqual(set(result['files']), {'main', 'loading_companion'})
+        self.assertEqual(set(result['files']), {'main', 'loading_companion', 'minimap'})
         self.assertIsNone(result['main_loading_project'])
         self.assertFalse(result['loading_app_managed'])
         self.assertEqual(result['pending_relation']['project_id'], 999)
@@ -239,7 +240,7 @@ class ReleaseTests(unittest.TestCase):
     def test_later_approval_never_claims_to_relink_an_accepted_main(self, _git):
         plan = p.validate('v1.5.2-beta.1', self.root)
         receipt = self.root / 'receipt.json'
-        with patch.object(p, 'request', side_effect=[self.entries, {'id': 90}, {'id': 100}]):
+        with patch.object(p, 'request', side_effect=[self.entries, {'id': 90}, {'id': 100}, {'id': 101}]):
             p.publish(plan, receipt, 999, loading_slug='cosmic-loading-screen', link_loading=False)
         with patch.object(p, 'request', return_value=self.entries) as call:
             result = p.publish(plan, receipt, 999, loading_slug='cosmic-loading-screen', link_loading=True)
@@ -260,6 +261,39 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 p.publish(plan, receipt, 999, loading_slug='cosmic-loading-screen', link_loading=False)
             call.assert_not_called()
+
+    @patch.dict(os.environ, {'CURSEFORGE_API_TOKEN': 'test-only'})
+    @patch.object(p, 'git', return_value='commit')
+    def test_minimap_metadata_receipt_and_uncertain_retry(self, _git):
+        plan = p.validate('v1.5.2-beta.1', self.root)
+        receipt = self.root / 'receipt.json'
+        responses = [self.entries, {'id': 90}, {'id': 100}, RuntimeError('timeout')]
+        with patch.object(p, 'request', side_effect=responses) as call:
+            with self.assertRaisesRegex(RuntimeError, 'timeout'):
+                p.publish(plan, receipt, 999, loading_slug='loading', link_loading=False)
+        url, _, body, _ = call.call_args.args
+        self.assertEqual(url, '/projects/1840513/upload-file')
+        metadata = json.loads(body.split(b'\r\n\r\n', 1)[1].split(b'\r\n', 1)[0])
+        self.assertEqual(metadata['releaseType'], plan['release_type'])
+        self.assertEqual(metadata['gameVersionNames'], ['1.21.10', 'NeoForge', 'Java 21', 'Client', 'Server'])
+        self.assertEqual(metadata['relations']['projects'], [
+            {'slug': 'cosmic-dungeon', 'projectID': 1326805, 'type': 'requiredDependency'}])
+        saved = json.loads(receipt.read_text())
+        self.assertEqual(saved['pending'], {
+            'role': 'minimap', 'project_id': 1840513, 'filename': self.minimap.name})
+        self.assertEqual(saved['sha256']['minimap'], p.digest(self.minimap))
+        with patch.object(p, 'request') as call:
+            with self.assertRaisesRegex(ValueError, 'unresolved'):
+                p.publish(plan, receipt, 999, loading_slug='loading', link_loading=False)
+            call.assert_not_called()
+        # Restore the file ID confirmed by the author console after a lost response.
+        del saved['pending']
+        saved['files']['minimap'] = {'project_id': 1840513, 'file_id': 123}
+        receipt.write_text(json.dumps(saved))
+        with patch.object(p, 'request', return_value=self.entries) as call:
+            result = p.publish(plan, receipt, 999, loading_slug='loading', link_loading=False)
+        self.assertEqual(call.call_count, 1)
+        self.assertEqual(result['files']['minimap']['file_id'], 123)
 
     def test_api_rejection_reports_reason_without_token(self):
         token = 'secret-do-not-log'
