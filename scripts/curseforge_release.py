@@ -18,6 +18,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 API = "https://minecraft.curseforge.com/api"
 REPO = "goui12/cosmic_dungeon"
+MINIMAP_PROJECT = 1840513
 VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta)(?:\.([1-9]\d*))?)?\Z")
 SERVICE = "META-INF/services/net.neoforged.neoforgespi.earlywindow.ImmediateWindowProvider"
 
@@ -179,20 +180,22 @@ def publish(plan, receipt_path, loading_project, github_tag=None, loading_slug=N
     token = os.environ.get("CURSEFORGE_API_TOKEN", "").strip()
     if not token:
         raise ValueError("CURSEFORGE_API_TOKEN is missing. Use the local credential wrapper or Actions secret.")
-    if loading_project and (loading_project <= 0 or loading_project == plan["project_id"]):
+    if loading_project and (loading_project <= 0 or loading_project in (plan["project_id"], MINIMAP_PROJECT)):
         raise ValueError("Loading-screen companion needs its own positive CurseForge project ID.")
     if loading_project and not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", loading_slug or ""):
         raise ValueError("Set CURSEFORGE_LOADING_PROJECT_SLUG to the companion project's URL slug.")
     commit = git("rev-parse", "HEAD")
     hashes = {role: item["sha256"] for role, item in plan["artifacts"].items()}
     receipt = {"version": plan["version"], "commit": commit, "sha256": hashes,
-               "main_project": plan["project_id"], "files": {}}
+               "main_project": plan["project_id"], "minimap_project": MINIMAP_PROJECT, "files": {}}
     if receipt_path.exists():
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if any(receipt.get(key) != value for key, value in
                {"version": plan["version"], "commit": commit, "sha256": hashes,
                 "main_project": plan["project_id"]}.items()):
             raise ValueError("Existing receipt belongs to different source/artifacts. Never overwrite a published version.")
+        if "minimap_project" in receipt and receipt["minimap_project"] != MINIMAP_PROJECT:
+            raise ValueError("Receipt minimap project ID changed.")
         if receipt.get("pending"):
             raise ValueError("An upload has an unresolved outcome. Check CurseForge and reconcile its file ID before retrying.")
     entries = request("/game/versions", token)
@@ -248,6 +251,13 @@ def publish(plan, receipt_path, loading_project, github_tag=None, loading_slug=N
         # discoverable archive unless the accepted main is known to include its link.
         upload("loading_archive", "loading", plan["project_id"],
                dict(common, parentFileID=main_id, displayName=f'Loading screen archive {plan["version"]} (manual install)'))
+    # Older receipts predate automated minimap uploads and may have a separate manual submission.
+    if "minimap_project" in receipt:
+        upload("minimap", "minimap", MINIMAP_PROJECT,
+               dict(common, displayName=f'Cosmic Dungeon Minimap {plan["version"]}',
+                    gameVersionNames=game_version_names(entries, plan["minecraft"]),
+                    relations={"projects": [{"slug": "cosmic-dungeon", "projectID": plan["project_id"],
+                                             "type": "requiredDependency"}]}))
     receipt["status"] = "submitted"
     # Presence of a companion project alone does not mean the accepted main links it.
     receipt["loading_app_managed"] = bool(main_linked)

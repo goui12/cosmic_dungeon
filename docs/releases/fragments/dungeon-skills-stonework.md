@@ -1,0 +1,1 @@
+The Skills panel has carved stonework, individual class shields, and metal fittings. A brass marker identifies the selected stance. Hover and unavailable states have distinct finishes, including in compact layouts.

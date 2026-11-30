@@ -17,7 +17,8 @@ Push an annotated `v<mod_version>` tag to publish automatically. The CurseForge 
 workflow checks the tag, version inside the main JAR, loading-helper metadata, JSON,
 publishing regression tests, native Java tests, and GameTests before uploading.
 Beta/stable tags must point to source already merged into main. Alpha tags may point
-to a task branch. The workflow also creates a GitHub release containing both JARs
+to a task branch. The workflow also creates a GitHub release containing the gameplay,
+loading-screen and minimap JARs
 and an upload receipt. Never overwrite/reuse a tag for changed inputs.
 
 Completed source batch sets must be merged into main through a reviewed, validated PR;
@@ -82,16 +83,18 @@ separate modpack project is created. The main mod upload does not distribute a w
 
 ## Cosmic Dungeon Minimap distribution
 
-Download `CosmicDungeonMinimap-<version>.jar` from the GitHub release matching the
-Cosmic Dungeon runtime. Install both JARs in the client profile’s `mods` directory
-and on the dedicated server. A singleplayer profile uses the same pair. The loading
-screen is a separate client-only JAR.
+The Cosmic Dungeon Minimap project ID is `1840513`. Starting with 1.8.19 Alpha 1,
+the tag publisher submits the matching minimap there with the same release channel,
+Client and Server labels, and a required dependency on Cosmic Dungeon. Install the
+core and minimap on clients and dedicated servers. The GitHub release also carries
+both files while CurseForge moderation is pending.
 
 The tag workflow checks the minimap’s mod ID, embedded version, entry point and
 required core dependency. Its build and publication jobs compare the companion’s
-SHA-256 before upload. The GitHub release includes the JAR and the existing
-`curseforge-receipt.json` with the tagged commit, version and `sha256.minimap`.
-The minimap is distributed through GitHub until it has its own CurseForge file.
+SHA-256 before upload. The GitHub release's `curseforge-receipt.json` records
+the tagged commit, version, `sha256.minimap` and the project and file IDs in
+`files.minimap`. Historical receipts without `minimap_project` retain their
+original upload scope. The 1.8.18 Beta 1 minimap was submitted separately.
 
 When the CurseForge modpack manifest is created, include the matching core and
 minimap files in `files` with `required: true` for each. Use the minimap’s own
@@ -163,7 +166,7 @@ reports the existing ID. App availability follows CurseForge moderation.
 
 ## Receipts, retries, and moderation
 
-The publisher records source commit, both SHA256 hashes, project IDs and returned file IDs.
+The publisher records the source commit, each artifact’s SHA-256, project IDs and returned file IDs.
 Each upload is checkpointed before submission and immediately after CurseForge responds.
 Successful roles are skipped on a retry. An unresolved `pending` entry blocks another
 upload: inspect the author console and reconcile the file ID rather than blindly posting
