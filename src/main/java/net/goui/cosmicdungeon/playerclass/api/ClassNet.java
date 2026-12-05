@@ -89,6 +89,7 @@ public final class ClassNet {
     /* ---------- apply helpers ---------- */
 
     private static void sendSync(ServerPlayer sp, String classId) {
+        net.goui.cosmicdungeon.inventory.BrewingFuelSlot.returnInactive(sp);
         String cls = Objects.requireNonNullElse(classId, ClassKeys.CLASS_ID_NONE);
         CompoundTag extra = ClassKeys.CLASS_ID_METALMANCER.equals(cls) ? readServerExtraNbt(sp) : new CompoundTag();
         ModNetwork.sendTo(sp, new ClassPayloads.S2C_ClassSync(cls, extra));

@@ -31,7 +31,7 @@ public final class ModNetwork {
     private ModNetwork() {}
 
     public static void registerPayloadHandlers(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("42");
+        final PayloadRegistrar registrar = event.registrar("43");
         registrar.playToClient(DeveloperViewPayload.TYPE, DeveloperViewPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onDeveloperView", payload)));
         registrar.playToClient(QuestAcceptedPayload.TYPE, QuestAcceptedPayload.CODEC,

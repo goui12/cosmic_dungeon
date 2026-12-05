@@ -40,7 +40,7 @@ public final class PotionCrafting {
                 if (CraftingWork.probe != null) {
                     CraftingWork.probe.stockBuilds++; CraftingWork.probe.stockSlots += inventory.size();
                 }
-                stocks.add(PotionRecipeSelection.stock(inventory));
+                stocks.add(PotionRecipeSelection.inventoryStock(inventory));
             }
         }
         return new Stock(stocks.getFirst(), PotionRecipeSelection.combine(stocks));
@@ -116,6 +116,7 @@ public final class PotionCrafting {
         if (CraftingWork.probe != null) CraftingWork.probe.entryBuilds++;
         var choice = planner.choose(target.id(), ownStock, charges);
         if (choice == null) choice = planner.choose(target.id(), pooledStock, charges);
+        if (choice == null) choice = planner.closest(target.id(), pooledStock, charges);
         var materials = new ArrayList<net.goui.cosmicdungeon.network.PotionCraftPayloads.Material>();
         if (choice != null) {
             String input = PotionRecipeSelection.inputKey(choice.option().route());

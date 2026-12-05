@@ -31,12 +31,12 @@ class AdvancementCatalogTest {
         for (String bloom : new String[]{"quiet_assurance", "gentle_lies", "waning_mercy",
                 "constricting_bonds", "unspoken_resignation", "elegy"})
             expected.add("blooms/bloom_of_" + bloom);
-        assertEquals(30, CosmicAchievementIds.ALL.size());
+        assertEquals(31, CosmicAchievementIds.ALL.size());
         expected.addAll(Set.of("achievements/dungeon_1_easy", "achievements/dungeon_1_hard",
                 "achievements/dungeon_1_insane", "achievements/dungeon_1_ridiculous"));
         expected.add(TutorialAchievements.ROOT.getPath());
         for (var row : TutorialAchievements.PATH) for (var id : row) assertTrue(expected.add(id.getPath()));
-        assertEquals(50, expected.size());
+        assertEquals(51, expected.size());
         Set<String> actual = new HashSet<>();
         try (var paths = Files.walk(ROOT)) {
             for (Path path : paths.filter(p -> p.toString().endsWith(".json")).toList()) {
@@ -44,6 +44,9 @@ class AdvancementCatalogTest {
             }
         }
         assertEquals(expected, actual);
+        var hat = json(ROOT.resolve("achievements/anonymity.json"));
+        assertEquals("cosmicdungeon:root", hat.get("parent").getAsString());
+        assertEquals("minecraft:skeleton_skull", hat.getAsJsonObject("display").getAsJsonObject("icon").get("id").getAsString());
         assertFalse(expected.contains("achievements/first_player_trade"));
         assertFalse(expected.contains("pyroclast/boom"));
         assertFalse(expected.contains(TutorialAchievements.RETIRED_SPAWNER.getPath()));

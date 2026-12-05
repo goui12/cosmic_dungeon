@@ -18,6 +18,7 @@
     "client.GuiGraphicsTooltipMixin",
     "client.ClientHooksTooltipMixin",
     "client.InventoryCraftingSlotsMixin",
+    "client.CreativeHatLayoutMixin",
     "client.ClassInventoryScreenMixin",
     "client.InventoryDragAccess",
     "client.PotionInventoryBoundsMixin"
@@ -63,6 +64,10 @@
     "OwnedItemPickupMixin",
     "OwnedProjectilePickupMixin",
     "AttunedInventoryMixin",
+    "CosmeticHatInventoryMixin",
+    "CosmeticHatMenuMixin",
+    "CreativeHatSlotMixin",
+    "BrewingFuelClickMixin",
     "BogatyrEggSpawnMixin",
     "BogatyrEggOffspringMixin",
     "ProtectedItemHopperMixin",

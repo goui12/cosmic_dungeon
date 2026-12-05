@@ -1,7 +1,8 @@
 plugins { id 'java-library' }
 
 group = rootProject.group
-version = rootProject.version
+// CosmicVideos ships independently and retains the version of its submitted 4K artifact.
+version = '1.8.17-beta.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories {
     mavenCentral()

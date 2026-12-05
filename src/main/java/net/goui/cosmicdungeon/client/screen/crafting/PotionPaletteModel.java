@@ -2,6 +2,7 @@ package net.goui.cosmicdungeon.client.screen.crafting;
 
 import java.util.*;
 import net.goui.cosmicdungeon.network.PotionCraftPayloads.Entry;
+import net.goui.cosmicdungeon.network.PotionCraftPayloads.Material;
 
 /** Every legal server entry has its own row; variants never invent a recipe. */
 public final class PotionPaletteModel {
@@ -24,7 +25,11 @@ public final class PotionPaletteModel {
         };
     }
     public static List<Entry> visible(List<Entry> entries) {
-        return entries.stream().sorted(Comparator.comparing((Entry e) -> family(e.targetId()))
+        return visible(entries, Set.of());
+    }
+    public static List<Entry> visible(List<Entry> entries, Set<String> favorites) {
+        return entries.stream().sorted(Comparator.comparing((Entry e) -> !favorites.contains(PotionFavorites.key(e.targetId())))
+                .thenComparing(e -> count(e) == 0).thenComparing(e -> family(e.targetId()))
                 .thenComparing(e -> variant(e.targetId())).thenComparing(Entry::targetId)).toList();
     }
     public static String variantLabel(Entry entry) {
@@ -37,8 +42,13 @@ public final class PotionPaletteModel {
         };
     }
     public static int count(Entry entry) { return entry.own() > 0 ? entry.own() : entry.shared(); }
-    public static int color(Entry entry) { return entry.own() > 0 ? 0xFFFFFFFF : entry.shared() > 0 ? 0xFF66B6FF : 0xFFA51F2B; }
-    public static int background(Entry entry) { return entry.own() > 0 ? 0xFF345D3A : entry.shared() > 0 ? 0xFF303B48 : 0xFFD6A0A4; }
+    public static int color(Entry entry) { return entry.own() > 0 ? 0xFFFFFFFF : entry.shared() > 0 ? 0xFF66B6FF : 0xFFFF717D; }
+    public static int background(Entry entry) { return entry.own() > 0 ? 0xFF294733 : entry.shared() > 0 ? 0xFF293F56 : 0xFF875768; }
+    public static int materialColor(Material material) {
+        if (material.own() >= material.needed()) return 0xFF77FF69;
+        if (material.shared() >= material.needed()) return 0xFF73CFFF;
+        return material.own() > 0 ? 0xFFFFDB66 : 0xFFFF707A;
+    }
     public static String source(Entry entry) {
         return entry.own() > 0 ? "This item can be crafted using materials in your own inventory."
                 : entry.shared() > 0 ? "This item can be crafted using group shared materials in other players' inventories."

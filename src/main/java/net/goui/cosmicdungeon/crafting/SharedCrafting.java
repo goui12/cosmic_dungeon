@@ -78,7 +78,7 @@ public final class SharedCrafting {
             if (CraftingWork.probe != null) {
                 CraftingWork.probe.stockBuilds++; CraftingWork.probe.stockSlots += cache.items.size();
             }
-            cache.potions = PotionRecipeSelection.stock(cache.items);
+            cache.potions = PotionRecipeSelection.inventoryStock(cache.items);
         }
         return cache.potions;
     }
@@ -124,7 +124,9 @@ public final class SharedCrafting {
     }
     private static Map<String, Integer> counts(Recipe recipe, NonNullList<ItemStack> inventory) {
         var counts = new TreeMap<String, Integer>();
-        for (var stack : inventory) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            if (slot == net.goui.cosmicdungeon.inventory.CosmeticHat.INVENTORY_INDEX) continue;
+            var stack = inventory.get(slot);
             if (stack.isEmpty()) continue;
             var matches = recipe.requirements().stream().filter(r -> r.matches().test(stack)).toList();
             if (matches.size() > 1) throw new IllegalArgumentException("Overlapping ingredient predicates");
@@ -191,6 +193,7 @@ public final class SharedCrafting {
                 var requirement = recipe.requirements().stream().filter(r -> r.key().equals(debit.ingredient())).findFirst().orElseThrow();
                 int remaining = debit.count();
                 for (int slot = 0; slot < after.size() && remaining > 0; slot++) {
+                    if (slot == net.goui.cosmicdungeon.inventory.CosmeticHat.INVENTORY_INDEX) continue;
                     var stack = after.get(slot); if (stack.isEmpty() || !requirement.matches().test(stack)) continue;
                     int count = Math.min(remaining, stack.getCount()); var row = new CompoundTag();
                     row.putString("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());

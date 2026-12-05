@@ -36,19 +36,29 @@ public final class PotionRecipeSelection {
     public static boolean matchesInput(PotionRecipeCatalog.Route route, ItemStack stack) {
         return stack.is(route.inputContainer()) && new PotionContents(route.inputPotion()).equals(stack.get(DataComponents.POTION_CONTENTS));
     }
+    static Map<String, Integer> inventoryStock(List<ItemStack> slots) {
+        var stock = new HashMap<String, Integer>();
+        for (int i = 0; i < slots.size(); i++) {
+            if (i != net.goui.cosmicdungeon.inventory.CosmeticHat.INVENTORY_INDEX) count(stock, slots.get(i));
+        }
+        return Map.copyOf(stock);
+    }
+
     public static Map<String, Integer> stock(Iterable<ItemStack> stacks) {
         var result = new HashMap<String, Integer>();
-        for (var stack : stacks) {
-            if (stack.isEmpty()) continue;
-            String key = itemKey(stack.getItem());
-            if (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION)) {
-                var contents = stack.get(DataComponents.POTION_CONTENTS);
-                if (contents == null || contents.potion().isEmpty() || !contents.equals(new PotionContents(contents.potion().orElseThrow()))) continue;
-                key = "potion/" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + "/" + BuiltInRegistries.POTION.getKey(contents.potion().orElseThrow().value());
-            }
-            result.merge(key, Math.min(4096, stack.getCount()), (a, b) -> Math.min(4096, a + b));
-        }
+        for (var stack : stacks) count(result, stack);
         return Map.copyOf(result);
+    }
+
+    private static void count(Map<String, Integer> result, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        String key = itemKey(stack.getItem());
+        if (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION)) {
+            var contents = stack.get(DataComponents.POTION_CONTENTS);
+            if (contents == null || contents.potion().isEmpty() || !contents.equals(new PotionContents(contents.potion().orElseThrow()))) return;
+            key = "potion/" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + "/" + BuiltInRegistries.POTION.getKey(contents.potion().orElseThrow().value());
+        }
+        result.merge(key, Math.min(4096, stack.getCount()), (a, b) -> Math.min(4096, a + b));
     }
     public static Map<String, Integer> combine(Collection<Map<String, Integer>> stocks) {
         var result = new HashMap<String, Integer>();
@@ -69,6 +79,25 @@ public final class PotionRecipeSelection {
             return new Choice(option, cost, requirements);
         }
         return null;
+    }
+    /** Display only. Equal deficits retain the catalog's stable, shortest-route-first order. */
+    public Choice closest(String target, Map<String, Integer> stock, int charges) {
+        Choice closest = null;
+        int leastMissing = Integer.MAX_VALUE;
+        for (var option : options.getOrDefault(target, List.of())) {
+            var cost = BrewingFuel.cost(charges, option.route().steps());
+            var requirements = new TreeMap<>(option.materials());
+            if (cost.powders() > 0) requirements.merge(POWDER, cost.powders(), Integer::sum);
+            int missing = 0;
+            for (var requirement : requirements.entrySet()) {
+                missing += Math.max(0, requirement.getValue() - stock.getOrDefault(requirement.getKey(), 0));
+            }
+            if (missing < leastMissing) {
+                closest = new Choice(option, cost, requirements);
+                leastMissing = missing;
+            }
+        }
+        return closest;
     }
     public int capacity(String target, Map<String, Integer> stock, int charges) {
         var remaining = new HashMap<>(stock); int count = 0;

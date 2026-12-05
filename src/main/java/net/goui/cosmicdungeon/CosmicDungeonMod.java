@@ -79,6 +79,7 @@ public class CosmicDungeonMod {
         ModMobEffects.register(modEventBus);
         net.goui.cosmicdungeon.potion.ModPotions.register(modEventBus);
         ModDataComponents.register(modEventBus);
+        net.goui.cosmicdungeon.inventory.CosmeticHat.register(modEventBus);
         net.goui.cosmicdungeon.npc.tamsin.TamsinAppearance.INSTANCE.register(modEventBus);
 
         ModMenus.register(modEventBus);

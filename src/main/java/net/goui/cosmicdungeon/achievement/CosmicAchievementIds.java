@@ -45,7 +45,9 @@ public final class CosmicAchievementIds {
     public static final ResourceLocation SHULKER_EXPRESS=id("achievements/shulker_express");
     public static final ResourceLocation STAIRWAY_TO_HEAVEN=id("achievements/stairway_to_heaven");
 
-    public static final List<ResourceLocation> ALL = List.of(
+    public static final ResourceLocation ANONYMITY = id("achievements/anonymity");
+
+    public static final List<ResourceLocation> ALL = List.of(ANONYMITY,
             WOLVES_IN_PIGLIN_CLOTHING,TAMSIN_TAX,FIRE_ESCAPE,LIBRARIAN_1,SHULKER_EXPRESS,STAIRWAY_TO_HEAVEN,
             FIRST_TRACE, PLANT_FLAGS, CONTRACT_FULFILLED, ENTANGLED_OBLIGOR, VOTARY_OF_THE_IDOL, BOUND_DEVOTEE, BONDED_THRALL,
             CONTRACT_ENFORCED, BINDING_CREDITOR, VOTARY_OF_THE_LEDGER, WARDEN_OF_THE_LEDGER, SOVEREIGN_OF_THE_BOND,

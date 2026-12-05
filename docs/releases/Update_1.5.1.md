@@ -333,3 +333,7 @@ The design-note context for factions, NPC/vendor faction behavior, First Trace, 
 - Fixed rich-text measurement for Note blocks by sharing wrap-width calculations between measuring and rendering, plus bottom scroll padding so final lines can scroll fully into view.
 - Increased the current page title slightly through GUI pose scaling while preserving the title artwork and color.
 - Preserved the client-only boundary: this refactor does not change server data, registries, networking, access policy, class logic, vendors, teleportation/rifts, or Cosmic Mob Spawner behavior.
+
+## Cosmic Dungeon 1.8.20 Beta 1
+
+[Cosmetic hats, potion selectors and brewing fuel](1.8.20-beta.1.md).

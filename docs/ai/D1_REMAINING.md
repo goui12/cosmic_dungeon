@@ -1,3 +1,9 @@
+# Cosmetic hats and potion selectors
+
+The six implementation cards cover the Hat slot and Anonymity, physical fuel, ingredient quotes, selector presentation, favorites and final integration. [Beta notes](../releases/1.8.20-beta.1.md) · [Maintenance findings](tasks/after-beta-1.8.20.md).
+
+Licensed acceptance includes checking a skull and ordinary block over an enchanted helmet with a second player, changing brewing classes with full storage, comparing both potion selectors at two GUI scales, restarting with a favorite and re-opening Theurgist Help with menu blur enabled. Build, CI, publication and official-server delivery are tracked separately.
+
 # Dungeon Skills artwork
 
 One Alpha batch. [Changes and compatible companions](../releases/1.8.19-alpha.1.md). In-game acceptance is pending: inspect a class at two GUI scales, hover a long binding, drag and minimize the panel, then compare the world HUD.

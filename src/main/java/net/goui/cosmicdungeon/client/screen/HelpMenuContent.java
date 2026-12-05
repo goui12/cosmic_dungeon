@@ -32,6 +32,7 @@ public final class HelpMenuContent {
             HelpBlock.paragraph(Component.literal("Use ").append(link("Travel", "teleportation")).append(" for Companionship, Farrow's Chop and Inn homes."))));
 
     public static final Page CLASSES = page("classes", "Classes", true, List.of(
+            HelpBlock.bullet("Place one block in the skull-marked Hat slot beside your armor to wear it. Your real helmet still provides its protection and enchantments. Your first hat earns Anonymity."),
             HelpBlock.heading("Choose Your Class"),
             HelpBlock.paragraph("Your class controls access to class chests and class-attuned weapons, tools, armor and special gear."),
             HelpBlock.bullet("Enabled: Theurgist, Pyroclast, Bogatyr, Dragoon, Venefex and Judicator. Metalmancer and Deadeye remain unavailable."),
@@ -321,9 +322,13 @@ public final class HelpMenuContent {
             HelpBlock.heading("Real Ingredients and Fuel"),
             HelpBlock.bullet("Use a water bottle or supported intermediate potion plus every remaining vanilla-chain ingredient, including gunpowder for splash. Some recipes do not need nether wart."),
             HelpBlock.examples("brewing_fuel"),
-            HelpBlock.bullet("Hover a row for its selected one-output route: one consumed potion input, remaining ingredients and own/eligible-group quantities. Intermediate stages are made within the route, not charged again."),
-            HelpBlock.bullet("The required powder total includes reagent and new fuel; the fuel line identifies the refill part. Saved charges reduce new fuel. Own affordable routes are preferred; unavailable rows quote no affordable route. Quantities reserve nothing and pending clicks show the previous snapshot until the server replies."),
-            HelpBlock.bullet("The gauge at the top of the list shows remaining fuel. One blaze powder supplies 20 brewing steps; each remaining recipe step uses one charge. Intermediate potions skip completed steps."),
+            HelpBlock.bullet("Hover a potion bottle or name for its effects and duration. Hover each small ingredient for its item tooltip. The number on it is the amount for one brew."),
+            HelpBlock.bullet("Green means you have enough. Blue means your party can cover the shortfall. Yellow means you have some but still need more. Red means you have none and the group cannot cover it."),
+            HelpBlock.bullet("Click a star to pin any potion above the rest. Favorites are saved for your profile and class. Your Max Health favorite carries forward to the next rank. Within both lists, brewable recipes come first."),
+            HelpBlock.bullet("The row shows the ingredients the server would use for one brew. Pink rows show a route with the fewest missing items. Each click checks the current supplies."),
+            HelpBlock.bullet("The gold gauge shows saved brewing charges. Each recipe step spends one. One blaze powder supplies 20 brewing steps when your saved charges run out."),
+            HelpBlock.bullet("Loose blaze powder fills the fuel slot first. You can move it to ordinary storage. Place a blaze rod in the slot to turn it into two blaze powder. Only complete pairs that fit are converted."),
+            HelpBlock.bullet("Leaving a brewing class returns its powder to your inventory. If you had no room, make space and use /d1 recover in the same inventory context to retrieve the rest."),
             HelpBlock.bullet("Strength may need separate blaze powder for its ingredient and fuel. Unused charges survive ordinary saves, reconnects and death. Failed/full destinations spend no fuel or ingredients."),
             HelpBlock.paragraph(Component.literal("Your ingredients take priority; eligible consenting teammates can supply missing materials. Read ").append(link("Party sharing", "party")).append(".")),
             HelpBlock.bullet("Requests, random-potion skills and Brewing Supplies are retired. Old virtual balances do not become physical item refunds."),
@@ -408,10 +413,12 @@ public final class HelpMenuContent {
             HelpBlock.bullet("Both potion classes may craft drinkable Turtle Master. Its splash/lingering forms and a fictional Luck recipe are not offered."),
             HelpBlock.examples("turtle_master"),
             HelpBlock.bullet("Click crafts one onto the cursor, stacking only identical components up to 64. Shift-click crafts one into inventory, hotbar first. Full/incompatible destinations spend nothing."),
-            HelpBlock.bullet("Green counts use own materials, blue counts need eligible shared materials, red 0 is unavailable. Counts reserve nothing. The top fuel gauge spends one charge per recipe step; one blaze powder supplies 20."),
+            HelpBlock.bullet("Green rows use your ingredients. Blue rows can use party supplies. Pink rows show what is missing. Hover an ingredient for its name, and click a star to keep that recipe at the top."),
             HelpBlock.paragraph(Component.literal("Read the ").append(link("Theurgist crafting reference", "class.theurgist")).append(" for full ingredient, fuel, sharing and stack rules.")),
-            HelpBlock.bullet("Hover a row for its selected one-output route: one consumed potion input, remaining ingredients and own/eligible-group quantities. Intermediate stages are made within the route, not charged again."),
-            HelpBlock.bullet("The required powder total includes reagent and new fuel; the fuel line identifies the refill part. Saved charges reduce new fuel. Own affordable routes are preferred; unavailable rows quote no affordable route. Quantities reserve nothing and pending clicks show the previous snapshot until the server replies."),
+            HelpBlock.bullet("Hover a potion bottle or name for its effects and duration. Hover each small ingredient for its item tooltip. The number on it is the amount for one brew."),
+            HelpBlock.bullet("Green means you have enough. Blue means your party can cover the shortfall. Yellow means you have some but still need more. Red means you have none and the group cannot cover it."),
+            HelpBlock.bullet("Click a star to pin any potion above the rest. Favorites are saved for your profile and class. Your Max Health favorite carries forward to the next rank. Within both lists, brewable recipes come first."),
+            HelpBlock.bullet("The row shows the ingredients the server would use for one brew. Pink rows show a route with the fewest missing items. Each click checks the current supplies."),
             HelpBlock.tip("Brewing-stand interaction remains Theurgist-only. Venefex uses the Potions list in inventory with no potion-crafting hotkey. Shared Skills slots appear alongside it.")));
 
     public static final Page JUDICATOR = page("class.judicator", "Judicator", true, List.of(

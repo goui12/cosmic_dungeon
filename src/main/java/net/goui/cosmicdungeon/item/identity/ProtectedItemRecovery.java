@@ -33,6 +33,28 @@ public final class ProtectedItemRecovery {
         if (pending.isEmpty()) root.remove(KEY); else root.put(KEY, pending);
         player.getPersistentData().put(ClassData.ROOT_TAG, root);
     }
+    /** Real occupied space is authoritative even for creative players with infinite materials. */
+    public static void fillPlayerStorage(ServerPlayer player, ItemStack rest) {
+        var inventory = player.getInventory();
+        if (!player.hasInfiniteMaterials()) {
+            inventory.add(rest);
+            return;
+        }
+        while (!rest.isEmpty()) {
+            int slot = inventory.getSlotWithRemainingSpace(rest);
+            if (slot < 0) slot = inventory.getFreeSlot();
+            if (slot < 0) return;
+            int room = inventory.getMaxStackSize(rest) - inventory.getItem(slot).getCount();
+            if (room <= 0) return;
+            var part = rest.copyWithCount(Math.min(room, rest.getCount()));
+            int offered = part.getCount();
+            inventory.add(slot, part);
+            int moved = offered - part.getCount();
+            if (moved <= 0) return;
+            rest.shrink(moved);
+        }
+    }
+
     public static boolean pending(ServerPlayer player) { return !read(player).isEmpty(); }
     public static boolean pendingHere(ServerPlayer player) {
         return ProtectedRecoveryEntries.hasClaimable(read(player), scope(player));
@@ -58,7 +80,7 @@ public final class ProtectedItemRecovery {
         if (detached.isEmpty()) return;
         var image = encode(player, detached);
         var remaining = detached.copy();
-        player.getInventory().add(remaining);
+        fillPlayerStorage(player, remaining);
         if (!remaining.isEmpty()) {
             image = ProtectedRecoveryEntries.remainder(image, remaining.getCount());
             image.putLong("run", scope(player));
@@ -105,7 +127,7 @@ public final class ProtectedItemRecovery {
                     .read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
             if (!problems.isEmpty() || stack.isEmpty()) continue;
             int before = stack.getCount();
-            player.getInventory().add(stack);
+            fillPlayerStorage(player, stack);
             int accepted = before - stack.getCount();
             if (accepted == 0) continue;
             count += accepted; changed = true;

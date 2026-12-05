@@ -712,6 +712,8 @@
   "effect.cosmicdungeon.melancholia": "Melancholia",
   "effect.cosmicdungeon.deathly_stupor": "Deathly Stupor",
   "block.cosmicdungeon.class_selector_block": "D1 Class Selector",
+  "advancements.cosmicdungeon.achievements.anonymity.title": "Anonymity",
+  "advancements.cosmicdungeon.achievements.anonymity.desc": "Put on a hat!",
   "advancements.cosmicdungeon.achievements.fire_escape.title": "Fire Escape",
   "advancements.cosmicdungeon.achievements.fire_escape.desc": "Complete the hidden upper route above the Magma Cube area in Dungeon 1's Nether without touching the lava floor.",
   "advancements.cosmicdungeon.achievements.librarian_1.title": "Librarian 1",
