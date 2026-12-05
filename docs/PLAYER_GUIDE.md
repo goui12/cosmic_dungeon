@@ -36,6 +36,8 @@ Use `/trade <player>` or the **CAPS LOCK** trade-request default while looking a
 
 All potions may be traded, including types your class cannot craft. Other inventory items may be traded unless they are explicitly class-attuned non-potions; ordinary price, quest, or ability labels are not blanket trade bans. Ownership and transaction checks still apply. Put items and whole currency denominations into your offer. Offered currency is immediately reserved from the available balance. Review both offers and click your checkmark once. The trade completes as soon as both players accept the same offers. Changing either player’s items or currency clears both checkmarks. Cancel, closing, disconnect, or an invalid trade returns the held items and reserved currency safely. A successful authorized trade transfers item custody.
 
+Wear one block in the skull-marked **Hat** slot beside your armor. Other players and your inventory preview see the hat. Your equipped helmet still provides armor and enchantments and takes normal wear. Equipping your first hat awards **Anonymity**.
+
 ## Potion crafting, fuel, and stacks
 
 Inside an active Dungeon 1 run, a **Theurgist** or **Venefex** opens inventory to the always-visible **Potions** list on its right. Theurgists craft beneficial vanilla-brewable splash potions; Venefex craft harmful ones. Both may craft mixed-effect **drinkable Turtle Master**. Its splash and lingering forms are not offered. Luck has no vanilla brewing recipe and is not a craft tile. Existing potions remain usable/tradable according to their item rules even when absent from this palette.
@@ -44,9 +46,9 @@ Each legal Normal, Strong, and Extended variant has its own labeled row. Scroll 
 
 | Tile | Meaning |
 |---|---|
-| Green background/count | Your own inventory can supply this many crafts. |
-| Blue count, normal background | Eligible shared inventories can supply the recipe. |
-| Red 0, light-red background | Unavailable; clicking spends nothing. |
+| Green row | Your own inventory can supply this many crafts. |
+| Blue row and count | Eligible shared inventories can supply the recipe. |
+| Pink row with a red 0 | You are missing at least one requirement. |
 
 The count is an alternative capacity for that recipe, not a reservation or a promise that all displayed tiles can be crafted together.
 
@@ -54,7 +56,9 @@ The count is an alternative capacity for that recipe, not a reservation or a pro
 
 Matching stews and soups stack to 16 everywhere. Names, suspicious-stew effects and other components must match. Eating a serving returns one bowl.
 
-Hover a potion tile to see the server-selected route for one output: the one existing potion input consumed, exact remaining ingredient quantities, and own/eligible-group stock. Intermediate stages made within that route are not charged again. The required blaze powder total includes both any reagent and new fuel refill; the fuel line identifies the refill portion, while saved charges reduce it. Own affordable routes are preferred before pooled routes. Unavailable tiles quote no affordable route. Quantities reserve nothing; a pending click shows the previous snapshot until the server replies, and execution rechecks all costs.
+Hover the potion bottle or name for its inventory tooltip, including effects, duration and custom stat bonuses. The small icons on each row show the ingredients for one brew, including the starting potion and any fresh fuel after saved charges. Hover an ingredient to identify it. A green quantity means you own enough. Blue means eligible party contributions cover the shortfall. Yellow means you own some but still need more. Red means you own none and the group cannot cover it. A pink row shows the available route with the fewest missing units. Click its star to save the variant for this profile and class. Favorites sort first, with brewable recipes first inside each group. The Theurgist’s Max Health star carries forward when a new rank replaces the old one.
+
+Picked-up blaze powder fills the fuel slot beside the gold charge gauge first. You can move it into ordinary storage. Place blaze rods in the slot to convert each whole rod into two powder. Extra rods stay with you. Spent powder refills the charge gauge. Leaving a brewing class returns its stored powder to inventory. If storage was full, make room and use `/d1 recover` in the same inventory context to collect the remainder.
 
 Recipes use the complete applicable vanilla chain: a water bottle or supported intermediate potion, all remaining ingredients, and gunpowder for a splash output. Not every route needs nether wart. Intermediate potions skip already completed steps. The fuel gauge at the top of the list shows your remaining **brewing charges**. One blaze powder supplies **20 steps**; each remaining brewing operation consumes one charge. Strength may need blaze powder both as an ingredient and as fuel when the gauge is empty. Unused charges survive normal saves, reconnects, and death. Invalid/full destinations or changed eligibility spend neither ingredients nor fuel.
 

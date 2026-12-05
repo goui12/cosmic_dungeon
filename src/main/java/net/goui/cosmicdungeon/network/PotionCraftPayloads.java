@@ -40,13 +40,14 @@ public final class PotionCraftPayloads {
                     || steps < 0 || steps > 16 || powders < 0 || powders > 1 || materials.size() > MAX_MATERIALS
                     || materials.stream().map(Material::key).distinct().count() != materials.size())
                 throw new IllegalArgumentException("Invalid potion quote");
-            if (shared == 0) {
-                if (steps != 0 || powders != 0 || !materials.isEmpty()) throw new IllegalArgumentException("Unavailable route");
+            if (materials.isEmpty()) {
+                if (shared != 0 || steps != 0 || powders != 0) throw new IllegalArgumentException("Missing route");
             } else if (steps == 0 || materials.size() < 2 || !materials.getFirst().key().startsWith("potion/")
                     || materials.getFirst().needed() != 1
                     || materials.subList(1, materials.size()).stream().anyMatch(m -> !m.key().startsWith("item/"))
                     || materials.subList(1, materials.size()).stream().mapToInt(Material::needed).sum() != steps + powders
-                    || materials.stream().anyMatch(m -> m.shared() < m.needed() || own > 0 && m.own() < m.needed())
+                    || (shared > 0) != materials.stream().allMatch(m -> m.shared() >= m.needed())
+                    || own > 0 && materials.stream().anyMatch(m -> m.own() < m.needed())
                     || powders > 0 && materials.stream().noneMatch(m -> m.key().equals("item/minecraft:blaze_powder") && m.needed() >= powders))
                 throw new IllegalArgumentException("Invalid selected route");
         }

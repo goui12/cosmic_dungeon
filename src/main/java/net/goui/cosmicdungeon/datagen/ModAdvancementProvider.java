@@ -93,6 +93,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
             case "synchronous_peal" -> Items.BELL;
             case "nostalgia_bait" -> ModItems.FARROWS_CHOP.get();
             case "wolves_in_piglin_clothing" -> Items.PIGLIN_HEAD;
+            case "anonymity" -> Items.SKELETON_SKULL;
             case "fire_escape" -> Items.MAGMA_CREAM;
             case "librarian_1" -> Items.WRITTEN_BOOK;
             case "shulker_express" -> Items.SHULKER_SHELL;

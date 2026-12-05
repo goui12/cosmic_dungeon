@@ -25,3 +25,5 @@ The [player guide](PLAYER_GUIDE.md) covers party/readiness/sharing, gear/drop/tr
 Developer commands and spawner-authoring controls stay outside the H guide. Use the clearly labeled [Developer-only reference](PLAYER_GUIDE.md#developer-only-reference--outside-the-h-guide), [Spawner Systems](Spawners/Spawner_Systems.md) and [Spawner Commands and Features](Spawner_Commands_Features.md).
 
 Automated layout/content checks do not prove licensed in-game visual acceptance. Test narrow and wide windows, GUI scales, long NPC pages, link focus/history, scrolling and topmost item tooltips in the real client when manual QA is authorized.
+
+The Theurgist page explains the potion selector, favorite stars, ingredient colors, fuel slot and saved charges. The Venefex guide links to the same brewing instructions.

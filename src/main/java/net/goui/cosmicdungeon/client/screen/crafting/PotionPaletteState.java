@@ -8,6 +8,8 @@ import net.goui.cosmicdungeon.network.PotionCraftPayloads.*;
 public final class PotionPaletteState {
     private View view = empty();
     private List<Entry> visible = List.of(), preview = List.of();
+    private Set<String> favorites = Set.of();
+    private int maxMaterials;
     private Consumer<Action> sender;
     private Consumer<Request> requests;
     private boolean open, pending;
@@ -22,19 +24,29 @@ public final class PotionPaletteState {
     public int first() { return first; }
     public void first(int value) { first = Math.max(0, value); }
     public void preview(List<Entry> entries) {
-        preview = PotionPaletteModel.visible(entries);
-        if (view.run() == 0) visible = preview;
+        preview = List.copyOf(entries);
+        if (view.run() == 0) rebuild();
     }
     public List<Entry> entries() { return visible; }
+    public int maxMaterials() { return maxMaterials; }
+    public boolean favorite(String id) { return favorites.contains(PotionFavorites.key(id)); }
+    public void favorites(Set<String> value) {
+        favorites = Set.copyOf(value);
+        rebuild();
+    }
+    private void rebuild() {
+        visible = PotionPaletteModel.visible(view.run() == 0 ? preview : view.entries(), favorites);
+        maxMaterials = visible.stream().mapToInt(e -> e.materials().size()).max().orElse(0);
+    }
     public void receive(View value) {
         Objects.requireNonNull(value);
         if (!open || value.run() == view.run() && value.revision() < view.revision()) return;
-        view = value; visible = value.run() == 0 ? preview : PotionPaletteModel.visible(value.entries()); pending = false;
+        view = value; rebuild(); pending = false;
     }
     public boolean ensureOpen() {
         if (open) return true;
         if (requests == null) return false;
-        open = true; view = empty(); visible = preview; pending = false; first = 0;
+        open = true; view = empty(); rebuild(); pending = false; first = 0;
         requests.accept(new Request(true)); return true;
     }
     public void refreshUnavailable() { if (open && view.run() == 0 && requests != null) requests.accept(new Request(true)); }
@@ -43,7 +55,7 @@ public final class PotionPaletteState {
         if (open && requests != null) requests.accept(new Request(false));
         clear();
     }
-    public void clear() { view = empty(); visible = List.of(); preview = List.of(); open = false; pending = false; first = 0; }
+    public void clear() { view = empty(); visible = List.of(); preview = List.of(); favorites = Set.of(); maxMaterials = 0; open = false; pending = false; first = 0; }
     public boolean craft(String target, boolean shift) {
         if (!open || pending || sender == null || view.run() <= 0) return false;
         var entry = entries().stream().filter(e -> e.targetId().equals(target)).findFirst().orElse(null);

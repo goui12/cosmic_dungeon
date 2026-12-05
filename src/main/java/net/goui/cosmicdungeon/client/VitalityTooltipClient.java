@@ -12,11 +12,9 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class VitalityTooltipClient {
     private VitalityTooltipClient(){}
     @SubscribeEvent public static void tooltip(ItemTooltipEvent event){
-        VitalityPotions.in(event.getItemStack()).ifPresent(rank->{
-            event.getToolTip().add(1,Component.literal("Max health +"+rank.percent()+"% of base health (45 minutes)")
-                    .withStyle(ChatFormatting.AQUA));
-            event.getToolTip().add(2,Component.literal("Does not heal. Stronger rank replaces weaker; equal ranks do not refresh.")
+        // PotionContents supplies the localized effect duration and exact Max Health modifier.
+        if (VitalityPotions.in(event.getItemStack()).isPresent())
+            event.getToolTip().add(Component.literal("Does not heal. Stronger ranks replace weaker ranks. Equal ranks do not refresh.")
                     .withStyle(ChatFormatting.GRAY));
-        });
     }
 }

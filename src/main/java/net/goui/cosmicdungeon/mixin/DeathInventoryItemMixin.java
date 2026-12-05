@@ -28,7 +28,8 @@ public abstract class DeathInventoryItemMixin {
         var item = (ItemEntity)(Object)this;
         var pickup = DeathInventoryRecovery.beginPickup(serverPlayer, item);
         int before = stack.getCount();
-        boolean result = original.call(inventory, stack);
+        int stored = net.goui.cosmicdungeon.inventory.BrewingFuelSlot.insert(serverPlayer, stack, before, false);
+        boolean result = (!stack.isEmpty() && original.call(inventory, stack)) || stored > 0;
         DeathInventoryRecovery.finishPickup(serverPlayer, item, pickup, Math.max(0, before - stack.getCount()));
         return result;
     }

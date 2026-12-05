@@ -5,11 +5,15 @@ import java.util.function.Consumer;
 import net.goui.cosmicdungeon.client.screen.ClassInventoryPresentation;
 import net.goui.cosmicdungeon.client.screen.DeferredTooltipAccess;
 import net.goui.cosmicdungeon.crafting.PotionRecipeCatalog;
+import net.goui.cosmicdungeon.inventory.BrewingFuelSlot;
 import net.goui.cosmicdungeon.network.PotionCraftPayloads.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.loading.FMLPaths;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.*;
@@ -22,6 +26,11 @@ public final class PotionCraftClient {
     private static final PotionPaletteState STATE = new PotionPaletteState();
     private static AbstractContainerScreen<?> screen;
     private static String role = "";
+    private static PotionFavorites favorites;
+    private static BrewingFuelSlot fuelSlot;
+    private static Frame frame;
+    private record Frame(PotionPaletteLayout geometry, List<Entry> entries, long run, long revision) {}
+
     private static int pressedButtons, retryTicks;
     private static double scrollGrab = -1;
     private static FeatureFlagSet catalogFlags;
@@ -30,7 +39,7 @@ public final class PotionCraftClient {
     private PotionCraftClient() {}
     public static void actions(Consumer<Action> actions, Consumer<Request> requests) { STATE.actions(actions, requests); }
     public static void receive(View view) { STATE.receive(view); }
-    public static void clear() { STATE.clear(); screen = null; role = ""; pressedButtons = retryTicks = 0; scrollGrab = -1; }
+    public static void clear() { STATE.clear(); resetScreen(); PotionPaletteComponent.clearCache(); }
     public static boolean brewer(String id) { return "theurgist".equals(id) || "venefex".equals(id); }
     private static boolean dragging(AbstractContainerScreen<?> candidate) {
         return !((net.goui.cosmicdungeon.mixin.client.InventoryDragAccess)candidate).cosmicdungeon$draggingItem().isEmpty();
@@ -51,7 +60,12 @@ public final class PotionCraftClient {
         String id = ClassInventoryPresentation.theme().classId();
         if (candidate != screen || !id.equals(role)) {
             close(); screen = (AbstractContainerScreen<?>)candidate; role = id;
-            var flags = Minecraft.getInstance().level.enabledFeatures();
+            var mc = Minecraft.getInstance();
+            favorites = new PotionFavorites(FMLPaths.CONFIGDIR.get().resolve("cosmicdungeon/potion-favorites"), mc.player.getUUID(), role);
+            STATE.favorites(favorites.keys());
+            fuelSlot = screen.getMenu().slots.stream().filter(BrewingFuelSlot.class::isInstance)
+                    .map(BrewingFuelSlot.class::cast).findFirst().orElse(null);
+            var flags = mc.level.enabledFeatures();
             if (catalog == null || !flags.equals(catalogFlags)) {
                 catalog = PotionRecipeCatalog.classRecipes(flags); catalogFlags = flags;
             }
@@ -67,9 +81,13 @@ public final class PotionCraftClient {
         }
         return STATE.ensureOpen();
     }
-    private static void close() { STATE.close(); screen = null; role = ""; pressedButtons = retryTicks = 0; scrollGrab = -1; }
+    private static void resetScreen() {
+        screen = null; role = ""; fuelSlot = null; favorites = null; frame = null;
+        pressedButtons = retryTicks = 0; scrollGrab = -1;
+    }
+    private static void close() { STATE.close(); resetScreen(); }
     private static PotionPaletteLayout layout() {
-        var geometry = PotionPaletteLayout.of(screen.width, screen.height, screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), STATE.entries().size(), STATE.first());
+        var geometry = PotionPaletteLayout.of(screen.width, screen.height, screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), STATE.entries().size(), STATE.first(), STATE.maxMaterials());
         STATE.first(geometry.first()); return geometry;
     }
     public static boolean inputCaptured(Screen candidate) { return candidate == screen && pressedButtons != 0; }
@@ -81,7 +99,10 @@ public final class PotionCraftClient {
         var geometry = layout(); var graphics = event.getGuiGraphics();
         int mx = event.getMouseX(), my = event.getMouseY();
         if (geometry.panel().contains(mx, my)) ((DeferredTooltipAccess)graphics).cosmicdungeon$clearTooltip();
-        PotionPaletteComponent.draw(graphics, geometry, STATE, dragging(screen) || scrollGrab >= 0 ? -1 : mx, dragging(screen) || scrollGrab >= 0 ? -1 : my);
+        boolean suppressTooltip = dragging(screen) || scrollGrab >= 0 || !screen.getMenu().getCarried().isEmpty();
+        var fuel = fuelSlot != null && fuelSlot.isActive() ? fuelSlot.getItem() : ItemStack.EMPTY;
+        PotionPaletteComponent.draw(graphics, geometry, STATE, role, fuel, suppressTooltip ? -1 : mx, suppressTooltip ? -1 : my);
+        frame = new Frame(geometry, STATE.entries(), STATE.view().run(), STATE.view().revision());
         screen.renderCarriedItem(graphics, mx, my);
     }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -90,14 +111,41 @@ public final class PotionCraftClient {
         event.setCanceled(true);
         int button = event.getMouseButtonEvent().button();
         if (button >= 0 && button < 8) pressedButtons |= 1 << button;
-        if (button != 0 || dragging(screen)) return;
+        if (dragging(screen)) return;
+        double x = event.getMouseX(), y = event.getMouseY();
         var geometry = layout();
+        var mc = Minecraft.getInstance();
+        if (geometry.fuelSlot().contains(x, y)) {
+            if ((button == 0 || button == 1) && fuelSlot != null && fuelSlot.isActive() && mc.gameMode != null) {
+                ClickType type = mc.hasShiftDown() ? ClickType.QUICK_MOVE : ClickType.PICKUP;
+                mc.gameMode.handleInventoryMouseClick(screen.getMenu().containerId, fuelSlot.index, button, type, mc.player);
+            }
+            return;
+        }
+        if (button != 0) return;
         if (geometry.maxFirst() > 0 && geometry.track().contains(event.getMouseX(), event.getMouseY())) {
             scrollGrab = geometry.thumb().contains(event.getMouseX(), event.getMouseY()) ? event.getMouseY() - geometry.thumb().y() : geometry.thumb().height() / 2.0;
             STATE.first(geometry.offsetAt(event.getMouseY(), scrollGrab)); return;
         }
-        int index = geometry.indexAt(event.getMouseX(), event.getMouseY());
-        if (index >= 0) STATE.craft(STATE.entries().get(index).targetId(), Minecraft.getInstance().hasShiftDown());
+        // A quote, rank unlock or scroll can reorder the list between the rendered frame and this press.
+        if (frame == null || !frame.geometry().equals(geometry) || frame.run() != STATE.view().run()) return;
+        int index = geometry.indexAt(x, y);
+        if (index < 0) return;
+        var shown = frame.entries().get(index);
+        var tile = geometry.tiles().get(index - geometry.first());
+        var carried = screen.getMenu().getCarried();
+        if (PotionPaletteLayout.card(tile, shown.materials().size()).star().contains(x, y)) {
+            if (carried.isEmpty()) {
+                favorites.toggle(shown.targetId());
+                STATE.favorites(favorites.keys());
+                STATE.first(0);
+                frame = null;
+            }
+            return;
+        }
+        if (frame.revision() != STATE.view().revision()) return;
+        if (!carried.isEmpty() && !ItemStack.isSameItemSameComponents(carried, shown.output())) return;
+        STATE.craft(shown.targetId(), mc.hasShiftDown());
     }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void release(ScreenEvent.MouseButtonReleased.Pre event) {

@@ -357,6 +357,7 @@ public final class PotionCraftingGameTests {
     }
 
     public static void paletteCursor(GameTestHelper h) {
+        equipmentAndBrewingFuel(h);
         ingredientQuotes(h);
         vitalityRanks(h);
         try(var f=new Fixture(h,Long.MAX_VALUE-3203)) {
@@ -467,6 +468,61 @@ public final class PotionCraftingGameTests {
         f.check(debits.equals(quoted),"Every displayed quantity equals one actual native transaction debit");
         return entry;
     }
+    private static void equipmentAndBrewingFuel(GameTestHelper h) {
+        try (var f = new Fixture(h, Long.MAX_VALUE - 3964)) {
+            f.clear();
+            var player = f.p(0);
+            var inventory = player.getInventory();
+            var menu = player.inventoryMenu;
+            var hat = menu.slots.stream().filter(net.goui.cosmicdungeon.inventory.CosmeticHat.class::isInstance)
+                    .findFirst().orElseThrow();
+            var fuel = menu.slots.stream().filter(net.goui.cosmicdungeon.inventory.BrewingFuelSlot.class::isInstance)
+                    .findFirst().orElseThrow();
+            var helmet = new ItemStack(Items.DIAMOND_HELMET);
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, helmet);
+            menu.setCarried(new ItemStack(Items.STONE, 3));
+            menu.clicked(hat.index, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+            f.check(hat.getItem().is(Items.STONE) && hat.getItem().getCount() == 1 && menu.getCarried().getCount() == 2,
+                    "Placing a block stack equips one real block");
+            f.check(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD) == helmet && !hat.mayPlace(helmet),
+                    "The cosmetic slot leaves the original protective helmet equipped");
+            var achievement = player.level().getServer().getAdvancements()
+                    .get(net.goui.cosmicdungeon.achievement.CosmicAchievementIds.ANONYMITY);
+            f.check(achievement != null && player.getAdvancements().getOrStartProgress(achievement).isDone(),
+                    "A successful player equip awards Anonymity");
+            int fuelIndex = fuel.getContainerSlot();
+            f.item(0, fuelIndex, Items.BLAZE_POWDER, 62);
+            menu.setCarried(new ItemStack(Items.BLAZE_ROD, 3));
+            menu.clicked(fuel.index, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+            f.check(fuel.getItem().getCount() == 64 && menu.getCarried().getCount() == 2, "Exactly one whole rod fits");
+            f.item(0, fuelIndex, Items.BLAZE_POWDER, 63);
+            menu.clicked(fuel.index, 1, net.minecraft.world.inventory.ClickType.PICKUP, player);
+            f.check(fuel.getItem().getCount() == 63 && menu.getCarried().getCount() == 2, "No half-rod conversion");
+            menu.setCarried(ItemStack.EMPTY);
+            var loose = new ItemStack(Items.BLAZE_POWDER, 4);
+            var ground = new net.minecraft.world.entity.item.ItemEntity(f.level, player.getX(), player.getY(), player.getZ(), loose);
+            ground.setNoPickUpDelay();
+            ground.playerTouch(player);
+            f.check(fuel.getItem().getCount() == 64 && f.count(0, Items.BLAZE_POWDER) == 67,
+                    "A real ground pickup fills the dedicated slot and then stores its remainder");
+            f.check(fuel.getItem().is(Items.BLAZE_POWDER) && hat.getItem().is(Items.STONE), "Each slot owns its own stack");
+            var saved = net.goui.cosmicdungeon.dungeon.ChopTravelRecovery.encode(player,
+                    net.goui.cosmicdungeon.dungeon.ChopTravelRecovery.inventory(player));
+            var decoded = net.goui.cosmicdungeon.dungeon.ChopTravelRecovery.decode(player, saved);
+            f.check(ItemStack.matches(decoded.get(hat.getContainerSlot()), hat.getItem())
+                    && ItemStack.matches(decoded.get(fuelIndex), fuel.getItem()), "Travel snapshots restore both extra slots");
+            for (int i = 0; i < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; i++)
+                f.item(0, i, Items.DIRT, 64);
+            f.classId(0, "judicator");
+            net.goui.cosmicdungeon.inventory.BrewingFuelSlot.returnInactive(player);
+            f.check(fuel.getItem().isEmpty() && net.goui.cosmicdungeon.item.identity.ProtectedItemRecovery.pendingHere(player),
+                    "A full-inventory class change keeps personal fuel pending");
+            inventory.setItem(0, ItemStack.EMPTY);
+            f.check(net.goui.cosmicdungeon.item.identity.ProtectedItemRecovery.claim(player) == 64
+                    && inventory.getItem(0).is(Items.BLAZE_POWDER), "A non-brewer can reclaim the entire overflow");
+        }
+    }
+
     private static void ingredientQuotes(GameTestHelper h) {
         try(var f=new Fixture(h,Long.MAX_VALUE-3213)) {
             String healing="minecraft:healing_splash";f.clear();f.healing(0,1);
@@ -494,7 +550,10 @@ public final class PotionCraftingGameTests {
                     material(Items.GLOWSTONE_DUST),1,material(Items.BLAZE_POWDER),1));
             f.clear();f.healing(0,1);f.p(0).getInventory().setItem(6,ItemStack.EMPTY);SharedCrafting.forget(f.p(0));
             var missing=PotionCrafting.view(f.p(0),1).entries().stream().filter(e->e.targetId().equals(healing)).findFirst().orElseThrow();
-            f.check(missing.shared()==0&&missing.steps()==0&&missing.powders()==0&&missing.materials().isEmpty(),"Missing fuel does not invent an affordable ingredient route");
+            f.check(missing.shared() == 0 && missing.steps() == 3 && missing.powders() == 1
+                    && missing.materials().stream().anyMatch(m -> m.key().equals(material(Items.BLAZE_POWDER))
+                            && m.needed() == 1 && m.shared() == 0), "A missing refill is visible in the zero-capacity quote");
+            f.check(!PotionCrafting.craft(f.p(0), f.run, healing), "Displaying a missing route never authorizes a brew");
             f.item(0,6,Items.BLAZE_POWDER,1);
             f.check(PotionCrafting.craft(f.p(0),f.run,healing)&&f.charges(0)==17,"Actual native craft preserves seventeen fuel charges");
             f.clear();f.potion(0,0,Items.POTION,Potions.AWKWARD);f.item(0,1,Items.GLISTERING_MELON_SLICE,1);f.item(0,2,Items.GUNPOWDER,1);

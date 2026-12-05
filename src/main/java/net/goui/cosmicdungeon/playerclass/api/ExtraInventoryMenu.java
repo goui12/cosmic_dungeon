@@ -115,6 +115,8 @@ public class ExtraInventoryMenu extends AbstractCraftingMenu {
             int sx = 78; // X for offhand (tweak to your art)
             int sy = 62; // Y for offhand
             slotOffhand = this.addSlot(new Slot(inv, INV_OFFHAND, sx, sy)).index;
+            this.addSlot(new net.goui.cosmicdungeon.inventory.CosmeticHat(inv));
+            this.addSlot(new net.goui.cosmicdungeon.inventory.BrewingFuelSlot(inv));
         }
     }
 

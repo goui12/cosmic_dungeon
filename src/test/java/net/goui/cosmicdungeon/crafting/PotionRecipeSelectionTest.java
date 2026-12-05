@@ -200,16 +200,27 @@ class PotionRecipeSelectionTest {
         }
         assertEquals(0,SELECT.capacity(HEALING,justPowderAndGunpowder,0),"Displaying the shared route cannot add or reserve input stock");
     }
-    @Test void unavailableQuotesExplainNoSelectedRouteWithoutInventedRequirements() {
-        var noFuel=waterRecipe(1,0);var missing=quote(HEALING,noFuel,noFuel,0);
-        assertEquals(0,missing.own());assertEquals(0,missing.shared());assertEquals(0,missing.steps());assertEquals(0,missing.powders());
-        assertTrue(missing.materials().isEmpty());
-        var mixed=stock(potion(Items.SPLASH_POTION,Potions.AWKWARD),new ItemStack(Items.TURTLE_HELMET),new ItemStack(Items.BLAZE_POWDER));
-        var denied=quote("minecraft:turtle_master_drinkable",mixed,mixed,0);
-        assertEquals(0,denied.shared());assertTrue(denied.materials().isEmpty());
-        assertNull(CATALOG.target("minecraft:luck_splash"));assertNull(CATALOG.target("minecraft:turtle_master_splash"));
-        var lingering=stock(potion(Items.LINGERING_POTION,Potions.HEALING),new ItemStack(Items.GLOWSTONE_DUST),new ItemStack(Items.BLAZE_POWDER));
-        assertTrue(quote("minecraft:strong_healing_splash",lingering,lingering,0).materials().isEmpty());
+    @Test void unavailableQuotesIdentifyTheShortfallWithoutMakingTheRouteCraftable() {
+        var noFuel = waterRecipe(1, 0);
+        var missing = quote(HEALING, noFuel, noFuel, 0);
+        assertEquals(0, missing.own());
+        assertEquals(0, missing.shared());
+        assertEquals(3, missing.steps());
+        assertEquals(1, missing.powders());
+        var powder = missing.materials().stream().filter(m -> m.key().equals(item(Items.BLAZE_POWDER))).findFirst().orElseThrow();
+        assertEquals(1, powder.needed());
+        assertEquals(0, powder.shared());
+        assertNull(SELECT.choose(HEALING, noFuel, 0));
+        assertEquals(0, SELECT.capacity(HEALING, noFuel, 0));
+        assertEquals(required(missing), required(quote(HEALING, noFuel, noFuel, 0)));
+        assertNull(SELECT.closest("minecraft:unlisted", noFuel, 0));
+        assertNull(CATALOG.target("minecraft:luck_splash"));
+        assertNull(CATALOG.target("minecraft:turtle_master_splash"));
+        var lingering = stock(potion(Items.LINGERING_POTION, Potions.HEALING), new ItemStack(Items.GLOWSTONE_DUST), new ItemStack(Items.BLAZE_POWDER));
+        var wrongBottle = quote("minecraft:strong_healing_splash", lingering, lingering, 0);
+        assertEquals(0, wrongBottle.shared());
+        assertFalse(wrongBottle.materials().isEmpty());
+        assertEquals(0, wrongBottle.materials().getFirst().shared());
     }
 
     @Test void everyVanillaTargetAndSavedChargeProducesAConsistentBoundedSelectedQuote() {
