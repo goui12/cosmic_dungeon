@@ -265,4 +265,58 @@ class CosmicSpawnerPolicyTest {
             }
         }
     }
+
+    @Test void savedMobsRetainOneSlotAcrossReloadAndOnlyFollowMatchingWorldCopies() {
+        String world = "cosmicdungeon:dungeon_1";
+        String a = "cosmic_spawner_3_20_4", b = "cosmic_spawner_4_20_4";
+        var slots = new SpawnerOccupants().scope(world);
+        var first = UUID.randomUUID();
+        var other = UUID.randomUUID();
+        slots.claim(a, first);
+        slots.claim(a, first);
+        slots.claim(b, other);
+        var saved = SpawnerOccupants.CODEC.encodeStart(NbtOps.INSTANCE, slots).getOrThrow();
+        var restored = SpawnerOccupants.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().scope(world);
+        assertEquals(1, restored.count(a));
+        assertEquals(1, restored.count(b));
+        restored.claim(a, first);
+        assertEquals(1, restored.count(a));
+        restored.claim(b, first);
+        assertEquals(0, restored.count(a));
+        assertEquals(2, restored.count(b));
+        restored.release(other);
+        restored.release(other);
+        assertEquals(1, restored.count(b));
+        var copy = SpawnerOccupants.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow()
+                .scope("cosmicdungeon:dungeon_instance_04_run_900");
+        assertEquals(0, copy.count(a));
+        assertEquals(0, copy.count(b));
+        String physical = "cosmicdungeon:dungeon_instance_04_run_901";
+        var mapping = Map.of(world,physical,world+"_nether",physical+"_nether");
+        var admitted = SpawnerOccupants.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().bind(physical,mapping);
+        assertEquals(1,admitted.count(a));
+        assertEquals(1,admitted.count(b));
+        var tag = new CompoundTag();
+        tag.putString(CosmicSpawnerEntities.DIMENSION,world);
+        var clone = tag.copy();
+        admitted.copiedEntity(clone);
+        assertEquals(physical,clone.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        assertEquals(world,tag.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        var nether = new SpawnerOccupants().bind(physical+"_nether",mapping);
+        var traveler = tag.copy();
+        nether.copiedEntity(traveler);
+        assertEquals(physical,traveler.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        nether.copiedEntity(traveler);
+        assertEquals(physical,traveler.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        assertEquals(0,nether.count(a));
+        admitted.claim(a,first);
+        assertEquals(1,admitted.count(a));
+        admitted.release(first);
+        var again = SpawnerOccupants.CODEC.parse(NbtOps.INSTANCE,
+                SpawnerOccupants.CODEC.encodeStart(NbtOps.INSTANCE,admitted).getOrThrow()).getOrThrow().bind(physical,mapping);
+        assertEquals(0,again.count(a));
+        assertEquals(1,again.count(b));
+        assertEquals(1,slots.count(a));
+        assertEquals(1, restored.count(b));
+    }
 }

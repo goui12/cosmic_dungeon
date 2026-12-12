@@ -45,8 +45,10 @@ public final class RegionEnvironment {
             if (matches.isEmpty()) return false;
             var r = data.effectiveRegionFromList(matches);
             if (!special && (!data.rule(r, "explode").value() || mob && !data.rule(r, "mobgrief").value())) return true;
-            return !data.rule(r, "spawners").value() && (special || level.hasChunkAt(pos)
-                    && level.getBlockState(pos).is(ModBlocks.COSMIC_MOB_SPAWNER.get()));
+            if (!special && (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(ModBlocks.COSMIC_MOB_SPAWNER.get()))) return false;
+            return !data.rule(r, "spawners").value() || !level.hasChunkAt(pos)
+                    || !(level.getBlockEntity(pos) instanceof net.goui.cosmicdungeon.block.entity.CosmicSpawnerBlockEntity spawner)
+                    || !spawner.isOrdinaryDestructible();
         });
     }
 

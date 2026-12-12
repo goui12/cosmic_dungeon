@@ -93,7 +93,7 @@ public final class DungeonInstanceWorlds {
         for (var pair : mapping.entrySet()) {
             if (server.getLevel(pair.getValue()) == null) {
                 long openStart=DungeonStartupTiming.start();
-                try{open(pair.getKey(),pair.getValue());}
+                try{open(pair.getKey(),pair.getValue(),mapping);}
                 finally{DungeonStartupTiming.record(DungeonStartupTiming.Phase.WORLD_OPEN,openStart,1);}
             }
         }
@@ -101,6 +101,11 @@ public final class DungeonInstanceWorlds {
 
     @SuppressWarnings("deprecation")
     void open(ResourceKey<Level> template, ResourceKey<Level> physical) throws IOException {
+        open(template, physical, Map.of(template,physical));
+    }
+
+    private void open(ResourceKey<Level> template, ResourceKey<Level> physical,
+                      Map<ResourceKey<Level>, ResourceKey<Level>> mapping) throws IOException {
         if (closing.containsKey(physical)) throw new IOException("Instance close is still pending: " + physical.location());
         var access = (DungeonServerAccess) server;
         var stem = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM)
@@ -115,6 +120,7 @@ public final class DungeonInstanceWorlds {
                 List.of(), false, server.overworld().getRandomSequences());
         server.forgeGetWorldMap().put(physical, level);
         server.markWorldsDirty();
+        net.goui.cosmicdungeon.block.entity.CosmicSpawnerEntities.openedInstance(level, mapping);
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
     }
 

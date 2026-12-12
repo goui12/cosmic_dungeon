@@ -98,6 +98,16 @@ class SpawnerEditorPreservationTest {
         var b=a.copy();b.putInt("Delay",99);assertEquals(SpawnerEditorConfig.comparable(a),SpawnerEditorConfig.comparable(b));
         b.putInt("MinSpawnDelay",50);assertNotEquals(SpawnerEditorConfig.comparable(a),SpawnerEditorConfig.comparable(b));
     }
+    private static String hoverName(CosmicSpawnerBlockEntity source) {
+        var safe = SpawnerEditorService.hoverDetails(source, lookup());
+        assertFalse(safe.contains("SpawnPotentials"));
+        var detail = safe.getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity");
+        assertTrue(java.util.Set.of("CustomName").containsAll(detail.keySet()));
+        var detached = be();
+        load(detached, safe);
+        assertFalse(detached.isReadOnly());
+        return detached.getSpawnerDisplayMobName();
+    }
     @Test void nativeFallbackNameAndClearingAgreeAcrossEditorAndHoverAfterReload() {
         var block = be();
         var source = block.saveWithoutMetadata(lookup());
@@ -110,10 +120,12 @@ class SpawnerEditorPreservationTest {
         source.put("SpawnData", spawn);
         load(block, source);
         assertEquals("Tot", block.getSpawnerDisplayMobName());
+        assertEquals("Tot", hoverName(block));
         assertEquals("Tot", SpawnerEditorConfig.read(block, source).name());
         var named = SpawnerEditorConfig.rename(source, "Tater");
         load(block, named);
         assertEquals("Tater", block.effectiveMobName().getString());
+        assertEquals("Tater", hoverName(block));
         assertEquals("Tater", SpawnerEditorConfig.read(block, named).name());
         var cleared = SpawnerEditorConfig.rename(named, "");
         assertFalse(cleared.getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").contains("CustomName"));
@@ -121,6 +133,7 @@ class SpawnerEditorPreservationTest {
         cleared.put("SpawnData", spawn.copy());
         load(block, cleared);
         assertEquals("unnamed", block.getSpawnerDisplayMobName());
+        assertEquals("unnamed", hoverName(block));
         assertEquals("", SpawnerEditorConfig.read(block, cleared).name());
         assertNull(block.effectiveMobName());
     }

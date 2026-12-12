@@ -30,7 +30,7 @@ public final class DoorLockHandler {
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Level level = event.getLevel();
-        if (level.isClientSide()) return;
+        if (level.isClientSide() || event.isCanceled() || event.getUseBlock() == net.minecraft.util.TriState.FALSE) return;
 
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);

@@ -147,7 +147,7 @@ public final class SpawnerPresetFileStore {
         if(min<1||max<min||max>32767||cap<0||cap>32767)throw new IllegalArgumentException("Invalid preset spawn limits.");
         String problem = SpawnerSaveShape.problem(config);
         if (!problem.isEmpty()) throw new IllegalArgumentException("Unsupported or malformed " + problem + " is read-only.");
-        for(String key:List.of("SpawnCount","MaxNearbyEntities","RequiredPlayerRange","SpawnRange"))
+        for(String key:List.of("SpawnCount","MaxNearbyEntities","SpawnRange"))
             if(config.contains(key)&&(config.getIntOr(key,-1)<0||config.getIntOr(key,0)>32767))throw new IllegalArgumentException("Invalid native spawn limit: "+key);
         if(config.toString().length()>65536)throw new IllegalArgumentException("Preset configuration exceeds editor limit.");
     }

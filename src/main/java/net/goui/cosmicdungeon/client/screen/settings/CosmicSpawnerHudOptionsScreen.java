@@ -70,7 +70,7 @@ public final class CosmicSpawnerHudOptionsScreen extends Screen {
                 bool("Delay", SpawnerHudClientConfig.DELAY),
                 bool("Spawn Count", SpawnerHudClientConfig.SPAWN_COUNT),
                 bool("Required Player Range", SpawnerHudClientConfig.REQUIRED_PLAYER_RANGE),
-                bool("Max Nearby Entities", SpawnerHudClientConfig.MAX_NEARBY_ENTITIES),
+                bool("Legacy nearby limit (inactive)", SpawnerHudClientConfig.MAX_NEARBY_ENTITIES),
                 bool("Preset Present", SpawnerHudClientConfig.PRESET_PRESENT),
                 bool("Equipment", SpawnerHudClientConfig.EQUIPMENT),
                 intCycle("Max Width", SpawnerHudClientConfig.MAX_WIDTH, 160, 220, 280, 340),

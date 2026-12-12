@@ -4,6 +4,8 @@ import java.util.*;
 import net.goui.cosmicdungeon.Config;
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -14,7 +16,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Server-only derived index. Native Tags remain authoritative, including legacy placed spawners.
- * Native visibility admission, tag edits, health changes and removal maintain exact alive counts.
+ * Visibility controls live edits. Separate saved UUIDs keep slots reserved when chunks unload.
  * Presets apply immediately on admission; later repair of authored equipment is fairly budgeted.
  */
 @EventBusSubscriber(modid = CosmicDungeonMod.MOD_ID)
@@ -24,7 +26,7 @@ public final class CosmicSpawnerEntities {
     private static final Map<ServerLevel, SpawnerMembership<Entity>> LEVELS = new IdentityHashMap<>();
     private static final SpawnerMaintenanceQueue<CosmicSpawnerBlockEntity> MAINTENANCE = new SpawnerMaintenanceQueue<>();
 
-    private static final String DIMENSION = "cosmicdungeon:spawner_dimension";
+    static final String DIMENSION = "cosmicdungeon:spawner_dimension";
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final Map<ServerLevel, Audit> AUDITS = new IdentityHashMap<>();
 
@@ -53,6 +55,12 @@ public final class CosmicSpawnerEntities {
         return true;
     }
 
+    public static void openedInstance(ServerLevel level, Map<ResourceKey<Level>, ResourceKey<Level>> mapping) {
+        var dimensions = new HashMap<String,String>();
+        mapping.forEach((source, physical) -> dimensions.put(source.location().toString(), physical.location().toString()));
+        SpawnerOccupants.opened(level, dimensions);
+    }
+
     private static boolean sameDimension(Entity entity) {
         var data = entity.getPersistentData();
         return !data.contains(DIMENSION) || entity.level().dimension().location().toString().equals(data.getStringOr(DIMENSION, ""));
@@ -76,6 +84,8 @@ public final class CosmicSpawnerEntities {
         var index = LEVELS.get(level);
         if (tags.size() > 1) AUDITS.computeIfAbsent(level, ignored -> new Audit()).record(level, entity, tags);
         if (tags.size() != 1 || !sameDimension(entity)) {
+            if ((index != null && index.contains(entity.getUUID(), entity)) || tags.size() > 1)
+                SpawnerOccupants.get(level).release(entity.getUUID());
             if (index != null) {
                 index.remove(entity.getUUID(), entity);
                 if (index.size() == 0) LEVELS.remove(level);
@@ -84,6 +94,9 @@ public final class CosmicSpawnerEntities {
         }
         if (index == null) { index = new SpawnerMembership<>(); LEVELS.put(level, index); }
         index.put(entity.getUUID(), entity, tags, entity.isAlive());
+        var data = entity.getPersistentData();
+        if (!data.contains(DIMENSION)) data.putString(DIMENSION, level.dimension().location().toString());
+        updateSlot(level, entity, tags.iterator().next());
         // Admission is already bounded by native spawning/loading; never load the owning chunk.
         for (String tag : tags) {
             BlockPos pos = position(tag);
@@ -97,7 +110,34 @@ public final class CosmicSpawnerEntities {
     public static void healthChanged(Entity entity) {
         if (!(entity.level() instanceof ServerLevel level)) return;
         var index = LEVELS.get(level);
-        if (index != null) index.alive(entity.getUUID(), entity, entity.isAlive());
+        if (index != null && index.contains(entity.getUUID(), entity)) {
+            index.alive(entity.getUUID(), entity, entity.isAlive());
+            updateSlot(level, entity, soleOwner(entity));
+        }
+    }
+    private static void updateSlot(ServerLevel level, Entity entity, String source) {
+        var slots = SpawnerOccupants.get(level);
+        if (source != null && entity.isAlive() && !entity.getPersistentData().contains(SpawnerBossGroups.TEST_SOURCE))
+            slots.claim(source, entity.getUUID());
+        else slots.release(entity.getUUID());
+    }
+
+    /** Removal due to unloading, dimension transfer or server shutdown keeps the original slot. */
+    public static void destroyed(Entity entity, Entity.RemovalReason reason) {
+        if (!reason.shouldDestroy() || entity.isRemoved() || !(entity.level() instanceof ServerLevel level)
+                || !CosmicSpawnerAwareness.managed(entity)) return;
+        var key = entity.getPersistentData().getStringOr(DIMENSION, "");
+        if (!key.isEmpty() && !key.equals(level.dimension().location().toString())) {
+            var id = net.minecraft.resources.ResourceLocation.tryParse(key);
+            if (id == null) return;
+            var origin = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, id);
+            // A copied template entity must never free the original mob's development slot.
+            var slots = net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots.slotOf(level.dimension());
+            if (slots.isPresent() && !slots.equals(net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots.slotOf(origin))) return;
+            level = level.getServer().getLevel(origin);
+            if (level == null) return;
+        }
+        SpawnerOccupants.get(level).release(entity.getUUID());
     }
     public static void removed(Entity entity) {
         if (!(entity.level() instanceof ServerLevel level)) return;
@@ -113,7 +153,7 @@ public final class CosmicSpawnerEntities {
         return index != null && index.contains(entity.getUUID(), entity);
     }
     public static int count(ServerLevel level, String tag) {
-        var index = LEVELS.get(level); return index == null ? 0 : index.alive(tag);
+        return SpawnerOccupants.get(level).count(tag) + (SpawnerBossGroups.occupied(level, tag) ? 1 : 0);
     }
     public static void request(CosmicSpawnerBlockEntity spawner, ServerLevel level, String tag) {
         var index = LEVELS.get(level);

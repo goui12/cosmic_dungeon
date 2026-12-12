@@ -53,6 +53,8 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     private String readOnlyField = "";
     private SpawnerNativeExtras nativeExtras;
     public boolean isReadOnly() { return !readOnlyField.isEmpty(); }
+    /** An unsupported save cannot prove that this is an ordinary spawner. */
+    public boolean isOrdinaryDestructible() { return !isReadOnly() && !isBossOneShot(); }
     String readOnlyField() { return readOnlyField; }
     private CompoundTag unknownFields = new CompoundTag();
     private static final java.util.Set<String> KNOWN_FIELDS = java.util.Set.of(DATA_VERSION_KEY,

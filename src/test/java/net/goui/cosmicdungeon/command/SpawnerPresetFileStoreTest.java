@@ -150,4 +150,34 @@ class SpawnerPresetFileStoreTest {
             }
         }
     }
+
+    @Test void signedActivationRangeAndNativeWrapperValidation() {
+        var t = config();
+        t.putShort("RequiredPlayerRange",(short)-1);
+        var data = new CompoundTag();
+        var mob = new CompoundTag();
+        mob.putString("id","zombie");
+        mob.put("equipment",new CompoundTag()); // Arbitrary mob gear is independent of a spawn table.
+        data.put("entity",mob);
+        t.put("SpawnData",data);
+        var before = t.copy();
+        SpawnerPresetFileStore.validateEditorSnapshot(t);
+        var decoded = SpawnerPresetFileStore.decode(SpawnerPresetFileStore.encode(t,new JsonObject()));
+        assertEquals(before,decoded.configuration());
+        assertEquals(before,t);
+        data.put("equipment",new CompoundTag());
+        assertThrows(IllegalArgumentException.class,()->SpawnerPresetFileStore.validate(t));
+        data.remove("equipment");
+        var rules = new CompoundTag();
+        rules.putString("sky_light_limit","bad");
+        data.put("custom_spawn_rules",rules);
+        assertThrows(IllegalArgumentException.class,()->SpawnerPresetFileStore.validate(t));
+        data.remove("custom_spawn_rules");
+        var row = new CompoundTag();
+        row.put("data",data.copy());
+        var rows = new ListTag();
+        rows.add(row);
+        t.put("SpawnPotentials",rows);
+        assertThrows(IllegalArgumentException.class,()->SpawnerPresetFileStore.validate(t));
+    }
 }

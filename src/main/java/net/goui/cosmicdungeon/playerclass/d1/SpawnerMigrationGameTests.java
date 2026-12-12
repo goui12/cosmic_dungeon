@@ -26,6 +26,13 @@ public final class SpawnerMigrationGameTests {
             var entity=new CompoundTag();entity.putString("id","minecraft:zombie");entity.putString("AuthoredMarker","keep");
             var spawn=new CompoundTag();spawn.put("entity",entity);image.put("SpawnData",spawn);
             spawn.putString("author_annotation","keep");
+            var table = new CompoundTag();
+            table.putString("loot_table","minecraft:empty");
+            table.putString("creator_note","original");
+            spawn.put("equipment",table);
+            var limits = new CompoundTag();
+            limits.putString("creator_note","hidden hallway");
+            spawn.put("custom_spawn_rules",limits);
             var weighted=new CompoundTag();weighted.putLong("author_weight",7654L);weighted.putInt("weight",7);weighted.put("data",spawn.copy());
             var choices=new ListTag();choices.add(weighted);image.put("SpawnPotentials",choices);
             be.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,f.level.registryAccess(),image));
@@ -57,7 +64,17 @@ public final class SpawnerMigrationGameTests {
                 future.putInt(CosmicSpawnerBlockEntity.DATA_VERSION_KEY, 999);
                 var malformed = image.copy();
                 malformed.getCompoundOrEmpty("SpawnerPreset").putString("presetVersion", "bad");
-                for (var original : java.util.List.of(future, malformed)) {
+                var invalidTable = image.copy();
+                invalidTable.getCompoundOrEmpty("SpawnData").put("equipment",new CompoundTag());
+                var invalidLight = image.copy();
+                var rules = new CompoundTag();
+                rules.putInt("block_light_limit", 21);
+                invalidLight.getCompoundOrEmpty("SpawnData").put("custom_spawn_rules", rules);
+                var wrongType = image.copy();
+                wrongType.getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("custom_spawn_rules").putString("sky_light_limit","bad");
+                var missingWeight = image.copy();
+                ((CompoundTag)missingWeight.getListOrEmpty("SpawnPotentials").get(0)).remove("weight");
+                for (var original : java.util.List.of(future, malformed, invalidTable, invalidLight, wrongType, missingWeight)) {
                     var raw = original.copy();
                     for (int i = 0; i < 2; i++) {
                         var preserved = new CosmicSpawnerBlockEntity(pos, be.getBlockState());

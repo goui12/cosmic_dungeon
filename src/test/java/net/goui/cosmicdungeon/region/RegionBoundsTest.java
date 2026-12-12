@@ -67,4 +67,11 @@ class RegionBoundsTest {
             assertEquals(0, buf.readableBytes());
         } finally { raw.release(); }
     }
+
+    @Test void bothGenerationsOfPhysicalRunsRejectCreationWhileTemplatesRemainEditable() {
+        assertTrue(RegionAuthoring.temporary("cosmicdungeon:dungeon_instance_01"));
+        assertTrue(RegionAuthoring.temporary("cosmicdungeon:dungeon_instance_03_run_35_nether"));
+        assertFalse(RegionAuthoring.temporary("cosmicdungeon:dungeon_1"));
+        assertFalse(RegionAuthoring.temporary("minecraft:overworld"));
+    }
 }

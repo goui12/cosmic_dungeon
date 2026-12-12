@@ -68,6 +68,6 @@ final class CosmicSpawnerFireworks {
         }
     }
     private static boolean destructibleSpawner(ServerLevel level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof CosmicSpawnerBlockEntity spawner && !spawner.isBossOneShot();
+        return level.getBlockEntity(pos) instanceof CosmicSpawnerBlockEntity spawner && spawner.isOrdinaryDestructible();
     }
 }

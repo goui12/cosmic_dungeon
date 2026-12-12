@@ -1,4 +1,4 @@
-# Spawner Systems (Developer) — 1.5
+# Spawner Systems (Developer) — 1.9
 
 ## Cosmic spawner runtime model
 
@@ -163,12 +163,18 @@ Each new mob waits independently until it detects a visible survival/adventure p
 within eight blocks or takes direct damage from a living attacker. Checks run every ten
 ticks; old fighting mobs' target alerts do not wake reinforcements. Goal and brain AI
 share the gate. Optional per-mob activation metadata survives reload. Naturally spawned
-mobs are unaffected. Idle/fighting members share the existing live cap; passenger groups
-must fit the available cap before admission. Native chunk-visibility counting is retained.
-When the tagged SpawnerMobCap is disabled (zero), the authored native MaxNearbyEntities
-limit still applies to the exact entity class within the saved SpawnRange. Reaching
-that limit resets the normal spawn delay. A positive tagged cap uses per-spawner
-membership instead of unrelated nearby mobs. No saved fields or formats change.
+mobs are unaffected. An idle mob and a fighting mob each occupy a slot. An ordinary
+passenger group must fit the available cap before admission. Each boss group occupies
+one slot until its last member is gone. A cap of zero disables both count limits.
+The old MaxNearbyEntities value stays in saved data for compatibility.
+
+Each dimension records ordinary occupants in `cosmicdungeon_spawner_occupants_v1`.
+A mob keeps its slot when it wanders out of sight, unloads or survives a restart.
+Death and despawn release it. A repeated load of the same UUID uses the same slot.
+A physical dungeon receives an independent copy of its template’s ordinary slots, including unloaded mobs. Live editing uses loaded entities only,
+so changing a name never loads a distant chunk. An older mob first enters this ledger
+when its chunk loads after upgrading. The upgrade never scans unloaded chunks.
+When restoring a backup, restore the dimension's entity files and saved data together.
 
 Blocked status is synchronized only on changes and is not written into world saves.
 Authored equipment, drop rules, delays, weighted potentials and boss one-shot behavior

@@ -41,6 +41,9 @@ public final class SpawnerBossGroups extends SavedData {
     private static String key(ServerLevel level, CosmicSpawnerBlockEntity owner) {
         return level.dimension().location() + "/" + owner.oneShotSpawnTag();
     }
+    static boolean occupied(ServerLevel level, String tag) {
+        return get(level).occupied(level.dimension().location() + "/" + tag);
+    }
     boolean occupied(String source) { return groups.containsKey(source); }
     void add(String source, UUID member) {
         if (groups.computeIfAbsent(source, ignored -> new HashSet<>()).add(member)) setDirty();
@@ -70,6 +73,7 @@ public final class SpawnerBossGroups extends SavedData {
         for (var member : members) {
             member.getPersistentData().putString(TEST_SOURCE, source);
             groups.add(source, member.getUUID());
+            SpawnerOccupants.get(level).release(member.getUUID());
         }
     }
     public static void removed(Entity member, Entity.RemovalReason reason) {
@@ -97,6 +101,8 @@ public final class SpawnerBossGroups extends SavedData {
     public static void onLoad(EntityJoinLevelEvent event) {
         if (!event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level)) return;
         var entity = event.getEntity();
-        if (CosmicSpawnerAwareness.managed(entity) && excludeFromRun(level.dimension(), entity.getPersistentData())) event.setCanceled(true);
+        if (!CosmicSpawnerAwareness.managed(entity) || DungeonInstanceSlots.slotOf(level.dimension()).isEmpty()) return;
+        if (excludeFromRun(level.dimension(), entity.getPersistentData())) event.setCanceled(true);
+        else SpawnerOccupants.get(level).copiedEntity(entity.getPersistentData());
     }
 }
