@@ -99,7 +99,7 @@ class CosmicSpawnerPolicyTest {
         var restored=spawner();load(restored,saved);
         assertEquals(19,restored.getSpawnerSpawnRange());assertEquals(7,restored.getSpawnerSpawnCount());
         assertEquals(81,restored.getSpawnerMinSpawnDelay());assertEquals(119,restored.getSpawnerMaxSpawnDelay());
-        assertEquals(55,restored.getSpawnerDelayTicks());assertEquals(23,restored.getSpawnerMobCap());
+        assertEquals(55,restored.getSpawnerDelayTicks());assertEquals(1,restored.getSpawnerMobCap());
         assertTrue(restored.isBossOneShot());assertFalse(restored.hasBossSpawned());
         assertTrue(ItemStack.matches(sword,restored.getSpawnerPreset().getEquipment(CosmicSpawnerPreset.Slot.MAINHAND)));
         assertEquals(0.35F,restored.getSpawnerPreset().getDropChance(CosmicSpawnerPreset.Slot.MAINHAND));
@@ -127,33 +127,85 @@ class CosmicSpawnerPolicyTest {
         assertFalse(CosmicSpawnerAwareness.detects(4,false,true));
         assertFalse(CosmicSpawnerAwareness.detects(4,true,false));
     }
-    @Test void legacyNearbyCapRemainsEffectiveAfterReload() {
-        var saved=spawner().saveWithoutMetadata(lookup());
+    @Test void legacyNearbyNumbersRoundTripWithoutLimitingUnlimitedSpawns() {
+        var saved = spawner().saveWithoutMetadata(lookup());
         saved.remove(CosmicSpawnerBlockEntity.DATA_VERSION_KEY);
-        saved.putInt("SpawnerMobCap",0);
-        saved.putShort("MaxNearbyEntities",(short)6);
-        saved.putShort("SpawnRange",(short)9);
-        var be=spawner();load(be,saved);
-        assertFalse(CosmicSpawnerRuntime.nativeCapReached(be,()->5));
-        assertTrue(CosmicSpawnerRuntime.nativeCapReached(be,()->6));
-        assertTrue(CosmicSpawnerRuntime.nativeCapReached(be,()->7));
-        var restored=spawner();load(restored,be.saveWithoutMetadata(lookup()));
-        assertEquals(6,restored.getSpawnerMaxNearbyEntities());
-        assertEquals(9,restored.getSpawnerSpawnRange());
-        assertTrue(CosmicSpawnerRuntime.nativeCapReached(restored,()->6));
+        saved.putInt("SpawnerMobCap", 0);
+        saved.putShort("MaxNearbyEntities", (short) 6);
+        saved.putShort("SpawnRange", (short) 9);
+        var be = spawner();
+        load(be, saved);
+        var restored = spawner();
+        load(restored, be.saveWithoutMetadata(lookup()));
+        assertEquals(6, restored.getSpawnerMaxNearbyEntities());
+        assertEquals(9, restored.getSpawnerSpawnRange());
+        assertTrue(CosmicSpawnerRuntime.fitsCap(restored.getSpawnerMobCap(), 1000, 4));
         restored.setSpawnerMaxNearbyEntities(0);
-        assertTrue(CosmicSpawnerRuntime.nativeCapReached(restored,()->0));
+        assertTrue(CosmicSpawnerRuntime.fitsCap(restored.getSpawnerMobCap(), 0, 4));
+        restored.setSpawnerMobCap(5);
+        assertTrue(CosmicSpawnerRuntime.fitsCap(restored.getSpawnerMobCap(), 4, 1));
+        assertFalse(CosmicSpawnerRuntime.fitsCap(restored.getSpawnerMobCap(), 5, 1));
     }
-    @Test void customTaggedCapDoesNotCountUnrelatedNearbyMobs() {
-        var be=spawner();be.setSpawnerMobCap(5);
-        be.setSpawnerMaxNearbyEntities(1);
-        assertFalse(CosmicSpawnerRuntime.nativeCapReached(be,()->{
-            fail("custom cap must not query unrelated nearby mobs");
-            return 100;
-        }));
-        assertTrue(CosmicSpawnerRuntime.fitsCap(5,4,1));
-        assertFalse(CosmicSpawnerRuntime.fitsCap(5,5,1));
+
+    @Test void fourAdjacentSpawnersCountTheirOwnTwelveSpiders() {
+        var members = new SpawnerMembership<Object>();
+        members.put(UUID.randomUUID(), new Object(), Set.of(), true);
+        for (int i = 0; i < 4; i++) {
+            var owner = "cosmic_spawner_" + i + "_60_1";
+            for (int j = 0; j < 3; j++) {
+                assertTrue(CosmicSpawnerRuntime.fitsCap(3, members.alive(owner), 1));
+                members.put(UUID.randomUUID(), new Object(), Set.of(owner), true);
+            }
+            assertFalse(CosmicSpawnerRuntime.fitsCap(3, members.alive(owner), 1));
+        }
+        assertEquals(12, members.size());
     }
+
+    @Test void bossCapIsLockedUntilDisabledAndDoesNotRestoreTheOldValue() {
+        var be = spawner();
+        be.setSpawnerMobCap(12);
+        be.setBossOneShot(true);
+        assertEquals(1, be.getSpawnerMobCap());
+        be.setSpawnerMobCap(0);
+        assertEquals(1, be.getSpawnerMobCap());
+        be.setBossOneShot(false);
+        assertEquals(1, be.getSpawnerMobCap());
+        be.setSpawnerMobCap(7);
+        assertEquals(7, be.getSpawnerMobCap());
+    }
+
+    @Test void onlyARegisteredActivePhysicalSlotConsumesAndOnlyTestMembersAreExcluded() {
+        var instance = net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots.primary(1);
+        var dev = net.minecraft.world.level.Level.OVERWORLD;
+        for (var state : net.goui.cosmicdungeon.dungeon.DungeonRunState.values()) {
+            assertEquals(state == net.goui.cosmicdungeon.dungeon.DungeonRunState.ACTIVE,
+                    SpawnerBossGroups.active(instance, 1, state));
+            assertFalse(SpawnerBossGroups.active(dev, 1, state));
+            assertFalse(SpawnerBossGroups.active(instance, 2, state));
+        }
+        var data = new CompoundTag();
+        assertFalse(SpawnerBossGroups.excludeFromRun(instance, data));
+        data.putString(SpawnerBossGroups.TEST_SOURCE, "template/cosmic_spawner_3_1_2");
+        assertTrue(SpawnerBossGroups.excludeFromRun(instance, data));
+        assertFalse(SpawnerBossGroups.excludeFromRun(dev, data));
+    }
+
+    @Test void mountedBossSurvivesReloadUntilTheLastOriginalMemberLeaves() {
+        var group = new SpawnerBossGroups();
+        String source = "template/cosmic_spawner_0_1_2";
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        group.add(source, a);
+        group.add(source, b);
+        var encoded = SpawnerBossGroups.CODEC.encodeStart(NbtOps.INSTANCE, group).getOrThrow();
+        var loaded = SpawnerBossGroups.CODEC.parse(NbtOps.INSTANCE, encoded).getOrThrow();
+        assertTrue(loaded.occupied(source));
+        loaded.release(source, b);
+        loaded.release(source, b);
+        assertTrue(loaded.occupied(source));
+        loaded.release(source, a);
+        assertFalse(loaded.occupied(source));
+    }
+
     @Test void passengerGroupsCannotOverflowTheLivingCap() {
         assertTrue(CosmicSpawnerRuntime.fitsCap(5,3,2));
         assertFalse(CosmicSpawnerRuntime.fitsCap(5,4,2));

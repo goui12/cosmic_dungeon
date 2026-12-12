@@ -150,7 +150,13 @@ public final class CosmicSpawnerGameTests {
                         "Protected authored block-entity data remains byte-equivalent");
                 int bottles=f.newDrops().stream().filter(i->i.getItem().is(Items.EXPERIENCE_BOTTLE))
                         .mapToInt(i->i.getItem().getCount()).sum();
-                f.check(bottles>=6&&bottles<=10,"Two spawners use existing three-to-five XP bottle loot; observed "+bottles+" new bottles");
+                f.check(bottles == 0 && f.newDrops().stream().noneMatch(i -> i.getItem().is(ModBlocks.COSMIC_MOB_SPAWNER.get().asItem())),
+                        "Two ordinary spawners drop neither bottles nor spawner items");
+                var mined = f.spawner(5, 1, 5);
+                f.check(f.level.destroyBlock(mined, true, f.player), "Ordinary player-attributed mining breaks the spawner");
+                f.check(f.newDrops().stream().noneMatch(i -> i.getItem().is(Items.EXPERIENCE_BOTTLE)
+                                || i.getItem().is(ModBlocks.COSMIC_MOB_SPAWNER.get().asItem())),
+                        "Ordinary destruction must also leave no bottles or block item");
                 f.spawner(-2,0,0);D1RocketAbilities.explode(shot,f.level);
                 f.check(f.remains(exposed),"Repeated callback cannot destroy more blocks or duplicate drops");
                 var canceled=f.rocket(hired?f.merc:f.player);

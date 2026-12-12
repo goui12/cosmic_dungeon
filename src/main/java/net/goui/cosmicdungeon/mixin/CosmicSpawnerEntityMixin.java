@@ -15,6 +15,7 @@ public abstract class CosmicSpawnerEntityMixin {
     private void cosmicdungeon$spawnerUnloaded(CallbackInfo info) { CosmicSpawnerEntities.removed((Entity)(Object)this); }
     @Inject(method = "setRemoved", at = @At("HEAD"))
     private void cosmicdungeon$spawnerRemoved(Entity.RemovalReason reason, CallbackInfo info) {
+        net.goui.cosmicdungeon.block.entity.SpawnerBossGroups.removed((Entity)(Object)this, reason);
         CosmicSpawnerEntities.removed((Entity)(Object)this);
     }
     @Inject(method = {"addTag", "removeTag"}, at = @At("RETURN"))

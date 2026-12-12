@@ -8,7 +8,9 @@ Spawner behavior is driven by `cosmic_mob_spawner` block entities and optional p
 - Presets can define equipment by slot.
 - New spawners start with an empty item drop table.
 - Delay commands use a requested tick target to derive the configured min/max range; the HUD shows that stable range only.
-- Optional boss one-shot flag and per-spawner mob cap are available.
+- Each cap counts living mobs belonging to this block. Zero is unlimited. Nearby wild mobs and neighboring blocks have no effect.
+- Boss mode sets and locks the cap at one. Turning it off leaves one editable. In a development world the original group must die or despawn before another can appear. Dismounting or unloading a chunk does not release the group.
+- A successful boss spawn consumes the block only in an active physical dungeon. Developer test bosses are excluded when snapshot entities enter an instance. The development world, archived files and hand-placed enemies stay intact.
 - Every mob spawned by a Cosmic Mob Spawner receives a stable `cosmic_spawner_<x>_<y>_<z>` entity tag at spawn time, even when the spawner uses only a base entity and has no preset, boss flag, or mob cap. This server-side marker is used by [Dungeon Group Split](../DungeonLifecycle/Dungeon_Group_Split.md) and per-spawner mob counting.
 
 ## Authoring workflow

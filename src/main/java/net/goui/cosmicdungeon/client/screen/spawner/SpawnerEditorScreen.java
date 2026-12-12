@@ -267,8 +267,9 @@ public final class SpawnerEditorScreen extends Screen {
         int x = layout.contentX(), y = layout.contentY(), w = (layout.contentWidth() - 10) / 2;
         number("Mob scale", x, y, w, state.mobScale(), state::mobScale,
                 "Size of newly spawned mobs, from 0.0625 to 4. Enter 0.5 for half size or 1 for the authored size.");
-        number("Living mob cap", x + w + 10, y, w, state.cap(), state::cap,
-                "Maximum simultaneously living mobs from this spawner. Zero means uncapped.");
+        captions.add(new Caption("Living mob cap", x + w + 10, y));
+        field(x + w + 10, y + 12, w, state.cap(), state.boss() ? "A boss group takes one slot. Disable boss mode to edit."
+                : "Living mobs from this block only. Zero means unlimited.", 10, state::cap).setEditable(!state.boss());
         number("Min delay (ticks)", x, y + 40, w, state.minDelay(), state::minDelay,
                 "Lower bound of the spawn delay in ticks. Twenty ticks is one second.");
         number("Max delay (ticks)", x + w + 10, y + 40, w, state.maxDelay(), state::maxDelay,
@@ -281,7 +282,7 @@ public final class SpawnerEditorScreen extends Screen {
         toggle("Invulnerable", x, y + 26, w, state::invulnerable, state::invulnerable, "Make the spawned entity invulnerable.");
         toggle("Persistent", x + w + 10, y + 26, w, state::persistent, state::persistent, "Prevent natural despawning.");
         toggle("Boss one-shot", x + w + 10, y + 52, w, state::boss, state::boss,
-                "Boss spawners release one boss only.");
+                "One group at a time during development. A successful spawn consumes the block in a dungeon run.");
         toggle("Always show name", x, y + 52, w, state::nameVisible, state::nameVisible,
                 "Keep the custom name visible. Set a custom name on the Entity page.");
     }

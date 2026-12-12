@@ -63,6 +63,7 @@ public final class SpawnerPresetFileStore {
             for(String key:source.keySet())if(!TRANSIENT.contains(key))out.put(key,source.get(key).copy());
             out.putBoolean("BossHasSpawned",false);out.putInt("Delay",out.getIntOr("MinSpawnDelay",200));
             out.remove(FILE_METADATA);if(!metadata.isEmpty())out.putString(FILE_METADATA,GSON.toJson(metadata));
+            if (out.getBooleanOr("BossOneShot", false)) out.putInt("SpawnerMobCap", 1);
             CosmicSpawnDataRules.detach(out);
             return out;
         }
@@ -80,11 +81,12 @@ public final class SpawnerPresetFileStore {
         String extras=saved.getStringOr(FILE_METADATA,"");
         if(!extras.isBlank())JsonParser.parseString(extras).getAsJsonObject().entrySet().forEach(e->{if(!FILE_KEYS.contains(e.getKey()))root.add(e.getKey(),e.getValue().deepCopy());});
         var config=saved.copy();for(String key:TRANSIENT)config.remove(key);
+        if (config.getBooleanOr("BossOneShot", false)) config.putInt("SpawnerMobCap", 1);
         CosmicSpawnDataRules.detach(config);
         root.addProperty("format","cosmicdungeon_spawner_preset");root.addProperty("formatVersion",FORMAT_VERSION);
         root.addProperty("blockEntitySnbt",config.toString());
         root.addProperty("entityTypeId",saved.getStringOr("SpawnerEntityId","minecraft:pig"));
-        root.addProperty("bossOneShot",saved.getBooleanOr("BossOneShot",false));root.addProperty("spawnerMobCap",saved.getIntOr("SpawnerMobCap",0));
+        root.addProperty("bossOneShot",saved.getBooleanOr("BossOneShot",false));root.addProperty("spawnerMobCap",config.getIntOr("SpawnerMobCap",0));
         root.addProperty("minSpawnDelay",saved.getIntOr("MinSpawnDelay",200));root.addProperty("maxSpawnDelay",saved.getIntOr("MaxSpawnDelay",800));
         if (saved.contains(SpawnerMobScale.KEY)) root.addProperty("mobScale", SpawnerMobScale.read(saved));
         else root.remove("mobScale");
