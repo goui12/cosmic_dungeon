@@ -125,6 +125,10 @@ public final class ModNetworkClient {
         ClassSelectorScreen.onSelectResult(payload);
     }
 
+    public static void onRegionAccess(net.goui.cosmicdungeon.network.RegionRecordingPayloads.Access payload) {
+        net.goui.cosmicdungeon.region.client.RegionRecorder.accept(payload);
+    }
+
     public static void onRegionLook(RegionLookPayload payload) {
         RegionLookClient.handle(payload);
     }
