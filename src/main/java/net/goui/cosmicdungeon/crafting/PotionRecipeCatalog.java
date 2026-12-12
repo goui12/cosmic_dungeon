@@ -87,6 +87,7 @@ public final class PotionRecipeCatalog {
         incoming.values().forEach(list->list.sort(Comparator.comparing(e->stateKey(e.from())+"/"+itemKey(e.ingredient()))));
         var targets=new ArrayList<Target>();
         for(var potion:potionTypes) {
+            if (potion.is(Potions.INFESTED)) continue;
             boolean positive=false,negative=false,unsupported=false;
             for(var effect:potion.value().getEffects()) {
                 var category=effect.getEffect().value().getCategory();
@@ -97,7 +98,7 @@ public final class PotionRecipeCatalog {
             if(unsupported||(!positive&&!negative))continue;
             var container=positive&&negative?Items.POTION:Items.SPLASH_POTION;
             if(!reachable.contains(new State(potion,container)))continue;
-            var classes=positive&&negative?Set.of("theurgist","venefex"):Set.of(positive?"theurgist":"venefex");
+            var classes=Set.of(positive?"theurgist":"venefex");
             String id=potionKey(potion)+(container==Items.POTION?"_drinkable":"_splash");
             targets.add(new Target(id,potion,container,classes));
         }
@@ -108,7 +109,10 @@ public final class PotionRecipeCatalog {
             var end=new State(target.potion(),target.container());
             collect(target,end,incoming,new HashSet<>(Set.of(end)),List.of(),found);
             var ordered=new ArrayList<>(found.values());
-            ordered.sort(Comparator.comparingInt(Route::steps).thenComparing(PotionRecipeCatalog::routeKey));
+            ordered.sort(Comparator.comparingInt(Route::steps)
+                    // Equal-cost vanilla paths can splash at several points. Show the container change last.
+                    .thenComparingInt(r -> -r.ingredients().indexOf(Items.GUNPOWDER))
+                    .thenComparing(PotionRecipeCatalog::routeKey));
             if(ordered.isEmpty())throw new IllegalStateException("Unreachable potion target");
             routes.put(target.id(),List.copyOf(ordered));
         }

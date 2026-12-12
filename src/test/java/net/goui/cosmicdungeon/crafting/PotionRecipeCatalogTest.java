@@ -30,13 +30,13 @@ class PotionRecipeCatalogTest {
                 "healing","strong_healing","regeneration","long_regeneration","strong_regeneration","strength","long_strength","strong_strength",
                 "slow_falling","long_slow_falling"};
         String[] harmful={"slowness","long_slowness","strong_slowness","harming","strong_harming","poison","long_poison","strong_poison",
-                "weakness","long_weakness","wind_charged","weaving","oozing","infested"};
+                "weakness","long_weakness","wind_charged","weaving","oozing"};
         for(var id:positive){expected.add("minecraft:"+id+"_splash");assertEquals(Set.of("theurgist"),target(catalog,id+"_splash").classes());}
         for(var id:harmful){expected.add("minecraft:"+id+"_splash");assertEquals(Set.of("venefex"),target(catalog,id+"_splash").classes());}
         for(var id:List.of("turtle_master","long_turtle_master","strong_turtle_master")) {
-            expected.add("minecraft:"+id+"_drinkable");assertEquals(Set.of("theurgist","venefex"),target(catalog,id+"_drinkable").classes());
+            expected.add("minecraft:"+id+"_drinkable");assertEquals(Set.of("theurgist"),target(catalog,id+"_drinkable").classes());
         }
-        assertEquals(expected,actual);assertEquals(41,actual.size());
+        assertEquals(expected,actual);assertEquals(40,actual.size());assertNull(catalog.target("minecraft:infested_splash"));
     }
     @Test void everyRecordedRouteReplaysThroughTheNativeVanillaBrewer() {
         var builder=new PotionBrewing.Builder(FeatureFlags.VANILLA_SET);PotionBrewing.addVanillaMixes(builder);var nativeBrewer=builder.build();

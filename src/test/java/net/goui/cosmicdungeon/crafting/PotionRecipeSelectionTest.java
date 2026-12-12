@@ -240,6 +240,39 @@ class PotionRecipeSelectionTest {
             for(var row:entry.materials())assertEquals(4096,row.shared());
             checked++;
         }
-        assertEquals(820,checked);assertEquals(before,all,"Exhaustive quote generation must not spend or reserve stock");
+        assertEquals(800,checked);assertEquals(before,all,"Exhaustive quote generation must not spend or reserve stock");
+    }
+
+    @Test void missingIngredientsShowTheWaterRouteInBrewOrder() {
+        var preview = PotionCrafting.entry(CATALOG.target(HEALING),SELECT,Map.of(),Map.of(),0);
+        assertEquals(List.of(bottle(Items.POTION,Potions.WATER), item(Items.NETHER_WART),
+                item(Items.GLISTERING_MELON_SLICE), item(Items.GUNPOWDER), item(Items.BLAZE_POWDER)),
+                preview.materials().stream().map(m->m.key()).toList());
+        for (var target : CATALOG.targets()) {
+            var route = SELECT.closest(target.id(),Map.of(),0).option().route();
+            assertEquals(Items.POTION,route.inputContainer());
+            assertTrue(route.inputPotion().is(Potions.WATER),target.id());
+        }
+    }
+
+    @Test void previewUsesPooledIntermediateOnlyWhenAvailableAndIncludesExactDebits() {
+        var pool = stock(potion(Items.POTION,Potions.HEALING), new ItemStack(Items.GUNPOWDER));
+        var preview = PotionCrafting.entry(CATALOG.target(HEALING),SELECT,Map.of(),pool,1);
+        assertEquals(List.of(bottle(Items.POTION,Potions.HEALING), item(Items.GUNPOWDER)),
+                preview.materials().stream().map(m->m.key()).toList());
+        assertEquals(1,preview.steps());
+        assertEquals(0,preview.powders());
+        assertEquals(1,preview.shared());
+    }
+
+    @Test void aDonatedShortcutCannotDisplaceTwoPersonalBrews() {
+        var own = stock(potion(Items.POTION, Potions.STRONG_HEALING), potion(Items.SPLASH_POTION, Potions.HEALING),
+                new ItemStack(Items.FERMENTED_SPIDER_EYE, 2), new ItemStack(Items.GUNPOWDER), new ItemStack(Items.GLOWSTONE_DUST));
+        var donor = stock(potion(Items.POTION, Potions.HARMING));
+        var pooled = PotionRecipeSelection.combine(List.of(own, donor));
+        var quote = PotionCrafting.entry(CATALOG.target("minecraft:strong_harming_splash"), SELECT, own, pooled, 4);
+        assertEquals(2, quote.own());
+        assertEquals(2, quote.shared());
+        assertEquals(1, pooled.get(bottle(Items.POTION, Potions.HARMING)));
     }
 }

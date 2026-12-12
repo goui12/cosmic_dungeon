@@ -85,6 +85,10 @@ public final class PotionRecipeSelection {
         Choice closest = null;
         int leastMissing = Integer.MAX_VALUE;
         for (var option : options.getOrDefault(target, List.of())) {
+            // Only suggest a shortcut if its actual input is available to this party.
+            var route = option.route();
+            if ((route.inputContainer() != Items.POTION || !route.inputPotion().is(net.minecraft.world.item.alchemy.Potions.WATER))
+                    && stock.getOrDefault(inputKey(route), 0) < 1) continue;
             var cost = BrewingFuel.cost(charges, option.route().steps());
             var requirements = new TreeMap<>(option.materials());
             if (cost.powders() > 0) requirements.merge(POWDER, cost.powders(), Integer::sum);
@@ -99,13 +103,29 @@ public final class PotionRecipeSelection {
         }
         return closest;
     }
-    public int capacity(String target, Map<String, Integer> stock, int charges) {
-        var remaining = new HashMap<>(stock); int count = 0;
-        while (count < 64) {
-            var choice = choose(target, remaining, charges); if (choice == null) break;
-            choice.requirements().forEach((key, amount) -> remaining.compute(key, (ignored, old) -> old - amount));
-            charges = choice.fuel().remaining(); count++;
+    public record Capacity(int own, int shared) {}
+
+    /** Simulate the same personal-first choices and owner debits as repeated server crafts. */
+    public Capacity capacities(String target, Map<String, Integer> personal, Map<String, Integer> combined, int charges) {
+        var own = new HashMap<>(personal);
+        var pooled = new HashMap<>(combined);
+        int alone = 0, total = 0;
+        while (total < 64) {
+            var choice = choose(target, own, charges);
+            if (choice == null) choice = choose(target, pooled, charges);
+            else if (alone == total) alone++;
+            if (choice == null) break;
+            choice.requirements().forEach((key, amount) -> {
+                own.computeIfPresent(key, (ignored, old) -> Math.max(0, old - amount));
+                pooled.compute(key, (ignored, old) -> old - amount);
+            });
+            charges = choice.fuel().remaining();
+            total++;
         }
-        return count;
+        return new Capacity(alone, total);
+    }
+
+    public int capacity(String target, Map<String, Integer> stock, int charges) {
+        return capacities(target, stock, stock, charges).own();
     }
 }
