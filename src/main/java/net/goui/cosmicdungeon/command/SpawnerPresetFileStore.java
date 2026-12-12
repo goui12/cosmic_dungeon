@@ -48,7 +48,7 @@ public final class SpawnerPresetFileStore {
         public CompoundTag applyTo(CompoundTag target){
             var out=target.copy();var source=configuration.copy();
             if(complete){
-                for(String key:List.of("SpawnerPreset","SpawnData","SpawnPotentials",SpawnerMobScale.KEY))if(!source.contains(key))out.remove(key);
+                for(String key:List.of("SpawnerPreset","SpawnData","SpawnPotentials",SpawnerMobScale.KEY,SpawnerTraits.KEY))if(!source.contains(key))out.remove(key);
             }else{
                 // Legacy files are partial overlays: retain authored settings while keeping entity identity consistent on reload.
                 if(!source.contains("SpawnerPreset")&&out.contains("SpawnerPreset")){
