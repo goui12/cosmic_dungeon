@@ -10,6 +10,8 @@ Batch 4 covers [editing feedback and key conflicts](../releases/fragments/cd19-0
 
 Batch 5 covers [buffs and stat overrides](../releases/fragments/cd19-05-spawner-buffs.md). Verify the licensed copy, combat and reload scenarios.
 
+Batch 6 covers [spinning preview equipment](../releases/fragments/cd19-06-spawner-preview.md). Compare the visible slots with new spawns during licensed testing.
+
 After this batch, 13 Alphas remain. Batches 5–6 cover effects and previews. Batches 7–9 cover region rules, recording and rendering. Batches 10–13 cover hats, Dragoon repairs, assets and minimap. Batches 14–17 cover stacking, recipes, combat and integration. Batch 18 audits all of them, requires licensed acceptance on the unpublished candidate, then releases 1.9.0 and delivers the official files.
 
 **Testing** — Open an older development world, visit a previously unloaded chunk, save and reopen twice. Check weighted choices, names, gear, delay and loot. Run an instance from an unchanged template. Check a copied unsupported record for a warning and lossless saves.

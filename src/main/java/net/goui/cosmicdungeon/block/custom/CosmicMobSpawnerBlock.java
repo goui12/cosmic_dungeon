@@ -119,12 +119,16 @@ public class CosmicMobSpawnerBlock extends Block implements EntityBlock {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof CosmicSpawnerBlockEntity cosmic)) return InteractionResult.PASS;
 
+        if (cosmic.isReadOnly()) {
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("Unsupported spawner data is read-only."), true);
+            return InteractionResult.FAIL;
+        }
         CosmicSpawnerPreset.Slot slot = toPresetSlot(player.getEquipmentSlotForItem(stack));
         if (slot == null) return InteractionResult.PASS;
 
         CosmicSpawnerPreset preset = cosmic.getSpawnerPreset();
         if (preset == null) {
-            preset = new CosmicSpawnerPreset();
+            preset = CosmicSpawnerPreset.equipmentOverlay();
             ResourceLocation rl = ResourceLocation.tryParse(cosmic.getSpawnerEntityId());
             if (rl != null && BuiltInRegistries.ENTITY_TYPE.containsKey(rl)) {
                 preset.setEntityTypeId(rl);
@@ -132,7 +136,7 @@ public class CosmicMobSpawnerBlock extends Block implements EntityBlock {
         }
 
         preset.setEquipment(slot, stack.copy());
-        cosmic.setSpawnerPreset(preset);
+        cosmic.setEquipmentOverride(preset);
         net.goui.cosmicdungeon.block.entity.CosmicSpawnerFeedback.copied(serverPlayer,hand,stack);
         return InteractionResult.CONSUME;
     }

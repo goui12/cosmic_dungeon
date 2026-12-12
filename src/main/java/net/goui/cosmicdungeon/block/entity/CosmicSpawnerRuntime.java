@@ -20,7 +20,7 @@ final class CosmicSpawnerRuntime {
         if (!level.getServer().isSpawnerBlockEnabled()
                 || !level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5,
                         pos.getZ() + 0.5, owner.getSpawnerRequiredPlayerRange())) return;
-        if (owner.getSpawnerDelayTicks() == -1) delay(spawner, level, pos);
+        if (owner.getSpawnerDelayTicks() == -1) delay(owner, spawner, level, pos);
         if (owner.getSpawnerDelayTicks() > 0) {
             var profile = net.goui.cosmicdungeon.dungeon.DungeonDifficultyEvents.profile(level);
             owner.tickSpawnDelay(profile == null ? 1 : profile.spawnDelay());
@@ -47,7 +47,7 @@ final class CosmicSpawnerRuntime {
                                 level.random.nextFloat() * 360.0F, 0);
                         return part;
                     });
-            if (entity == null) { delay(spawner, level, pos); return; }
+            if (entity == null) { delay(owner, spawner, level, pos); return; }
             if (!entity.getType().getCategory().isFriendly() && level.getDifficulty() == Difficulty.PEACEFUL) return;
             if (entity instanceof Mob mob) {
                 boolean basic = tag.size() == 1 && tag.getString("id").isPresent();
@@ -63,6 +63,8 @@ final class CosmicSpawnerRuntime {
             }
             entity.getSelfAndPassengers().forEach(part -> {
                 part.getPersistentData().remove(SpawnerBossGroups.TEST_SOURCE);
+                if (part == entity) part.getPersistentData().putBoolean(CosmicSpawnerBlockEntity.SPAWN_ROOT, true);
+                else part.getPersistentData().remove(CosmicSpawnerBlockEntity.SPAWN_ROOT);
                 CosmicSpawnerSpawnDefaults.applyIfNeeded(part);
                 owner.maintainTaggedEntity(part);
                 if (!part.getPersistentData().contains(CosmicSpawnerEntityIntrinsicDropData.ROOT_KEY))
@@ -72,7 +74,7 @@ final class CosmicSpawnerRuntime {
             if (!CosmicSpawnerPlacement.place(level, entity, pos)) {
                 owner.setSpawnBlocked(true);
                 owner.deferPlacement(level.getGameTime());
-                if (spawned) delay(spawner, level, pos);
+                if (spawned) delay(owner, spawner, level, pos);
                 return;
             }
             owner.setSpawnBlocked(false);
@@ -94,19 +96,19 @@ final class CosmicSpawnerRuntime {
             int cap = owner.getSpawnerMobCap();
             if ((cap > 0 && !fitsCap(cap, CosmicSpawnerEntities.count(level, owner.oneShotSpawnTag()), cost))
                     || (boss && !SpawnerBossGroups.maySpawn(level, owner))) {
-                if (spawned) delay(spawner, level, pos);
+                if (spawned) delay(owner, spawner, level, pos);
                 else owner.deferPlacement(level.getGameTime());
                 return;
             }
             owner.spawnTraits().applyFresh(level, entity);
             members.forEach(CosmicSpawnerAwareness::fresh);
-            if (!level.tryAddFreshEntityWithPassengers(entity)) { delay(spawner, level, pos); return; }
+            if (!level.tryAddFreshEntityWithPassengers(entity)) { delay(owner, spawner, level, pos); return; }
             // The native return value only rules out duplicate UUIDs. Join listeners may veto any member.
             if (members.stream().anyMatch(part -> !part.isAlive() || level.getEntity(part.getUUID()) != part)
                     || (boss && (level.getBlockEntity(pos) != owner || !owner.isBossOneShot()
                             || !SpawnerBossGroups.maySpawn(level, owner)))) {
                 for (var part : members) if (level.getEntity(part.getUUID()) == part) part.discard();
-                delay(spawner, level, pos);
+                delay(owner, spawner, level, pos);
                 return;
             }
             if (boss) owner.bossAdmitted(level, members);
@@ -114,18 +116,25 @@ final class CosmicSpawnerRuntime {
             level.gameEvent(entity, GameEvent.ENTITY_PLACE, entity.blockPosition());
             if (entity instanceof Mob mob) mob.spawnAnim();
             if (boss) {
-                if (!owner.isRemoved()) delay(spawner, level, pos);
+                if (!owner.isRemoved()) delay(owner, spawner, level, pos);
                 return;
             }
             spawned = true;
         }
-        if (spawned) delay(spawner, level, pos);
+        if (spawned) delay(owner, spawner, level, pos);
         else owner.deferPlacement(level.getGameTime());
     }
     static boolean fitsCap(int cap, int existing, int incoming) {
         return cap <= 0 || (long) existing + incoming <= cap;
     }
-    private static void delay(BaseSpawner spawner, ServerLevel level, BlockPos pos) {
+    private static void delay(CosmicSpawnerBlockEntity owner, BaseSpawner spawner, ServerLevel level, BlockPos pos) {
+        var before = owner.currentSpawnData();
         ((BaseSpawnerAccess) spawner).cosmicdungeon$delay(level, pos);
+        var after = owner.currentSpawnData();
+        if (before == after || after == null || owner.isRemoved()) return;
+        var next = after.getEntityToSpawn();
+        if (before == null || !java.util.Objects.equals(before.getEntityToSpawn().get("id"), next.get("id"))
+                || !java.util.Objects.equals(before.getEntityToSpawn().get("equipment"), next.get("equipment")))
+            owner.markUpdated();
     }
 }

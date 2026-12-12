@@ -89,6 +89,10 @@ The first command creates or updates a row with the given item and count. The se
 - Non-developers never receive this HUD mode, command attempts from non-developers sync `false`, and the client config cannot authorize labels.
 - This HUD uses server-to-client sync for display only; the per-player preference is in-memory server-session state and intrinsic info, drop behavior, block-entity NBT, and preset files remain server-authoritative and unchanged. The 1.5.1 HUD/showlabels audit confirmed no placed Cosmic Spawner or preset file migration is required for this display feature.
 
+## Spinning preview
+
+The spinning mob shows the current weighted choice and configured equipment, including the captain banner. Shift + right-click copies your held item into its equipment slot and preserves the other authored slots. Clear an override through the editor. The preview omits private stack details and cannot predict random gear rolled at spawn.
+
 ## Buffs and stats
 
 Open **Entity flags → Buffs**. Select each positive effect and enter a level from 1–10. Choose **Until death** or **Timed** with 1–86400 seconds. Instant healing fires once on eligible mobs. Normal mob immunities apply.
