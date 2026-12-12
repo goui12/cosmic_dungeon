@@ -70,9 +70,7 @@ public class CosmicSpawnerRenderer implements BlockEntityRenderer<CosmicSpawnerB
         Entity display = be.getSpawner().getOrCreateDisplayEntity(level, be.getBlockPos());
         if (display == null) return;
 
-        if (be.getSpawnerPreset() != null) {
-            be.getSpawnerPreset().applyToEntity(display);
-        }
+        be.applyPreviewEquipment(display);
         EntityRenderState ers = this.dispatcher.extractEntity(display, state.partialTick);
         ers.lightCoords = LightTexture.pack(15, 15);
 

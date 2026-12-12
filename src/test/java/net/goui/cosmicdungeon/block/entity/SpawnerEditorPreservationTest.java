@@ -5,6 +5,9 @@ import net.goui.cosmicdungeon.command.SpawnerPresetFileStore;
 import java.util.List;
 import net.goui.cosmicdungeon.spawner.editor.*;
 import net.minecraft.core.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.Slot;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.*;
@@ -252,5 +255,44 @@ class SpawnerEditorPreservationTest {
         }
         assertFalse(new SpawnerTraits(20, -1, Double.NaN, 0, List.of()).error().isEmpty());
         assertFalse(new SpawnerTraits(Double.POSITIVE_INFINITY, 1, 1, 1, List.of()).error().isEmpty());
+    }
+
+    @Test void previewUsesSelectedMobPreservesNativeArmorAndNeverLeaksPrivateContents() {
+        var b = be();
+        b.setSpawnerEntityId("minecraft:zombie");
+        var source = b.saveWithoutMetadata(lookup());
+        var selected = spawnChoice("secret");
+        var entity = selected.getCompoundOrEmpty("entity");
+        entity.putString("id", "minecraft:skeleton");
+        var gear = new CompoundTag();
+        var helmet = new CompoundTag();
+        helmet.putString("id", "minecraft:iron_helmet");
+        helmet.putInt("count", 1);
+        gear.put("head", helmet);
+        entity.put("equipment", gear);
+        source.put("SpawnData", selected);
+        load(b, source);
+        var first = CosmicSpawnerPreset.equipmentOverlay();
+        first.setEntityTypeId(ResourceLocation.withDefaultNamespace("zombie"));
+        first.setEquipment(Slot.MAINHAND, new ItemStack(Items.BOW));
+        b.setEquipmentOverride(first);
+        var before = b.getUpdateTag(lookup());
+        assertEquals("minecraft:skeleton", before.getStringOr("SpawnerEntityId", ""));
+        assertFalse(before.toString().contains("secret"));
+        assertFalse(before.contains("SpawnerPreset"));
+        var shown = before.getCompoundOrEmpty(SpawnerPreview.KEY);
+        assertEquals("minecraft:iron_helmet", shown.getCompoundOrEmpty("head").getStringOr("id", ""));
+        assertEquals("minecraft:bow", shown.getCompoundOrEmpty("mainhand").getStringOr("id", ""));
+        var other = be();
+        load(other, b.saveWithoutMetadata(lookup()));
+        var copy = other.getSpawnerPreset();
+        copy.setEquipment(Slot.HEAD, ItemStack.EMPTY);
+        copy.setEquipment(Slot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+        other.setEquipmentOverride(copy);
+        var updated = other.getUpdateTag(lookup()).getCompoundOrEmpty(SpawnerPreview.KEY);
+        assertFalse(updated.contains("head"));
+        assertEquals("minecraft:diamond_sword", updated.getCompoundOrEmpty("mainhand").getStringOr("id", ""));
+        assertEquals(before, b.getUpdateTag(lookup()));
+        assertFalse(b.saveWithoutMetadata(lookup()).contains(SpawnerPreview.KEY));
     }
 }

@@ -125,6 +125,15 @@ public final class CosmicSpawnerPreset {
         if (preset != null && (preset.customName != null || preset.nameOverride)) return preset.customName;
         return entity.read("CustomName", ComponentSerialization.CODEC).orElse(null);
     }
+    public static CosmicSpawnerPreset equipmentOverlay() {
+        var preset = new CosmicSpawnerPreset();
+        preset.equipmentMask = preset.dropMask = 0;
+        preset.intrinsicDropsOverride = false;
+        return preset;
+    }
+
+    boolean overridesEquipment(Slot slot) { return (equipmentMask & (1 << slot.ordinal())) != 0; }
+
     public ItemStack getEquipment(Slot s){return equipment.get(s);} public void setEquipment(Slot s, ItemStack st){edited("eq_"+s.id,"equipmentMask","dropMask");equipment.put(s,st.copy());equipmentMask |= 1 << s.ordinal();dropMask |= 1 << s.ordinal();} public float getDropChance(Slot s){return dropChances.get(s);} public void setDropChance(Slot s,float f){edited("drop_"+s.id,"dropMask");dropChances.put(s,Math.max(0f,Math.min(1f,f)));dropMask |= 1 << s.ordinal();}
     public void setEquipmentLoot(Slot slot, float chance, net.minecraft.core.HolderLookup.Provider registries) {
         var stack = getEquipment(slot);

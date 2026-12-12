@@ -127,6 +127,16 @@ public final class SpawnerWeaponGameTests {
                 f.check(f.player.gameMode.useItem(f.player,f.level,authored,InteractionHand.MAIN_HAND).consumesAction()
                         &&f.player.isUsingItem(),"Later ordinary weapon use is not blocked by the one-shot copy marker");
                 f.player.stopUsingItem();
+                var visible = be.getUpdateTag(f.level.registryAccess());
+                f.check(!visible.contains("SpawnerPreset") && !visible.contains("SpawnData")
+                        && !visible.toString().contains("Authored skeleton bow"), "Observers get visual components only");
+                var clientBlock = new CosmicSpawnerBlockEntity(pos, be.getBlockState());
+                clientBlock.handleUpdateTag(TagValueInput.create(ProblemReporter.DISCARDING,f.level.registryAccess(),visible));
+                var display = new Skeleton(EntityType.SKELETON, f.level);
+                clientBlock.applyPreviewEquipment(display);
+                f.check(display.getMainHandItem().is(Items.BOW) && display.getMainHandItem().hasFoil() == authored.hasFoil(),
+                        "Copied bow and glint reach the spinning preview");
+                display.discard();
                 var saved=be.saveWithoutMetadata(f.level.registryAccess());
                 var loaded=new CosmicSpawnerBlockEntity(pos,be.getBlockState());
                 loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,f.level.registryAccess(),saved));

@@ -80,6 +80,8 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
 
     // Client preview depends on BaseSpawner internal state
     private boolean clientSpawnerDirty = true;
+    private final SpawnerPreview preview = new SpawnerPreview();
+    public void applyPreviewEquipment(Entity display) { preview.apply(display); }
 
     // Coalesce server->client block updates (avoid spamming within same tick)
     private long lastUpdateGameTime = Long.MIN_VALUE;
@@ -591,6 +593,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         tag.putInt(DATA_VERSION_KEY,CURRENT_DATA_VERSION);
         tag.putString("SpawnerEntityId",spawnerEntityId);
         tag.putBoolean("CosmicSpawnBlocked", spawnBlocked);
+        SpawnerPreview.write(this, registries, tag);
         return tag;
     }
 
@@ -601,6 +604,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
 
     @Override
     public void handleUpdateTag(net.minecraft.world.level.storage.ValueInput input) {
+        preview.read(input);
         this.loadWithComponents(input);
         this.clientSpawnerDirty = true;
         if (this.level != null && this.level.isClientSide()) {
@@ -610,6 +614,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
 
     @Override
     public void onDataPacket(Connection net, net.minecraft.world.level.storage.ValueInput valueInput) {
+        preview.read(valueInput);
         this.loadWithComponents(valueInput);
         this.clientSpawnerDirty = true;
         if (this.level != null && this.level.isClientSide()) {
@@ -795,6 +800,18 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
 
 
     public CosmicSpawnerPreset getSpawnerPreset() { return this.spawnerPreset; }
+
+    /** A held stack edits one mask. Never replace the currently selected weighted entity. */
+    public void setEquipmentOverride(CosmicSpawnerPreset preset) {
+        if (isReadOnly()) throw new IllegalStateException("Unsupported spawner data");
+        if ("none".equals(spawnerEntityId)) {
+            setSpawnerPreset(preset);
+            return;
+        }
+        this.spawnerPreset = preset;
+        setChanged();
+        markUpdated();
+    }
 
     public void setSpawnerPreset(CosmicSpawnerPreset preset) {
         setSpawnerPresetInternal(preset);
