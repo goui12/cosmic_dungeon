@@ -32,7 +32,7 @@ public final class HelpMenuContent {
             HelpBlock.paragraph(Component.literal("Use ").append(link("Travel", "teleportation")).append(" for Companionship, Farrow's Chop and Inn homes."))));
 
     public static final Page CLASSES = page("classes", "Classes", true, List.of(
-            HelpBlock.bullet("Place one block in the skull-marked Hat slot beside your armor to wear it. Your real helmet still provides its protection and enchantments. Your first hat earns Anonymity."),
+            HelpBlock.bullet("Place one block in the skull-marked Hat slot between your character preview and effects to wear it. Your real helmet still provides its protection and enchantments. Your first hat earns Anonymity."),
             HelpBlock.heading("Choose Your Class"),
             HelpBlock.paragraph("Your class controls access to class chests and class-attuned weapons, tools, armor and special gear."),
             HelpBlock.bullet("Enabled: Theurgist, Pyroclast, Bogatyr, Dragoon, Venefex and Judicator. Metalmancer and Deadeye remain unavailable."),

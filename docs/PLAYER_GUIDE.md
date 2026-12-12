@@ -36,7 +36,7 @@ Use `/trade <player>` or the **CAPS LOCK** trade-request default while looking a
 
 All potions may be traded, including types your class cannot craft. Other inventory items may be traded unless they are explicitly class-attuned non-potions; ordinary price, quest, or ability labels are not blanket trade bans. Ownership and transaction checks still apply. Put items and whole currency denominations into your offer. Offered currency is immediately reserved from the available balance. Review both offers and click your checkmark once. The trade completes as soon as both players accept the same offers. Changing either player’s items or currency clears both checkmarks. Cancel, closing, disconnect, or an invalid trade returns the held items and reserved currency safely. A successful authorized trade transfers item custody.
 
-Wear one block in the skull-marked **Hat** slot beside your armor. Other players and your inventory preview see the hat. Your equipped helmet still provides armor and enchantments and takes normal wear. Equipping your first hat awards **Anonymity**.
+Wear one block in the skull-marked **Hat** slot between your character preview and effects. Other players and your inventory preview see the hat. Your equipped helmet still provides armor and enchantments and takes normal wear. Equipping your first hat awards **Anonymity**.
 
 ## Potion crafting, fuel, and stacks
 
