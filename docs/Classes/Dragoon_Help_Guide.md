@@ -6,7 +6,13 @@ A trident specialist and repair supporter. Land **10 valid melee or thrown tride
 
 There is one bar with no overflow bank. If the chain damages no additional enemy, it stays fully charged and armed for another strike. A useful chain spends the bar and earns one Chain Lightning proficiency success. Chain damage does not refill the bar or trigger another chain. Existing trident weapon progression still affects the triggering strike; Chain Lightning is a separate signature track.
 
-From the beginning, open inventory Skills → **Anvil** (`/repair anvil`) for a portable anvil at normal level and material costs. Special repair components stay reserved for shared repairs. Choose **Repair Affinity** (`/repair nearby`) and click a customer in chat within the configured range (three blocks by default), or invite a customer with `/repair <player>`; accept with `/repair accept <player>`, decline with `/repair deny <player>`, or cancel with `/repair cancel`. The customer supplies damaged supported gear and may offer an optional account-currency labor fee. The Dragoon supplies compatible repair components, including approved ordinary unmarked materials where accepted. The customer retains ownership. Both participants must remain nearby with the interface open and review the quote/readiness controls. Items, materials, and fees move only after successful validation; not every special item is supported. See [Repair Affinity](Dragoon_Repair_Affinity.md).
+## Repairs
+
+Open **Inventory → Skills** from the start of the game. Choose **Anvil** (`/repair anvil`) to work on your own gear at normal anvil costs. Choose **Repair Affinity** (`/repair nearby`) to invite a customer within three blocks by default.
+
+For a shared repair, the customer provides the damaged item and may offer a fee. You provide the components. Both players review the quote and select **Ready**, then you start the repair. Keep the menu open and stay nearby until it finishes. See [supported equipment and materials](Dragoon_Repair_Affinity.md#supported-repairs).
+
+**Losing health while wearing damaged armor?** By default, the Dragoon checks worn armor every 15 seconds and spends one heart for each durability point restored, up to one point per eligible piece per check. Each repair requires more than half health and enough health to pay the cost safely. See [passive repair and settings](Dragoon_Repair_System.md#passive-armor-repair).
 
 ## Blackiron Sheath
 

@@ -1,275 +1,259 @@
-# In-Game Commands (Developer Reference) — 1.5
+# Cosmic Dungeon commands
 
-## Command roots registered by the mod
+Use **Tab** in game to see available commands and arguments. Replace `<placeholders>` with values and omit the brackets around optional `[arguments]`. A position such as `<pos>` takes three block coordinates, for example `120 64 -35`.
 
-- `/world`
-- `/creative`
-- `/survival`
-- `/metalmancer`
-- `/more`
-- `/door` (lock/info/count/pass_limit/reset_count/key)
-- `/heal`
-- `/fly`
-- `/flyspeed`
-- `/fullbright`
-- `/day`
-- `/night`
-- `/riftdestination`
-- `/shake`
-- `/spawner`
-- includes `/spawner keybind <1-5> <preset_name>` for preset hotkey assignment
-- `/rift`
-- `/region`
-- `/rank`
-- `/developer`
-- `/dungeoneer`
-- `/dungeoneer kick <player>`
-- `/classselectordestination`
-- `/currency`
-- `/faction`
-- `/progression`
-- `/achievement`
-- `/vendor`
-- `/trade`
-- `/classitem`
+[Players](#player-commands) · [Trade](#trade) · [Repairs](#repairs) · [Worlds](#worlds-and-runs) · [Spawners](#spawner) · [Regions](#region) · [Economy and progression](#economy-and-progression) · [Vendors](#vendor)
 
-## High-use command groups
+## Player commands
+
+| Command | When to use it |
+|---|---|
+| `/map` | Toggle the corner map in an active run. **M** does the same. **Alt+M** opens the full map. |
+| `/ff`, `/ff yes`, `/ff no` | Open a forfeit vote or answer the active one. Any dungeon member can vote. |
+| `/d1 stats` | Check lifetime completions, Blooms and hostile kills in successful runs. |
+| `/d1 unready` | Withdraw your ready state at the class selector. |
+| `/d1 party leave` | Leave a party before entry. Use Tamsin’s prompts to respond to invitations and share supplies. |
+| `/dungeoneer kick <player>` | Remove a run member as Group Leader. For an [AFK prompt](../DungeonLifecycle/Dungeon_AFK_Handling.md), click **Yes** or **No**. |
+| `/d1 claim` | Retrieve stored belongings after your dungeon reset finishes. |
+| `/d1 recover` | Retrieve protected items waiting to be returned. |
+| `/d1 wolves` | Count living, loaded wolves in your current dungeon. Use **Skills → Wolfpack → Regroup** to recall them. The old `/d1 wolves recover` and `/d1 wolves call` commands point you there. Packs end with the run. |
+| `/inn status`, `/home` | Check your Inn bond or return to your approved bed after the run. Establish the bond first and choose a usable bed. |
+| `/currency balance`, `/currency value`, `/currency value inventory` | Check your account, held item or inventory value. |
+| `/shake` | Trigger a screen shake for yourself. |
+
+<a name="trade-15-player-to-player-foundation"></a>
+
+### Trade
+
+1. Invite an online player with `/trade <player>`. To invite someone you are looking at within three blocks, press **Caps Lock**. If that player has already invited you, the shortcut accepts their request.
+2. Click **Accept Trade** or **Deny Trade** in chat, or type `/trade accept <player>` or `/trade deny <player>`. Invitations last 30 seconds. A successful request starts a three-second cooldown.
+3. Review both offers. The other player’s slots are read-only. Offered currency is reserved. Each player clicks the checkmark once. Changing either offer clears both approvals. The exchange completes when both players approve the same offers.
+4. To back out before completion, close the window or use `/trade cancel`. Use `/trade claim` for pending returns.
+
+### Repairs
+
+| Command | Action |
+|---|---|
+| `/repair anvil` | Open a Dragoon’s portable anvil at normal experience and material costs. |
+| `/repair nearby` | List nearby customers for Repair Affinity. |
+| `/repair invite <player>` or `/repair <player>` | Invite a customer as a Dragoon. Use the explicit invite form if their name matches a subcommand. |
+| `/repair accept <player>`, `/repair deny <player>` | Answer a Dragoon’s invitation. The clickable chat actions do the same thing. |
+| `/repair cancel`, `/repair claim` | End a repair or recover items awaiting return. |
+| `/repair shop <increments>` | Hold a damaged, supported item within eight blocks of Elias in the settlement. Request 1–4 increments of up to 25% each. Review the Trace price and click **Confirm**. |
+
+The personal anvil and customer repair actions are available to new Dragoons through Skills. For a shared repair, both players must remain alive, online, outside spectator mode, in the same dimension and within the configured `repairLinkRange` (three blocks by default). The customer controls the damaged item and optional labor payment. The Dragoon supplies the repair materials. See the [Dragoon repair guide](../Classes/Dragoon_Repair_System.md) for supported items and repair kits.
+
+## Developer and operator tools
+
+Some commands require a player because they act on your inventory, position or targeted block. Use these from a Developer character where indicated. Server operator checks are separate from class requirements.
+
+### Worlds and runs
+
+| Command | Action |
+|---|---|
+| `/world <target>` | Travel to a dimension or dungeon target. Use Tab for available targets. |
+| `/world runs [dungeon]` | Inspect current dungeon runs. |
+| `/world saves <dungeon>` | List available snapshots. |
+| `/world save dungeon_1` | Capture the edited Dungeon 1 template for subsequent runs. |
+| `/world reset <dungeon> [snapshot]` | Request a reset to the specified snapshot. Omitting it selects the latest snapshot. |
+
+Check the [dungeon lifecycle guide](../DungeonLifecycle/Dungeon_Lifecycle_System.md) before resetting a world. For the Inn, use `/inn region <minimum> <maximum>` outside dungeon templates and runs. Both positions must be loaded. The selected area can contain up to one million blocks.
 
 ### Spawner
-`/spawner help|set|name|boss|cap|equip|enchant|drop|drops|showlabels [true|false]|delay|preset|keybind|info|reset`
 
-See [Spawner Commands Features](../Spawner_Commands_Features.md) and [Spawner Systems](../Spawners/Spawner_Systems.md) for the full operator workflow.
+Look at a Cosmic Spawner within five blocks. Use `/spawner help` for syntax, `/spawner edit` for the editor or `/spawner info` for the block’s current settings. Developer rank enables the hover summary. Choose its rows under **Cosmic Dungeon → Cosmic Spawner HUD**. The **Nearby (inactive)** field is informational.
 
-Common examples:
+| Command | Action |
+|---|---|
+| `/spawner set <entity_type>` | Select a mob, for example `minecraft:silverfish`. |
+| `/spawner name set <name>`, `/spawner name clear` | Change or remove this block’s mob name. Live updates skip mobs with conflicting owner tags. |
+| `/spawner boss [true\|false]` | Enable boss mode by default. Boss mode locks the cap at one. Disabling it leaves the cap at one until edited. |
+| `/spawner cap <amount>` | Set an independent living-mob limit. Zero means unlimited for ordinary spawners. Unloaded mobs still occupy slots. |
+| `/spawner scale <factor>`, `/spawner delay <ticks>` | Set scale from 0.0625 to 4 or delay of at least one tick. |
+| `/spawner preset save <name>`, `/spawner preset load <name>` | Save a named preset or apply an independent copy. Edits to that block leave the library copy intact. |
+| `/spawner preset delete <name>`, `/spawner preset reload` | Delete a saved preset or refresh the preset directory. |
+| `/spawner keybind <slot> <preset_name>` | Bind a preset to slot 1–5. The default keys are NumPad 1–5. Aim at the intended block until the server confirms its coordinates. |
+
+For equipment, enchantments, drop settings, reset behavior and preset compatibility, see [Spawner commands](../Spawner_Commands_Features.md) and [Spawner systems](../Spawners/Spawner_Systems.md).
+
+#### Intrinsic loot
 
 ```mcfunction
-/spawner info
-/spawner drop intrinsic minecraft:potato 1.0
-/spawner drop intrinsic default minecraft:potato
-/spawner drop intrinsic minecraft:pink_wool 1.0
-/spawner drop intrinsic default minecraft:pink_wool
+/spawner drop intrinsic minecraft:potato 1.0 1
+/spawner drop intrinsic add minecraft:potato 0.5 2
+/spawner drop intrinsic add minecraft:potato 0.1 5
+/spawner drops
 ```
 
-Intrinsic drop commands set final per-spawner mob loot-table chances. Default loot-table items become overrides; items that are not in the active mob loot table become custom-added intrinsic drops. `/spawner drop intrinsic clear <item>` remains supported as a legacy alias for `/spawner drop intrinsic default <item>`.
+Use `/spawner drop intrinsic <namespace:item> <chance> [quantity]`. The chance ranges from 0 to 1. The optional quantity ranges from 1 to 64 and defaults to 1.
 
-`/spawner showlabels [true|false]` controls the executing developer's personal, server-authorized Cosmic Spawner summary HUD. Without an argument it toggles only that player; `true` and `false` explicitly set that same personal preference. Other developers are not changed, and non-developers cannot enable the HUD through command attempts or client config. When enabled, that developer can locally toggle HUD rows for Mob Type, Mob Name, Coordinates, Boss One-Shot, Boss Spawned, Cap, Delay, Spawn Count, Spawn Range, Required Player Range, Max Nearby Entities, Preset Present, and Equipment while looking at a Cosmic Mob Spawner; loot tables are intentionally not shown in the HUD. This HUD is display-only and does not migrate or rewrite placed spawner or preset file formats.
+The potato example rolls three stacks independently. The first always gives one potato. The other two roll for two more potatoes at 50% and five more at 10%. One kill can therefore yield 1, 3, 6 or 8 potatoes.
 
-### Region (actual command tree)
+- The basic command updates the matching item and count or creates a rule. Use `/spawner drop intrinsic add <item> <chance> [quantity]` for another independent roll.
+- In `/spawner info`, use **+** or **−** on a row to change chance or count. **Remove** deletes just that row, even when multiple rows use the same item.
+- `/spawner drop intrinsic default <item>` removes all rules for that item and restores its usual loot behavior. The alias `/spawner drop intrinsic clear <item>` does the same.
 
-- `/region wand`
-- `/region new <name>`
-- `/region create <name>`
-- `/region new <name> copy <source>`
-- `/region create <name> copy <source>`
-- `/region look <name>`
-- `/region look all` (nearby-region outline toggle; outlines include an x-ray overlay so hidden edges remain visible through walls while still respecting normal nearby/render-distance behavior)
-- `/region info <name>`
-- `/region here` (shows `/region info`-style output for all regions at your current position)
-- `/region parent <region> <newParent>` (`none`/`null` clears parent)
-- `/region delete <name>`
-- `/region list`
-- `/region flags <name>`
-- `/region flags <name> <flag> <allow|deny|clear>`
-- `/region flags <name> inherit <flags|exceptions> <on|off>`
-- `/region flags <name> exceptions <place|break>`
-- `/region flags <name> exceptions <place|break> <torch|ladder|water> <allow|deny|clear>` (`water` only for `place`)
-- `/region flag list`
-- `/region flag <flag> <allow|deny>` (applies to effective region at your location)
-- `/region quest <quest-name> status`
-- `/region quest <quest-name> reset`
-- `/region quest <quest-name> setregion pos1`
-- `/region quest <quest-name> setregion pos2`
-- `/region quest <quest-name> complete-debug`
+### Region
 
-**Default behavior note:** newly created regions now default `interact=allow`; dungeoneers can use buttons/levers and break cobwebs, Cosmic Mob Spawners, Lesser Blooms, and torches in protected regions. Ladder placement remains denied by default until an operator enables `place` exception `ladder` for a specific region.
+Use `/region wand` to select opposite corners or record by moving around the room. From a Developer character in the development world, run `/region record SpiderRoom start`, visit the outermost points, then run `/region record SpiderRoom stop`. Use `/region record SpiderRoom cancel` to discard the preview. In temporary runs you can still inspect the template’s rules and use Look.
 
-### Door/Key
-`/door lock|info|count|pass_limit|reset_count|key info|key duplicate`
+- `/region here` identifies the winning region and the source of each effective rule at your position.
+- `/region flags SpiderRoom` opens the clickable editor. Use `/region flags SpiderRoom doors deny` to restrict doors or `/region flags SpiderRoom doors clear` to remove the override.
+- `/region look SpiderRoom` toggles one region. Use `/region look all` for nearby regions. **Cosmic Dungeon → Region Look → Wall opacity** adjusts the faces.
 
-### Rift
-`/rift list|delete ...` and `/riftdestination ...` for destination mapping workflows.
+See the [region protection guide](../regions/Region_Protection_Guide.md) for the complete syntax, nesting rules, flag defaults and exceptions.
 
-### Class selector
-`/classselectordestination ...` for per-slot, fallback, and max-player routing controls.
+<a name="region-quest-reactions-151-location-quest-foundation"></a>
 
-### Rank/authority
-`/rank ...` for rank/password workflow across developer and dungeoneer authority boundaries.
+#### Region quest reactions
 
-## Notes for operators
+The `/region quest <quest>` subcommands require a registered quest handler. The built-in Dungeon 1 flag pads use [Watson’s marker](#d1-npc-placement-developer-authoring). Configure the marker to change pad locations.
 
-- Many workflows require a player source (console-only invocations can fail for player-targeted UIs).
-- Several commands are look-target dependent within short range.
-- Failed syntax for `/spawner` falls back to help output with unknown syntax warning.
+### Map notes
 
+In an editable dungeon template, stand or fly above a floor and type `/map note new east_gate Check the balcony`. The first word after `new` names the note. The rest is its text. Players see it after discovering that map cell. Use `/map note delete east_gate` to remove it. Note names ignore capitalization.
 
-### Trade (1.5 player-to-player foundation)
-`/trade <player>`
-`/trade accept <player>`
-`/trade deny <player>`
-`/trade cancel`
+### Doors and keys
 
-Authority: normal players can send, accept, deny, and cancel their own trades. No developer/admin rank is required.
-
-Notes:
-- `/trade <player>` sends a pending invite to an online target and remains the typed fallback without a distance requirement.
-- The **Trade Request** Controls keybind (default `CAPS LOCK`, category **Cosmic Dungeon**) sends the same invite path when the client is looking at another player within 3 blocks; the server revalidates online target, same dimension, close range, approximate look direction, active trade state, and cooldown before inviting.
-- Incoming invites include clickable `[Accept Trade]` and `[Deny Trade]` chat buttons that run the command fallbacks.
-- Pending invites expire after 30 seconds and requesters have a 3-second cooldown between successful invite sends.
-- Players cannot start or accept another trade while already in an active trade.
-- If the hotkey has no valid look target, the client shows: `Look at a player within 3 blocks to request a trade.`
-- Trade cancellation, menu close, and logout/disconnect return offered items safely. Other-player offer slots are read-only.
-- The trade menu uses the custom `trade_window.png` container layout: 9 read-only partner offer slots, 9 lockable own offer slots, 27 player inventory slots, and 9 hotbar slots. Shift-clicking never takes partner offer items and only moves real item stacks between the player's inventory/hotbar and their own offer slots before that player accepts.
-- Active trades keep the invite chat flow separate from the GUI flow: `[Accept Trade]` / `[Deny Trade]` only answer pending requests, while the GUI accept button first marks the current offer accepted/ready and then, after both players are ready, confirms/finalizes the same offer. The GUI deny button cancels the active trade, returns offered items, discards currency offers, closes both screens, and notifies both players.
-- The trade screen receives server-authoritative, view-specific state sync for `Trading with: <name>`, each player's displayed name, Trace balances, Trace offers, ready/confirm status, and status messages; item offers still sync through the menu slots. Own item/currency offer changes before acceptance reset both players' ready/confirm state, and accepted own offers are locked against further item/currency edits until cancel.
-
-### Class item attunement (1.5 foundation)
-`/classitem attune <class_name> <dungeon_number> <tier_number> <trace_value>`
-`/classitem clear`
-
-Authority: developer-only through `AccessPolicy.requireDeveloperOrConsole`, but the action must be run by an in-game developer because it edits the main-hand item. Console receives a clean failure message.
-
-Notes:
-- Attunes the held vanilla or customized item as CosmicDungeon class gear without changing the item's display name, enchantments, trims, lore, durability, count, or unrelated data.
-- Class names use existing playable `ClassKeys` ids case-insensitively, excluding `none`; stored metadata is canonical lowercase such as `judicator`.
-- Dungeon accepts `d1`, `D1`, or `1` and stores integer `1`; tier must be `1` through `10`; Trace must be zero or greater.
-- Attunement is stored in persistent data components: `cosmicdungeon:class_attunement`, `cosmicdungeon:class_item_dungeon`, `cosmicdungeon:class_item_tier`, and `cosmicdungeon:class_item_trace_value`.
-- Hover tooltips append the attuned class display name at the bottom in that class color, bold and italic. Normal items show no extra line.
-- Class-attuned equipment is server-restricted to the matching selected class: guarded tools, weapons, shields, bows/crossbows/tridents, maces, and armor/equippable combat gear deny use or wear with `Only a <Class> can use/wear that!` when the player has another class or no class.
-- Intrinsic class-bound Metalmancer utility items, including the Satchel of Samples and Metalmancer-only items/staffs, use the same central class item access policy; explicit stack attunement still takes priority if present.
-- Class-attuned banners are intentionally not guarded equipment, so Plant Flags banners remain placeable and can still be inspected by the Plant Flags system. Dungeon, tier, and Trace metadata do not affect equipment use restrictions.
-- Vendor sell value uses valid class-item attunement metadata as the source of truth: any sold attuned item, including armor, sells for its stored Trace value.
-- Vendor sales value each sellable stack independently; matching armor pieces do not receive special vendor sale treatment.
-
-### Currency (Attunement Fragment economy foundation)
-`/currency balance [player]`
-`/currency add <player> <trace|mark|seal|crown|anchor> <amount>`
-`/currency remove <player> <trace|mark|seal|crown|anchor> <amount>`
-`/currency set <player> <trace|mark|seal|crown|anchor> <amount>`
-`/currency clear <player>`
-`/currency capacity <player> <traceAmount>`
-`/currency value`
-`/currency value inventory`
-
-Authority: self-balance and value-check commands are open to players; other-player/admin mutations require developer or console authority through AccessPolicy.
-
-Pickup behavior: Attunement currency item entities auto-store into balance on pickup, with all-or-nothing capacity checks (no partial deposit).
-
-### Faction (1.5 foundation)
-`/faction get <player> <faction>`
-`/faction set <player> <faction> <value>`
-`/faction add <player> <faction> <delta>`
-`/faction list <player>`
-
-Authority: players can read their own faction values. Reading or mutating another player's faction values requires developer or console authority through AccessPolicy.
-
-
-
-### Progression (1.5 long-term progression foundation)
-`/progression get <player>`
-`/progression d1 complete <player> <lesserBlooms>`
-`/progression lesser add <player> <amount>`
-`/progression lesser set <player> <amount>`
-`/progression cavern add <player> <amount>`
-`/progression cavern set <player> <amount>`
-`/progression village <player> <true|false>`
-
-Authority: players can read their own progression. Reading another player's progression and all mutations require developer or console authority through AccessPolicy.
-
-
-### Achievement (1.5 advancement foundation)
-`/achievement grant <player> <achievementId>`
-`/achievement counters <player>`
-`/achievement counters reset <player>`
-`/achievement idol return <player>`
-`/achievement idol provide <provider> <receiver>`
-`/achievement vitalexchange <provider> <receiver> <item>`
-
-Authority: developer or console only through `AccessPolicy.requireDeveloperOrConsole`.
-
-Notes:
-- Uses `CosmicAdvancementUtil` with default criterion `triggered`.
-- Intended as debug/admin tooling while gameplay triggers are implemented incrementally.
-- Binding Idol debug hooks: use `idol return` and `idol provide` to increment idol counters and validate threshold advancement grants.
-
-
-### Region Quest Reactions (1.5.1 location quest foundation)
-
-Dungeon 1 gets flag pad positions from its saved Watson marker. See [D1 NPC placement](#d1-npc-placement-developer-authoring).
+Target a door within five blocks. Inspect it with `/door info` or `/door count`. Use `/door lock`, `/door pass_limit <limit>` or `/door reset_count` to edit it. A limit of zero clears the pass limit. Hold the key to use `/door key info` or `/door key duplicate`. See [doors and keys](../Doors/Door_and_Key_Systems.md).
 
 ### Rift destination teleport
 
-A Developer can use `/rift destination tp <rift_name>` or `/rd tp <rift_name>` to travel to a saved destination. Names accept mixed case. An exact spelling selects that destination when two old names differ only by case. When inspecting a D1 instance, a destination in that dungeon's template pair resolves to the corresponding dimension of the same run.
+Create a destination at your current position with `/rd new <name>`. Inspect, move or delete it with `/rd info <name>`, `/rd move <name>` or `/rd delete <name>`. The long form starts with `/rift destination`. The separate `/rift list` and `/rift delete` commands manage rift blocks.
 
-Developers can inspect adjacent maze rooms with `/xray <radius>`. Use 1–16 blocks for the moving cutaway, or `/xray 0` to restore the normal view. Other players and collisions are unaffected.
+A Developer can travel with `/rd tp <name>` or `/rift destination tp <name>`. An exact spelling selects the destination when two old names differ only by case. Otherwise, a unique match ignores capitalization. From a Dungeon 1 run, a destination in its template pair resolves to the corresponding dimension of that run.
 
-### Vendor (1.5 progression + faction access)
-`/vendor list`
-`/vendor reload`
-`/vendor profile <profileId>`
-`/vendor assign <profileId>`
-`/vendor clear`
-`/vendor info`
-`/vendor spawn <profileId>`
-`/vendor spawn <profileId> <mobType>`
-`/vendor access <profileId>`
+### Class selector
 
-Authority: developer or console only via `AccessPolicy.requireDeveloperOrConsole`.
+Use the position of the selector block for `<pos>`. For example, `/classselector destslot set 120 64 -35 1 east_gate` assigns the named destination to the first slot.
 
-Profile ID usability:
-- Commands that accept `<profileId>` resolve exact full IDs first, such as `cosmicdungeon:d1/brewing_store`.
-- They also accept the short last-path alias, such as `brewing_store`, `general_supply_vendor`, `weapon_supplier`, or `save_teleport_npc`.
-- If multiple loaded profiles ever share the same short alias, commands fail with an ambiguity message instead of guessing.
-- `/vendor list` shows the short alias first and the full datapack `ResourceLocation` as secondary detail.
+- `/classselector ui dest <pos>`, `/classselector ui destslot <pos> <slot>`, `/classselector ui players <pos>` open configuration menus.
+- `/classselector destslot set <pos> <slot> <destination>` and `/classselector destslot clear <pos> <slot>` manage one slot.
+- `/classselector dest set <pos> <destination>` and `/classselector dest clear <pos>` manage the fallback.
+- `/classselector players set <pos> <count>` sets the player limit.
 
-Scope boundary:
-- loads datapack vendor profiles from `data/cosmicdungeon/vendor_profiles/*.json`
-- spawn/assign replaces the previous NPC for that exact profile, across dimensions and future chunk loads
-- default shell is villager, except native Creaking for Beluzon: `/vendor spawn save_teleport_npc`
-- supports compatible explicit shells, for example `/vendor spawn general_supply_vendor horse`
-- failed spawn preserves the current NPC; identity never comes from a display name
-- `/vendor access` explains whether the executing player can access a vendor profile and why
+### Rank and utilities
+
+- `/rank help` explains rank management. `/developer <password>` and `/dungeoneer` change your own rank.
+- `/xray <radius>` shows a Developer a moving cutaway with a radius of 1–16 blocks. Use `/xray 0` to restore normal rendering. Other players and collisions are unaffected.
+- Operator utilities include `/creative [target]`, `/survival [target]`, `/heal [target]`, `/fly`, `/flyspeed <speed>` (0–10), `/fullbright`, `/day`, `/night` and `/more [amount]`.
+- `/metalmancer` is a Developer utility. Its presence does not unlock the class for players.
+
+## Economy and progression
+
+<a name="class-item-attunement-15-foundation"></a>
+
+### Class item attunement
+
+- `/classitem attune <class_name> <dungeon_number> <tier_number> <trace_value>`
+- `/classitem clear`
+
+Run these in game as a Developer with the item in your main hand. Attunement preserves the display name, enchantments, trims, lore, durability, stack count and unrelated data.
+
+- Use a class ID such as `judicator`. Input ignores case and excludes `none`. Dungeon numbers are positive. For example, `d1`, `D1` and `1` all select Dungeon 1. Tier ranges from 1 to 10. Trace must be zero or greater.
+- The tooltip shows the class name in its class color. Only a player with the matching class can equip or use guarded gear. This includes tools, weapons, shields and armor.
+- Explicit attunement takes priority over a built-in class restriction such as the Metalmancer’s Satchel of Samples. Attuned banners can still be placed for Plant Flags.
+- The item stores `cosmicdungeon:class_attunement`, `cosmicdungeon:class_item_dungeon`, `cosmicdungeon:class_item_tier` and `cosmicdungeon:class_item_trace_value`. The stored Trace field does not guarantee a sale or a price. Check `/currency value` for the current vendor quote.
+
+<a name="currency-attunement-fragment-economy-foundation"></a>
+
+### Currency
+
+- `/currency balance [player]`
+- `/currency add <player> <trace|mark|seal|crown|anchor> <amount>`
+- `/currency remove <player> <trace|mark|seal|crown|anchor> <amount>`
+- `/currency set <player> <trace|mark|seal|crown|anchor> <amount>`
+- `/currency clear <player>`
+- `/currency capacity <player> <traceAmount>`
+- `/currency value`
+- `/currency value inventory`
+
+Players can check their own balance and item values. Checking another player’s balance and changing accounts require Developer or console access.
+
+Developers can inspect totals with `/currency report`. A connected Developer or direct server console can list outstanding reviews with `/currency review pending` or inspect an owner with `/currency review <uuid>`.
+
+A currency pickup deposits the whole amount only if the account has enough room.
+
+<a name="faction-15-foundation"></a>
+
+### Faction
+
+- `/faction get <player> <faction>`
+- `/faction set <player> <faction> <value>`
+- `/faction add <player> <faction> <delta>`
+- `/faction list <player>`
+
+Players can read their own faction values. Other reads and all changes require a Developer or the console.
+
+<a name="progression-15-long-term-progression-foundation"></a>
+
+### Progression
+
+- `/progression get <player>`
+- `/progression d1 complete <player> <lesserBlooms>`
+- `/progression lesser add <player> <amount>`
+- `/progression lesser set <player> <amount>`
+- `/progression cavern add <player> <amount>`
+- `/progression cavern set <player> <amount>`
+- `/progression village <player> <true|false>`
+
+Players can read their own progression. Other reads and all changes require a Developer or the console.
+
+<a name="achievement-15-advancement-foundation"></a>
+
+### Achievement
+
+- `/achievement d1regions status`
+- `/achievement d1regions set <regionName> <pos1|pos2>`
+- `/achievement d1 debug <achievementName> <player>`
+- `/achievement grant <player> <achievementId>`
+- `/achievement counters <player>`
+- `/achievement counters reset <player>`
+- `/achievement idol return <player>`
+- `/achievement idol provide <provider> <receiver>`
+- `/achievement vitalexchange <provider> <receiver> <item>`
+
+Requires a Developer or the console.
+
+- Uses `CosmicAdvancementUtil` with default criterion `triggered`.
+- Use `idol return` and `idol provide` to increment Binding Idol counters and validate threshold advancement grants.
+
+<a name="vendor-15-progression--faction-access"></a>
+
+### Vendor
+
+- `/vendor list`
+- `/vendor reload`
+- `/vendor profile <profileId>`
+- `/vendor assign <profileId>`
+- `/vendor clear`
+- `/vendor info`
+- `/vendor spawn <profileId>`
+- `/vendor spawn <profileId> <mobType>`
+- `/vendor access <profileId>`
+
+Requires a Developer or the console. Targeted actions require a player in game.
+
+Use `/vendor list` to see each short alias and full profile ID. Commands try an exact ID such as `cosmicdungeon:d1/brewing_store` first. A unique short alias such as `brewing_store` also works. If two profiles share an alias, use the full ID. The built-in profiles live under `data/cosmicdungeon/vendor_profiles/d1/`.
+
+Spawning or assigning a profile replaces its prior NPC across dimensions, including future chunk loads. A failed spawn preserves the old NPC. Most profiles use a villager by default. `/vendor spawn save_teleport_npc` uses Beluzon’s Creaking. Use `/vendor spawn general_supply_vendor horse` to choose a compatible alternative. Check your own access and the deciding rule with `/vendor access <profileId>`.
 
 ### D1 NPC placement (developer authoring)
 
-- In the template, place the **John_Watson** block at Watson’s feet. Six slot-colored preview banners show where flags will be planted. A duplicate placement gives the Developer a teleport link to the existing marker. Break that marker to move it.
+- In the template, place the **John_Watson** block at Watson’s feet or use `/d1 watson set <pos>`. Six slot-colored preview banners show where flags will be planted. A duplicate placement gives the Developer a teleport link to the existing marker. Break that marker to move it.
 - Run `/world save dungeon_1` to capture the placement. Each new instance replaces its marker with Watson and generates wool pads five blocks around him.
 - `/d1 watson status` reports the authored location. `/d1 watson goto` visits the marker and is also available from the duplicate-placement message.
-- `/d1 tamsin bind <npc> <selectorX> <selectorY> <selectorZ>`: bind a living starting-area NPC beside the selector; replaces the previous Tamsin.
-- `/d1 tamsin status`: show the current identity and retained legacy binding records.
-- `/d1 tamsin unbind <uuid>`: remove that role assignment; previous copies remain retired.
-- All world geometry and NPC locations remain managed in-game. See [placement and acceptance steps](../ai/D1_IN_GAME_NPC_PLACEMENT_2026-09-20.md).
+- `/d1 tamsin bind <npc> <selectorX> <selectorY> <selectorZ>` binds a living starting-area NPC beside the selector and replaces the previous Tamsin.
+- `/d1 tamsin status` shows the current identity and retained legacy binding records.
+- `/d1 tamsin unbind <uuid>` removes that role assignment. Previous copies remain retired.
+- For a walkthrough, see [placement and acceptance steps](../ai/D1_IN_GAME_NPC_PLACEMENT_2026-09-20.md).
 
-## Changelog
+### Dungeon 1 authoring and diagnostics
 
-- **1.5.1:** Added default protected-region dungeoneer allowances for buttons/levers, cobwebs, Cosmic Mob Spawners, Lesser Blooms, and torches while keeping ladder placement denied by default for explicit per-region enablement.
-- **1.5.1:** Moved Plant Flags operator tools from `/plantflags` to `/region quest plant_flags ...` as the first standardized location-based quest reaction command.
-- **1.5:** Added command coverage for currency, class item attunement, faction, progression, achievements, Plant Flags, vendors, and trading.
-
-### Dungeon AFK prompt commands
-
-AFK kick prompt clicks use internal `/dungeoneer afk-kick yes <uuid>` and `/dungeoneer afk-kick no <uuid>` command fallbacks. Players should normally use the clickable `[YES]` / `[NO]` text documented in [Dungeon AFK Handling](../DungeonLifecycle/Dungeon_AFK_Handling.md); manual `/dungeoneer kick <player>` remains the normal explicit Group Leader kick command.
-
-## Phase 6 Cosmic Spawner Intrinsic Drop Counts
-
-Cosmic Mob Spawner intrinsic drops now use lossless rule rows with a stable rule id, item id, final chance, stack count, and rule kind. Use `/spawner drop intrinsic <namespace:item> <chance 0.0-1.0> [quantity]`; omitted quantity defaults to `1`, and counts are clamped to the safe 1-64 range.
-
-Multiple independent rules for the same item are supported. For example, potato rules at `1.0 1`, `0.5 2`, and `0.1 5` roll separately, so one kill can drop 1, 3, 6, or 8 potatoes depending on which rows succeed. Chance always applies to that configured stack, not to the combined item total.
-
-`/spawner info` shows configured rows as `Chance: <percent> [+] [-] Count: <n> [+] [-] [Default]`. The chance and count buttons target the stable rule id for that row, so duplicate item rows are safe. Clicking `[Default]` on a configured row removes only that rule; `/spawner drop intrinsic default <item>` and the backward-compatible `/spawner drop intrinsic clear <item>` remove all configured rules for that item and restore vanilla/datapack default behavior. `/spawner drop intrinsic add <item> <chance> [quantity]` always adds a new independent rule, while `/spawner drop intrinsic <item> <chance> [quantity]` upserts by item/count for convenience.
-
-Save migration is lazy and backward-compatible: 1.5.0 data, block-entity data versions 150/151, preset versions 2/3, preset file formats 1/2, old `intrinsicDrops` maps, and Phase-5 `intrinsicDropRules` keyed by item id are read as one count-1 rule per old item chance. New block entities save as data version 152, presets save as preset version 4, and preset JSON saves as format version 3 while preserving the full `spawnerPresetNbt` rule list. The legacy `intrinsicDrops` mirror remains compatibility-only and cannot represent duplicate rows.
-
-### Repair Affinity (Dragoon player-to-player repair)
-`/repair <player>`
-`/repair accept <player>`
-`/repair deny <player>`
-`/repair cancel`
-
-Authority: the initiator must be a Dragoon. The target accepts or denies the invite with command fallbacks or clickable chat buttons.
-
-Notes:
-- Both players must be online, alive, non-spectators, in the same dimension, and within 8 blocks when the session opens and while it remains active.
-- The customer owns the repair slot: only the customer can place or remove the damaged item, and the Dragoon cannot take it.
-- Labor payment is optional account currency selected by the customer in the UI; it is withdrawn only after successful repair finalization.
-- The Dragoon supplies repair materials from inventory. Supported rules are leather armor with Leather Patch, gold gear with Gold Ingot, chainmail armor with Chain Link, iron gear with Iron Ingot, diamond gear with Diamond, and netherite gear with Netherite Repair Fragment. Copper gear remains unsupported unless the running Minecraft/source version exposes explicit copper equipment.
-- Unsupported special damaged items such as bows, crossbows, tridents, elytra, and fishing rods are rejected with a friendly status instead of being repaired.
+| Command | Purpose |
+|---|---|
+| `/d1 objective status`, `/d1 objective bind <key> <pos>` | Check objective locations or bind a target block. |
+| `/d1 journal create <number>`, `/d1 journal preview <number>` | Create or preview the selected journal, numbered 1–3. Follow the returned prompts for edits. |
+| `/d1 item inspect` | Check the identity of the item in your main hand before changing its loot designation. |
+| `/d1 wolves inspect` | Inspect wolfpack state as a Developer. |
+| `/d1 chop inspect <owner>`, `/d1 chop preview <owner> <slot>` | Review one online player’s Farrow’s Chop and preview recovery before applying a decision. |

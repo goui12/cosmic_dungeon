@@ -10,13 +10,15 @@ A sword-and-bow toxicologist who weakens enemies and exploits their ailments. Th
 
 The D1 arsenal includes the Tree Viper, Bushmaster, and Fer-de-Lance poison family; Pestis and Black Bubo weakness; Vapours, Melancholia, and Deathly Stupor slowing; and Spicule Breach/Rend instant harm. Spicule damage against living enemies grows with harmful effects under the server's balance settings. Spicule instead heals undead, and native poison immunities still matter. Sword/bow progression and the appropriate arrow-duration benefits are passive, not new hotkey abilities.
 
-Hover the potion bottle or name for its inventory tooltip, including effects, duration and custom stat bonuses. The small icons on each row show the ingredients for one brew, including the starting potion and any fresh fuel after saved charges. Hover an ingredient to identify it. A green quantity means you own enough. Blue means eligible party contributions cover the shortfall. Yellow means you own some but still need more. Red means you own none and the group cannot cover it. A pink row shows the available route with the fewest missing units. Click its star to save the variant for this profile and class. Favorites sort first, with brewable recipes first inside each group. The Theurgist’s Max Health star carries forward when a new rank replaces the old one.
+## Inventory brewing
 
-Picked-up blaze powder fills the fuel slot beside the gold charge gauge first. You can move it into ordinary storage. Place blaze rods in the slot to convert each whole rod into two powder. Extra rods stay with you. Spent powder refills the charge gauge. Leaving a brewing class returns its stored powder to inventory. If storage was full, make room and use `/d1 recover` in the same inventory context to collect the remainder.
+Click a recipe for one potion on your cursor or Shift-click to place one in inventory. A full or incompatible destination costs nothing. The selector shows ingredients in brewing order, uses saved fuel first and draws from your own supplies before eligible party contributions. Matching potions stack to **16** and ordinary water bottles to **99**.
+
+Use the star to pin a favorite for this profile and class. See [inventory brewing](Theurgist_Help_Guide.md#inventory-brewing) for ingredient colors, intermediate potions, blaze powder and fuel recovery.
 
 ## Banish Afflictions
 
-Use **Class skill 1 (default Z)** or its inventory button to remove harmful effects from the caster and party players, mercenaries and allied wolves within 10 blocks. Beneficial and neutral effects remain. No milk bucket is consumed. Cooldown: five minutes; no effective removal spends no cooldown. A ready Venefex mercenary waits for a nearby ally to have a harmful effect, then cleanses automatically and tells the hirer. Its harmful potion throws use separate targeting rules.
+Use **Class skill 1 (default Z)** or its inventory button to remove harmful effects from the caster and party players, mercenaries and allied wolves within 10 blocks. Beneficial and neutral effects remain. No milk bucket is consumed. The five-minute cooldown starts only when the skill removes a harmful effect. A ready Venefex mercenary waits for a nearby ally to have a harmful effect, then cleanses automatically and tells the hirer. Its harmful potion throws use separate targeting rules.
 
 ## Shared rules and controls
 

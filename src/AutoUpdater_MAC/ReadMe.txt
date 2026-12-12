@@ -1,3 +1,13 @@
+Legacy macOS updater
+
+For current Cosmic Dungeon installations, use the release files listed in
+the repository README. Install matching core and minimap JARs together.
+The optional loading screen is client-only.
+
+This older script searches build/libs in the source repository for a single
+JAR. It cannot install the current set of release files. Keep it disabled
+for current profiles. The instructions below describe legacy setups only.
+
 To make the "update-cosmic-dungeon.sh" executable, I need to run:
 "chmod +x update-cosmic-dungeon.sh"
 from its directory.

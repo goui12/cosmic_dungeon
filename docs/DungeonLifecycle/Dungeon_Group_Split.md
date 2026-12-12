@@ -1,30 +1,27 @@
 # Dungeon Group Split
 
-Dungeon Group Split pays Attunement Fragment currency when dungeon mobs die. For currency denominations and account behavior, see [Economy & Currency](../Economy/Economy_and_Currency.md). For AFK status that suppresses payout eligibility, see [Dungeon AFK Handling](./Dungeon_AFK_Handling.md).
+In an active Dungeon 1 run, eligible party members share Trace from qualifying [Cosmic Spawner](../Spawners/Spawner_Systems.md) kills. The award appears above the hotbar and goes to the player’s [currency account](../Economy/Economy_and_Currency.md).
 
 ## Trace payout source
 
-When a hostile monster spawned by a [Cosmic Mob Spawner](../Spawners/Spawner_Systems.md) dies in an active dungeon run dimension, the server builds a Trace pool from the mob's max HP expressed as hearts: `floor(max_hp / 2)`. A 40 HP mob therefore creates a 20 Trace pool. Player-summoned Metalmancer golems, passive animals, players, and any other non-Cosmic-Spawner deaths do not create Group Split pools. Cosmic Mob Spawners mark their spawned mobs with a server-authored `cosmic_spawner_<x>_<y>_<z>` tag before spawning, including base-entity-only spawners that have no optional preset, boss one-shot flag, or mob cap.
+A death needs credit for a member of this run. The server checks the attacker or the owner of a controlled attacker. When the final blow has no player controller, it can use the last player who damaged the mob. Developer and spectator kills do not qualify. Neither do unmarked mobs, assigned vendors, Tamsin or Watson.
+
+The mob must have a single valid spawner origin. An explicit Trace amount or reward category on the entity takes precedence over a registered spawner reward, followed by the mob type. Mob health and display names do not determine value. Conflicting or malformed rewards pay zero and produce a diagnostic warning. Each mob can pay only once per run.
 
 ## Eligible dungeoneers
 
-The split is resolved server-side at death time from the active dungeon run that owns the killed mob's dimension. A run member is eligible only when all of these checks pass:
+The server checks eligibility when the mob dies.
 
-- The member is online, not removed, and not a spectator.
-- The member is in the exact same world/dimension as the killed mob; players in the lobby, overworld, or another dungeon world do not count.
-- The member is within 100 blocks linear distance of the killed mob.
-- The member is not marked AFK by the dungeon AFK flag described in [Dungeon AFK Handling](./Dungeon_AFK_Handling.md).
-
-Only eligible run members are counted in the divisor and only eligible run members receive Trace. For example, a 20 Trace pool with four eligible dungeoneers nearby pays 5 Trace each; if one of those dungeoneers is AFK, the pool is split three ways instead.
+- You must be an online Dungeoneer in that run and in the same dimension as the mob. Spectators are excluded.
+- Stay within the configured reward radius, **60 blocks** by default. The boundary counts. A dead member awaiting respawn needs a recorded death position within range.
+- The [AFK warning](Dungeon_AFK_Handling.md) mentions suspended rewards. The current payout service does not check the AFK flag itself.
 
 ## Remainders, capacity, and small mobs
 
-Group Split currently uses integer Trace. If a split does not divide evenly, the remainder stays unissued rather than being granted to a random or first player. If the per-player share would be 0 Trace, no message or balance change is emitted.
+The server divides the pool into whole Trace and distributes leftover units in rotating party order, skipping ineligible members. A pool of 7 split among three eligible members pays 3, 2 and 2. If the same three players qualify next time, the extra Trace goes to the next person. A smaller pool can pay some members zero.
 
-Payouts use the same [CurrencyService](../Economy/Economy_and_Currency.md) deposit path as other Trace grants. If a player lacks enough Trace capacity for their share, that player's deposit is skipped and they receive a capacity warning.
+An account near its cap can accept a partial share. The player receives a warning showing the credited and rejected amounts. The unused portion does not pass to the next member.
 
 ## Server/client and storage safety
 
-Group Split is enforced entirely on the server from the NeoForge living-death event. Clients only receive the system message after the server has attempted the CurrencyService deposit, so client-side workarounds cannot opt into a split or bypass AFK, dimension, run-membership, or distance checks.
-
-The feature does not add required saved fields to entity save data, block-entity save data, Cosmic Mob Spawner storage, rift/RD data, door/key data, class selector data, teleportation data, or access-policy records. Cosmic spawner tags are injected into runtime spawn data on the server before new mobs spawn, so updating a 1.5.0 server to 1.5.1 requires no migration for mob spawners, doors/keys, [rifts/RD](../Rifts/Rift_System_Guide.md), [class systems](../Classes/Class_Selector_System.md), teleportation/rifts, or region/access policies for this feature.
+The server stores the rotation and paid mob IDs with the run. For diagnostics, inspect `DungeonKillCredit`, `DungeonGroupSplitService`, `D1MobRewardRules` and `D1RewardRules`. Check the server’s `partyRewardRadius`, `registeredMobRewards` and `registeredSpawnerRewards` settings before changing a reward.

@@ -1,7 +1,12 @@
 # Menu branding and preview
 
-Status: connected for development-client preview. Visual/audio acceptance remains pending.
-The supplied art, text and soundtrack are authoritative; no gameplay/canon decision is involved.
+## Install the optional loading screen
+
+Put the matching `cosmicdungeon-1.9.0-loading-screen.jar` in the **client** profile’s `mods` folder alongside the core and minimap. The [release](https://github.com/goui12/cosmic_dungeon/releases/tag/v1.9.0) includes the helper separately. Leave it off dedicated servers.
+
+Close the game and back up `config/fml.toml`. Set the existing `earlyLoadingScreenTheme` and `earlyWindowProvider` entries to `"cosmicdungeon"` in that profile. Preserve the rest of the file. The helper supplies the theme JSON and four startup PNGs. It updates only its own files when their contents change. To return to the original loading screen, restore both earlier settings before removing the helper.
+
+The core mod supplies the menu panorama, title, splashes and music. See the [installation guide](../../README.md#install) for the complete set of files.
 
 ## Run the preview
 
@@ -38,12 +43,6 @@ Unrelated FML settings are preserved. Nothing is launched by this preparation ta
   NeoForge fox, version and window icon remain, with an added
   "Powered by NeoForge" label. NeoForge carries this theme through the initial resource-load
   transition. Later resource-pack reload overlays retain Minecraft's existing behavior.
-
-The external early-loading theme is development configuration, not part of mod resource
-discovery. The built mod JAR contains the menu integration; a future installed-instance
-deployment also needs the helper JAR on the early startup classpath, theme files and both
-FML settings before launch. The helper is not embedded in the shared mod JAR. This pass does not
-deploy to CurseForge or a server.
 
 ## Panorama preparation
 
@@ -85,12 +84,7 @@ See [asset provenance](menu_branding_assets.json) for current hashes and the pre
 
 ## Validation and manual acceptance
 
-Java 21 `build menuBrandingChecks --offline --console=plain` passed. The 29 offline checks
-use the installed FML ThemeLoader to parse the theme and check NeoForge credit retention,
-native resource aliases, PNG dimensions, soundtrack selection/streaming, and theme copies.
-All 1,996 source JSON files parsed. The built JAR contains the expected native aliases.
-The native TitleScreen bytecode has exactly one matching logo-render invocation.
-A runClient dry run confirms theme preparation precedes launch. No game was launched.
+Use `./gradlew build menuBrandingChecks` with Java 21 to verify the packaged assets, provider and resource aliases. Rendering, audio and panorama alignment require a client preview.
 
 Do these checks in the client:
 
@@ -102,81 +96,8 @@ Do these checks in the client:
    Confirm the menu song stops on login and returns in the menu.
 6. Reload resources and return to the title screen; check for missing textures or audio.
 
-No saved-data/schema migration, registry IDs, common entry point, networking, authorization,
-or gameplay systems change. Dedicated servers do not load the client mixin or music handler.
-No datagen is applicable to these hand-authored images/audio/text or build-time aliases.
-GameTests were not launched under the local workflow; rendering and audio require the preview.
-
 ## Development rollback
 
-Revert this task's source changes, restore the saved `fml.toml.before-cosmic-*.bak` as
-`run/config/fml.toml`, and remove only this task's `theme-cosmicdungeon.json` and
-`fml/cosmicdungeon/` copies. Do not restore a whole config directory or change world files.
-While this integration is active, the preparation task intentionally reselects its theme
-before development launches.
+Restore the relevant `fml.toml.before-cosmic-*.bak` settings and theme files from the matching backup. The development preparation task reselects the custom theme on subsequent runs. Keep unrelated configuration and world files intact.
 
-Next improvement: use the native preview to tune logo scale and settle panorama alignment.
-
-
-## Approved logo refresh - 2026-09-24
-
-The approved wider silver/blue/violet title and matching edition artwork replace the two
-old dark PNGs byte-for-byte. Title remains 1024 x 256; edition remains 512 x 64, with real
-transparency. Existing renderer geometry and theme settings are retained. The preparation
-task copies the new title into the early-loading theme. Desktop source originals are kept.
-Originals and transfer evidence: sibling CosmicDungeon_AI/backups/menu-logo-refresh-20260924.
-Cameron supplied screenshots of the earlier menu/loading integration; the refreshed images
-still require his native runClient check for contrast, size and button/splash overlap.
-
-Refresh validation: Java21 build and all 29 branding checks passed; 1,996 source JSON files
-parsed, all 12 authored assets match the built JAR, and the loading title matches the approved
-PNG. Previous loading title backup verified. FML config/theme bytes and unrelated Git changes
-are preserved. No datagen, game, server or GameTest was run for this image replacement.
-
-
-## Haunted loading background and dark wordmarks - 2026-09-24
-
-The approved background is installed without pixel edits. The original dark logos were
-used as image-generation edit references: wide single-line charcoal stone lettering with
-uneven silver, ice-blue and violet fractured edges. PNG dimensions stay 1024 x 256 and
-512 x 64 with real transparency. Desktop originals and prior repo assets are backed up.
-
-FML 10.0.32 renders decorations after its controls. A dedicated OOP early-window provider
-extends NeoForge DisplayWindow and moves only cosmicBackground to the first render slot
-at construction. A delegating scheduler runs this once on the native rendering executor
-before the first frame; it adds no thread, per-frame reflection or new rendering loop.
-Native window management, progress, fox/version/credits, scheduling, error UI and the
-Minecraft resource-loading handoff remain delegated to NeoForge. The adapter isolates
-two private fields; check compatibility again when upgrading FML.
-
-The helper lives in src/earlyLoading and builds as cosmicdungeon-1.5.1-loading-screen.jar.
-Only the development client receives that artifact on its brandedClient runtime classpath.
-The shared mod JAR and server configurations do not include the provider. The static
-1672 x 941 image requires about 6 MiB decoded and uses the native fitted loading layout;
-non-widescreen windows receive deep-charcoal margins. No animated backdrop or new heap
-setting is introduced. The main-menu panorama and music retain their existing behavior.
-
-Java21 build and 42 offline checks passed (34 branding + 8 ordering/scheduler checks).
-All 1,996 source JSON files parsed and 13 asset entries matched the built mod JAR.
-Generated client launch classpath includes the helper; server classpath and shared mod JAR
-exclude it. runClient dry-run orders helper/theme preparation before launch. Only the FML
-provider selection changed in fml.toml; unrelated settings and staged changes are preserved.
-No game, GL context, server or GameTest was launched. Manual preview must check the very
-first frame, progress text/bars,
-fox/version/credit, resizing and the initial Minecraft loading transition. Later resource
-reload overlays are still native. Also inspect the new wordmarks at usual GUI scales.
-Backups/evidence: sibling CosmicDungeon_AI/backups/haunted-loading-20260924.
-Rollback: restore this pass's source assets/config and both prior FML setting values from
-that backup; the prepare task must match the rollback or it will reselect the new provider.
-Future improvement: tune logo scale and backdrop contrast after the native preview.
-
-## Public client packaging, 1.5.2 Beta 1 (2026-10-04)
-
-This supersedes the development-only distribution notes above. The separate helper now
-bundles the theme JSON and all four startup PNGs. Its selected provider refreshes only
-those owned files before NeoForge initializes the theme; unchanged files and unrelated
-settings are preserved. Both FML selectors still need to be enabled once in a new profile.
-See [CurseForge distribution](../CURSEFORGE_RELEASES.md) for the companion-project setup.
-The shared gameplay JAR remains free of client startup service classes. No world or save
-migration is involved. Two standalone artifact tests load the built helper in an isolated classloader
-and verify asset installation, upgrades, no-op rewrites and unrelated-file preservation.
+[Historical artwork and packaging changes](../releases/old-update-notes/guide-history.md)

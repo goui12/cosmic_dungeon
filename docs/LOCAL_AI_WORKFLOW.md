@@ -2,7 +2,7 @@
 
 ## Entry points
 
-- Active repository: read `CosmicDungeon_AI/BatchRunner/config.json`.
+- Read `CosmicDungeon_AI/BatchRunner/ACTIVE_SERIES.json` for the active checkout and controller root. The parent queue can refer to a retired checkout.
 - Human-auditable cache: sibling folder `CosmicDungeon_AI`, starting at `CURRENT_STATE.md` and `DECISIONS.md`.
 - Machine-specific, non-secret settings: `CosmicDungeon_AI/config.json`. Do not commit this file.
 - Legacy TEST encrypted credential: `%LOCALAPPDATA%\CosmicDungeon\secrets\test-sftp.credential.xml`; never copy it into the cache, repository, logs or chat.
@@ -48,18 +48,14 @@ The scripts use WinSCP's installed .NET assembly with SecurePassword and a pinne
 `... -Action Launch -Apply` opens the verified CurseForge shortcut only after client-path confirmation. Cameron performs legitimate Microsoft login/Play as Goui12. It does not automate authentication or guarantee an instance has started.
 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\capture-client.ps1 -Seconds 30 -IntervalSeconds 5` samples target-client CPU/RAM to CSV and stops automatically. Duration is capped at 300 seconds. It neither launches Minecraft nor attaches a profiler. CPU percentages are normalized to the whole machine, not one core.
 
-## CurseForge and official server deployment (2026-11-21)
+## CurseForge and official server deployment
 
-1. Validate/commit/push source and unique tag. CurseForge Actions builds/tests and publishes runtime plus companion.
-2. For Alpha, retain the publication receipt and finish: server delivery is not required. Do not download the runtime for deployment, inspect server state, use sFTP or create pending server delivery. The following steps apply only to Beta and official/stable builds.
-3. Download exact tagged runtime and curseforge-receipt.json from the GitHub release; no additional artifact/readback hashes.
-4. Use `scripts/deploy-mod.ps1 -Jar <runtime> -ReleaseReceipt <receipt>` for dry run. It validates source/version/receipt, the pinned official account, root, internal port, online-mode and current shutdown logs.
-5. Add `-Apply` to update the stopped official server with fresh shutdown check, staging byte count and acknowledged transfer/rename journals. No client target is read/changed.
-6. Preserve server.properties, unrelated mods/config/worlds and legitimate authentication. No restart/client launch. Save compact receipt and finish; clients use CurseForge.
-7. Unknown state or deploy-pending.json blocks. Reconcile old/staged/backup/target paths before retrying uncertain operations. The official receipt is `CosmicDungeon_AI/releases/v<version>/official/server-installation.json`. Earlier TEST receipts belong to that server. Retain recovery files as needed, not permanent rollback copies.
-
-Latest-session "Stopping the server" without later startup/activity suffices; normal
-shutdown saves are accepted. Ask for shutdown only when observed running.
+1. Follow the [release workflow](CURSEFORGE_RELEASES.md) for an authorized release. The tag publisher builds and validates the core, minimap and client-only loading screen. Its receipt records the accepted file IDs and hashes. An ordinary documentation merge has no release tag.
+2. Stop after publication for an Alpha. For Beta or stable delivery, verify the exact tag and use the [paired installation procedure](CURSEFORGE_RELEASES.md#official-server-installation-from-a-temporary-folder) with the official WinSCP profile.
+3. Run `scripts/deploy-mod.ps1 -Tag <tag> -CacheRoot <cache>` first. Check the source, publisher receipt, server identity, installed JARs and fresh shutdown evidence. The single-JAR procedure applies only to historical core-only releases.
+4. A logged server stop may be followed by normal saves. An empty-server pause, a quiet log or a subsequent startup cannot establish shutdown. Unknown state blocks replacement. If the server is running, ask the operator to stop it.
+5. With shutdown verified, add `-Apply` to stage the core and minimap, check the log again and replace both files. Keep the client helper and CosmicVideos off the server. Preserve all other mods, worlds, configuration and authentication. Leave startup to the operator.
+6. Save the installation receipt from `CosmicDungeon_AI/releases/<tag>/official/server-installation.json`. If `deploy-pending.json` exists, follow the paired recovery instructions before another attempt. Keep the transaction journal and recorded paths intact until the outcome is clear.
 
 ## Cache freshness and limits
 

@@ -30,4 +30,4 @@ The combined audit follows the actual block placement through region protection,
 5. Test a premature hand-in, a successful hand-in, an incomplete set and a forfeit. Retry and reconnect across settlement. The lifetime outcomes award 1,000 and 10 Trace once each, to eligible human players.
 6. Use both teleport spellings as a Developer, including the paired D1 dimension, and as a Dungeoneer. Confirm the caller and destination dimension.
 
-Licensed multiplayer, authored-world and visual checks remain pending until played. The PR records exact-head build and native test results. [Current player guidance](../../PLAYER_GUIDE.md) · [Release notes](../../releases/1.8.16-beta.1.md).
+Licensed multiplayer, authored-world and visual checks remain pending until played. The PR records exact-head build and native test results. [Current player guidance](../../PLAYER_GUIDE.md) · [Release notes](../../releases/old-update-notes/1.8.16-beta.1.md).

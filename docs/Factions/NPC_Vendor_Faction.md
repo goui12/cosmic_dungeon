@@ -1,22 +1,20 @@
-# NPC and Vendor Faction Design Notes
+# NPC standing and shop prices
 
-## Current implemented behavior
+Your `cosmicdungeon:npc_vendor` standing starts at zero. By default, each eligible Lesser Bloom harvest gives participating party members one point. Killing an assigned vendor or a Watson identified by the run costs the responsible player 26 points. The server can configure both amounts.
 
-Vendor profiles can require progression flags, NPC tiers, system tiers, village access, and faction tier requirements at the profile/access level. Buy offers can also use `requiredFactionTier`; this is evaluated against the profile-level registered faction id and blocks both GUI purchasing and manipulated purchase packets when unmet. Vendor profiles with invalid or unregistered `requiredFaction` ids are rejected during loading instead of falling back to a default tier. Vendor buyback pricing uses encoded item trace values and optional profile buyback rules.
+| Standing | Tier | Default retail price |
+| --- | --- | --- |
+| −100 to 4 | Hostile | Purchases and direct shop repairs unavailable |
+| 5 to 49 | Cordial | 110% of list price |
+| 50 to 99 | Warmly | List price |
+| 100 | Ally | 90% of list price |
 
-## Not currently live
+The server applies the multiplier once to the subtotal and rounds to the nearest whole Trace, rounding halves up. A positive price costs at least one Trace. For example, a bow listed at 264 Trace costs 290 at Cordial, 264 at Warmly or 238 at Ally. The server can adjust these multipliers in the `NpcFaction` settings.
 
-The following are design/future unless source support is added later:
+## Locked shops and offers
 
-- NPC faction reputation altering prices globally.
-- Class-restricted vendor offers beyond current profile/offer access fields.
-- Vendor faction stock reshuffling by faction mood.
-- Offer-level faction pricing multipliers not represented in current vendor code.
+- The shop checks village access, NPC unlock tier and any required faction tier before opening.
+- Each purchase also checks NPC retail standing, the configured price, remaining personal stock and any class, progression or faction requirement. An offer that requires a faction tier needs a registered faction ID on the profile.
+- Selling uses a separate buyback quote. The player’s retail multiplier does not set the payout.
 
-## NPC/vendor faction design ranges
-
-The NPC/vendor faction design note remains planned design unless a future prompt creates a dedicated active NPC/vendor faction implementation: starting value `0`, Hostile `-100` to `4`, Cordial `5` to `49` with list price plus 10%, Warmly `50` to `99` at list price, and Ally `100` cap with list price minus 10%. Lesser Blooms granting faction 1:1 and NPC kills reducing faction at 26:1 are also design-only in current code.
-
-## Documentation rule
-
-Player help may mention only current access requirements and visible vendor behavior. Operator docs may describe planned faction/vendor pricing concepts as future design notes.
+See [vendor profiles and access](../Vendor.md#access-gates), [default prices](../Economy/Pricing_Master_List.md), [Watson standing](Faction_General.md) and the [NPC faction service](../../src/main/java/net/goui/cosmicdungeon/faction/NpcFactionService.java).

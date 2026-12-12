@@ -21,7 +21,7 @@ Tests, under src/test/java/net/goui/cosmicdungeon/mercenary/:
 - MercenaryRolesTest.java, MercenaryWolvesTest.java and MercenaryTestWolf.java (new).
 - MercenaryFriendlyFireTest.java, MercenaryCopyLootTest.java and MercenaryEntryTest.java.
 
-Documentation: this report; [task card](tasks/mercenary-class-roles-20261004.md); [release fragment](../releases/fragments/mercenary-class-roles-20261004.md).
+Documentation: this report; [task card](tasks/mercenary-class-roles-20261004.md); [release fragment](../releases/old-update-notes/fragments/mercenary-class-roles-20261004.md).
 
 ## Compatibility and boundaries
 Optional mercenary_wolf_ticks defaults to 2,400 for old entities. Legacy brewing timer fields/config remain readable. Existing inventories, equipment and loot memory are retained. Native wolf persistent data contains a versioned run/mercenary/hirer bond; roster and dismissal entries use the existing D1RunData codec. Native codec round trips cover these additions. No registry IDs, packets, spawner/door/rift/vendor/currency/preset formats change; no migration or manual spawner replacement is required.

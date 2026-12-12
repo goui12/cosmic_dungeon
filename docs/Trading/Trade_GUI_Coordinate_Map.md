@@ -1,44 +1,27 @@
 # Trade GUI layout
 
-The screen uses a 300 x 238 logical-pixel panel, fitting the normal minimum 320 x 240 GUI.
-Coordinates are relative to its upper-left corner. Shared anchors live in TradeScreenLayout;
-TradeMenu and TradeScreen use the same positions. No slot indexes or transfer rules changed.
+The trade panel measures 300 × 238 logical pixels and fits a 320 × 240 GUI. Coordinates start at the panel’s upper-left corner. [TradeScreenLayout](../../src/main/java/net/goui/cosmicdungeon/trade/TradeScreenLayout.java) defines the shared anchors. [TradeMenu](../../src/main/java/net/goui/cosmicdungeon/trade/TradeMenu.java) places slots and [TradeScreen](../../src/main/java/net/goui/cosmicdungeon/client/screen/TradeScreen.java) draws the controls.
 
 | Area | X | Y | Details |
 | --- | ---: | ---: | --- |
-| Your account | 8 | 4 | Exact inventory account renderer; icon/integer row and total/available tooltips |
-| Partner offer title | 9 | 38 | Name, with full name/account balance available on hover |
-| Partner item offer | 9 | 49 | 9 slots, 18px spacing; indexes 0-8; read-only |
-| Partner currency offer | 9 | 69 | Anchor, Crown, Seal, Mark, Trace; borderless integers |
-| Your offer title | 9 | 92 | Accepted/finalized state at right |
-| Your item offer | 9 | 103 | 9 slots, 18px spacing; indexes 9-17 |
-| Your currency offer | 9 | 123 | Same denomination row; click icon/count to adjust |
-| Inventory label | 9 | 148 | Separate from offered currency |
-| Main inventory | 9 | 158 | 3 x 9, 18px spacing; indexes 18-44 |
-| Hotbar | 9 | 216 | 9 slots; indexes 45-53 |
-| Partner accepted indicator | 274 | 49 | 16 x 16; read-only |
-| Accept/finalize | 274 | 103 | 16 x 16; existing two-phase confirmation |
-| Cancel | 274 | 123 | 16 x 16; existing protected return path |
-| Player preview | 181 | 163 | Ends at 214,232; follows mouse |
-| Trade status | 219 | 148 | Wrapped in 72px; full status on hover |
+| Partner offer title | 9 | 8 | Partner name and approval state |
+| Partner item offer | 9 | 19 | Read-only slots 0–8 |
+| Partner currency offer | 9 | 39 | Read-only denomination counts |
+| Partner approval indicator | 274 | 19 | Read-only checkmark |
+| Your offer title | 9 | 62 | Your current approval state |
+| Your item offer | 9 | 73 | Slots 9–17 |
+| Your currency offer | 9 | 93 | Click a denomination to adjust |
+| Accept | 274 | 73 | Approves the displayed offers once |
+| Cancel | 274 | 93 | Calls off an unfinished trade |
+| Your account | 8 | 114 | Available balance after the proposed offer |
+| Inventory label | 9 | 148 | Above the main inventory |
+| Main inventory | 9 | 158 | Three rows of nine slots, indexes 18–44 |
+| Hotbar | 9 | 216 | Slots 45–53 |
+| Player preview | 181 | 163 | Ends at 214,232 and follows the mouse |
+| Trade status | 219 | 148 | Wrapped text with full status on hover |
 
-Each currency cell uses a 16px icon, text at icon x+18/y+4, and 4px trailing space,
-matching the inventory account row. Counts use BalanceDisplayView.denominations and
-Long.toString: no abbreviation, editable textbox, textbox border or item-count decoration.
-Rows are recalculated when offered amounts change and on screen initialization.
-Only your offer row is interactive: left +1, right -1, Shift +/-10. The server still
-validates/clamps offers and blocks changes after acceptance. Your account remains read-only.
+Slots are spaced 18 pixels apart. Currency rows show Anchor, Crown, Seal, Mark and Trace in that order. Each cell has a 16-pixel icon, the exact count at x + 18 and y + 4, and four pixels of trailing space. Cell widths follow the displayed counts. The slot-frame sample in `trade_window.png` is 18 × 18 at 54,26.
 
-The original 256-square trade_window.png is retained unchanged and supplies the slot-frame
-sample at 54,26 (18 x 18). Procedural panels provide the additional separation without
-stretching the original artwork. Existing accept/deny and denomination assets are reused.
+## Manual checks
 
-Account updates reuse the owner-only balance synchronization already used by inventory;
-no packet, save, registry, transaction, authentication or world-data changes.
-Partner and self offer totals remain driven by the existing session-scoped trade payload.
-The other player's existing balance is retained in their title hover, not mixed into offers.
-
-The look-at-player CAPS LOCK trade-request prompt is unchanged.
-Manual QA: two licensed players inspect both rows, hover every denomination, adjust +/-1
-and Shift +/-10, move/shift-click items, accept/finalize or cancel, and verify balances and
-returned items. Inspect GUI scales including 320 x 240, long names and multi-digit amounts.
+Use two players and include long names, multi-digit offers and the minimum GUI size. Check click, Shift-click, currency adjustments, tooltips and item returns. Change one offer after the other player accepts and check that both approvals clear. Complete one trade and cancel another. See [Trading with another player](Trading_Guide.md).

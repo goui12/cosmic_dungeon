@@ -1,23 +1,23 @@
-# Farrow's Chop Teleportation
+# Farrow's Chop
 
-Farrow's Chop is the restored Village return-home food associated with Beatrix Farrow.
+A Chop lets you visit the Main Village during a Dungeon 1 run and then return to the exact spot where you cooked it. Complete Dungeon 1 with Watson to unlock Village access before using this service on a later run.
 
-## Live behavior
+## Make the round trip
 
-- Raw Farrow's Chop is cooked through Beatrix's Campfire.
-- While the player is inside an active dungeon instance, cooking Raw Farrow's Chop on Beatrix's Campfire records that player's exact instance dimension, coordinates, rotation, and run id, then returns the player to Main Village.
-- The departure escrows the dungeon inventory and restores the player's outside inventory. The outside inventory is saved separately while visiting Main Village and the dungeon inventory is restored only on a valid return.
-- Currency deposits and withdrawals are disabled during this temporary outside visit, preventing currency from crossing the dungeon inventory boundary.
-- Eating the bound Farrow's Chop returns its owner to that exact remembered location only while the same lifecycle remains active and the owner remains a member.
-- Cooking consumes the raw item only after the Main Village teleport succeeds. Eating consumes the cooked item only after the validated dungeon return succeeds, unless creative-mode rules preserve the stack.
-- Failed destination lookups or unsafe teleport attempts do not consume the chop.
-- The successful campfire trip to Main Village grants **Nostalgia Bait**.
+1. Buy a **Raw Farrow's Chop** from [Beatrix Farrow](../NPCs/Beatrix_Farrow.md). You can own one Chop at a time. Carry it into the dungeon and leave room in your outside inventory for the return item.
+2. In your active Dungeon 1 instance, stand somewhere safe and right-click **any lit campfire** with your own Raw Chop. An ordinary campfire works.
+3. Keep the Chop in the same hand and stay near the fire until cooking finishes. The defaults are four seconds and a six-block range. Finish any open inventory transactions first.
+4. The journey takes you to Main Village, stores your dungeon inventory and restores your outside inventory with a bound cooked Chop. This trip awards **Nostalgia Bait**.
+5. Eat the cooked Chop before your run ends. A successful return consumes it, saves your outside inventory and restores your dungeon inventory.
 
-## Design notes
+## If the trip fails
 
-Bound chops are owner- and run-specific. Transferred, stale, cross-run, unsafe, or unbound chops cannot bypass lifecycle membership or teleport authorization.
-If the lifecycle ends while its owner is outside, cleanup keeps the outside inventory and discards the isolated dungeon inventory according to the normal run boundary.
+The campfire must still be at its original coordinates and the remembered landing spot must still be safe. Ask teammates to leave both clear. You must still belong to the same active run and have your own stored dungeon inventory. A rejected return leaves the Chop intact.
 
-For lower-level implementation and operator travel-service notes, see [Travel Services Design Notes](./Travel_Services_Design_Notes.md) and [Farrow's Chop and Beatrix's Campfire](../Travel/Farrows_Chop_and_Beatrixs_Campfire.md).
+If the run ends during your visit, you keep the outside inventory. Once the old run is gone, an unambiguous unused return Chop can revert to Raw. If a journey reports a save problem, reconnect for recovery and ask a Developer to inspect the saved journey if the problem repeats.
 
-Chop trades transfer the personal ownership record with the item. Each recipient must still satisfy the one-Chop limit; offer an existing Chop in the same exchange if necessary. A bound return Chop requires the recipient's own stored inventory in that active run. Trades never transfer another player's stored inventory, grant run membership, or bypass the return destination checks. If these conditions fail, the trade cancels and returns its original offers.
+## Trading a Chop
+
+A successful trade transfers ownership of the Chop. A recipient who already owns one must offer it in the same trade. A bound return requires the recipient's own stored inventory in the same active run. Membership and stored inventories stay with their original players.
+
+See [campfire and recovery details](../Travel/Farrows_Chop_and_Beatrixs_Campfire.md) for server settings and [other travel options](Travel_Services_Design_Notes.md) for party teleportation and Inn homes.

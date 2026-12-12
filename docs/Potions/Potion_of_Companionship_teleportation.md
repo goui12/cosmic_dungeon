@@ -1,26 +1,21 @@
-# Potion of Companionship (Teleportation)
+# Potion of Companionship
 
-The Potion of Companionship is a light-pink utility potion that helps dungeon parties regroup during an active dungeon lifecycle.
+Drink this light-pink potion to regroup with an eligible online Dungeoneer inside your active run. Check that a teammate is available **before drinking**. An empty list or a canceled selection still costs the potion and starts the cooldown.
 
-## Behavior
+## How to use it
 
-- Uses vanilla-style potion drinking timing, animation, sound, and an empty glass bottle return.
-- Can only be consumed by players who are part of an active dungeon run created through the class selector lifecycle.
-- Opens a client GUI titled `Teleport to a Dungeoneer:` after drinking.
-- Lists only online companions from the same active dungeon run, excluding the drinker.
-- Selecting a listed dungeoneer teleports the drinker to that player.
-- Applies a visible five-minute `Teleport Cooldown` mob effect to the drinker.
+1. Enter the dungeon with your party. Both players must be alive, inside the same active run and eligible to travel. A teammate visiting the Village, spectating or waiting for an inventory handoff is unavailable.
+2. Drink one potion. In Survival, you receive one empty glass bottle. Matching potions stack to 16.
+3. Choose a teammate in **Teleport to a Dungeoneer**. The server checks both players again and looks for a loaded, safe arrival position near that teammate.
 
-## Failure Messages
+The visible **Teleport Cooldown** begins when you finish drinking. The default cooldown and selection window are both five minutes. The server setting `companionshipSeconds` controls both.
 
-- If the player is not in an active dungeon group, the potion is not consumed and shows: `You’re not part of an active dungeon group`.
-- If the player is cooling down, the potion is not consumed and shows: `Teleportation on cooldown: _____ minutes ___ Seconds`.
+## If travel fails
+
+- A cooldown or an ineligible drinker blocks the drink and leaves the potion intact.
+- If a teammate leaves or the landing area becomes unsafe after you drink, travel can fail. The drink and cooldown still count.
+- A successful trip uses the selection. Death, disconnecting, changing dimensions or the end of the selection window invalidates it.
 
 ## Availability
 
-- Creative inventory: vanilla `Food & Drinks` tab and Cosmic Dungeon `Dungeon Items` tab.
-- Vendor: Beluzon Everly, the D1 Save Teleport NPC, sells one potion for one Seal.
-
-## Travel-service planning boundary
-
-Broader travel services are tracked as future planning in [Travel Services Design Notes](../Teleportation/Travel_Services_Design_Notes.md). The live mechanic documented here remains the Potion of Companionship dungeon-party teleport with cooldown.
+The Creative inventory includes this potion under **Food & Drinks** and **Dungeon Items**. Beluzon provides the [Inn bond and home service](../Teleportation/Travel_Services_Design_Notes.md). His current Village profile has no potion offer.

@@ -1,21 +1,37 @@
-# Dragoon Repair System Design Notes
+# Dragoon repair options
 
-## Current implemented behavior
+| Goal | How to start | Cost |
+|---|---|---|
+| Work on your own gear as a Dragoon | **Skills → Anvil** or `/repair anvil` | Normal anvil levels and materials |
+| Repair a customer’s gear | **Skills → Repair Affinity** or `/repair nearby` | The Dragoon supplies components. The customer may offer an account fee. |
+| Pay Elias for a repair | Hold damaged equipment near Elias in the settlement and use `/repair shop <1–4>` | Quoted Trace price |
+| Restore worn Dragoon armor passively | Equip a supported damaged armor piece | One heart per durability point by default |
 
-- **Dragoon is the current anvil/repair-support class.** Server-side vanilla-use access allows Dragoons to use anvils and denies non-Dragoons unless they have developer bypass.
-- **Repair Affinity is live** as a player-to-player Dragoon UI started with `/repair <player>` and accepted, denied, or cancelled with the `/repair` command family.
-- The customer places the damaged repairable item into the shared interface, owns that slot, keeps the repaired item, and may offer an optional account-currency labor fee. The implemented UI does **not** use a physical payment slot.
-- The Dragoon supplies matching repair materials from inventory. The customer confirms readiness, the Dragoon confirms repair, and final repair validation is server-authoritative. On success only, Dragoon materials are consumed, durability is restored by selected repair units, and the account-currency labor fee transfers through the currency account service. Cancel, close, range break, death, logout, or failed validation paths do not consume/transfer materials or currency and return the repair item according to the current customer-ownership rules.
-- Elias sells Dragoon-themed repair materials used by the live player-to-player Repair Affinity flow; this is not a direct Elias shop repair service.
-- Repair Affinity state is in memory only and does not add saved-data migration.
-- The Theurgist brewing stand restriction remains separate and unchanged.
+## Personal anvil
 
-## Design direction / future work
+The portable anvil is available immediately. Clear your cursor, finish other trades or repairs and use the action while alive and out of spectator mode. It uses the standard anvil rules and requires no placed block. Closing it returns unused inputs. Keep special repair components for [Repair Affinity](Dragoon_Repair_Affinity.md).
 
-Future repair work may add a direct Elias shop repair service, broader vendor pricing hooks, progression hooks, or D2 Deadeye exceptions, but those systems are design-only unless source code implements them.
+## Elias’s shop
 
-## Related docs
+Stay within **eight blocks** of Elias, outside an active dungeon instance, and meet the shop’s access requirements. Hold one supported damaged item in your main hand. For example, `/repair shop 2` requests up to 50% of its maximum durability. Bow, crossbow and trident quotes always cover the full repair.
 
-- [Dragoon Help Guide](Dragoon_Help_Guide.md)
-- [Dragoon Repair Affinity](Dragoon_Repair_Affinity.md)
-- [Class Restrictions and Inventory](Class_Restrictions_and_Inventory.md)
+Check the quoted Trace cost in chat. Keep the same item in hand, close any other interface, clear your cursor and click **Confirm**. The server checks your shop access, item and price again. Request a new quote if the old one expires or changes.
+
+## Passive armor repair
+
+By default, every 15 seconds the server checks a Dragoon’s helmet, chestplate, leggings and boots in that order. Each eligible damaged piece can regain one durability point. Before each piece, health must be above half of maximum **and** greater than the repair cost. The check stops once either condition fails.
+
+## Server settings and recovery
+
+| Setting | Default | Applies to |
+|---|---|---|
+| `repairLinkRange` | 3 blocks | Distance between Dragoon and customer |
+| `repairReadyTicks` | 600 ticks | Deadline to start after both players are ready |
+| `repairStepTicks` | 40 ticks | Duration of each quarter repair |
+| `passiveRepairPollSeconds` | 15 seconds | Armor check interval |
+| `passiveRepairHealthGate` | 0.5 | Required fraction of maximum health |
+| `passiveRepairHealthCost` | 2 health points | Health spent per durability point |
+
+Repair invitations and live menus are temporary. The server keeps recovery records for items and payment decisions. After an interruption, follow [cancellation and recovery](Dragoon_Repair_Affinity.md#cancellation-and-recovery).
+
+See the [Dragoon guide](Dragoon_Help_Guide.md) and [class access rules](Class_Restrictions_and_Inventory.md).

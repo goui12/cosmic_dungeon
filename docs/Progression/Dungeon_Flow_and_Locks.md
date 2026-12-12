@@ -1,43 +1,27 @@
-# Dungeon Flow and Locks (Developer) — 1.5
+# Dungeon flow and locks for Developers
 
-This guide documents progression gates, checkpoints, and lock sequencing behavior.
+Dungeon 1 uses a saved template, a run-specific Watson site, assigned class flags and a shared Bloom hand-in. Check the [run lifecycle](../DungeonLifecycle/Dungeon_Lifecycle_System.md) before changing the template.
 
-## Feature intent
+## Set up the route
 
-Progression systems ensure players complete objectives in designed order while preserving recoverability during failures/resets.
+1. In the Dungeon 1 development world, check `/d1 watson status`. Use `/d1 watson goto` to visit an existing marker. To create one, choose an empty location and use `/d1 watson set <x> <y> <z>`. The server rejects a second marker or insufficient room for flag pads.
+2. Check the [door and key route](../Doors/Door_and_Key_Systems.md). Make sure the party can reach the correct key before its lock, interact with the required containers and return to Watson. Check both halves of paired doors and double chests against the [region rules](../regions/Region_Protection_Guide.md).
+3. Ensure all six spectral Bloom varieties are obtainable in the same run. Leave room around Watson for the party and the assigned wool pads.
+4. Check `/world runs dungeon_1`. Once no active or resetting run remains, use `/world save dungeon_1` to publish the template changes for future runs.
 
-## Flow behavior
+## Check the hand-in
 
-### Gates
+A fresh run prepares Watson and the flag pads from the saved marker. Players plant class flags on their assigned pads. Hires plant theirs when their hirer plants. Gathering near a pad can revive fallen hires.
 
-- Gates define progression boundaries.
-- Gate requirements are objective-based, not location-only.
-- Force-open should be reserved for operations and recovery.
+| Symptom | What to check |
+|---|---|
+| Watson asks for flags | Check each assigned pad, including hired mercenaries. A recent disconnect temporarily delays flag completion. |
+| Watson asks the party to gather | All Dungeoneers on the roster must be online, alive, outside spectator mode and in Watson’s dimension within the configured gathering radius, 16 blocks by default. A disconnected member can still be on the roster. |
+| Inventory recovery is pending | Finish the outstanding inventory action before interacting again. |
+| The run ends in failure | Check the six **distinct** spectral Bloom types in party inventories. A discovery entry, a duplicate or a Lesser Bloom cannot replace a missing type. |
 
-### Checkpoints
+**Interacting with Watson after the checks pass commits the outcome.** Watson takes one of each available spectral variety, even on an incomplete hand-in. Only a complete set restores Watson. See [progression and unlocks](Progression_Factions_and_Unlocks.md) for what persists.
 
-- Checkpoints persist session recovery anchors.
-- Checkpoint placement should align with major encounter boundaries.
+## Rehearse a reset
 
-### Reset interactions
-
-- Soft reset keeps authored dungeon topology but clears transient session state.
-- Hard reset additionally clears deeper runtime maps across linked systems.
-
-## Command subset
-
-- `/progress gate create <dungeonId> <gateId>`
-- `/progress gate require <gateId> <objectiveId>`
-- `/progress gate open <gateId>`
-- `/progress checkpoint set <dungeonId> <checkpointId>`
-- `/dungeon reset <id> [soft|hard]`
-
-## Design guidance
-
-- Prefer short objective chains with explicit player feedback points.
-- Couple gate unlocks to observable world events when possible.
-- Keep emergency recovery paths documented for live operators.
-
-## Changelog
-
-- **1.5:** Added links from dungeon flow concepts to long-term D1 progression, faction gates, and vendor unlock documentation. See [Progression, Factions & Unlocks](./Progression_Factions_and_Unlocks.md).
+Use a disposable copy for testing. Verify entry, a failed hand-in and a successful hand-in in separate runs. Check that the next party starts with fresh pads and objectives. Use `/world runs dungeon_1` to inspect cleanup. The [snapshot commands](../DungeonLifecycle/Dungeon_Lifecycle_System.md#relevant-commands) are for world administration. A party can end its own adventure with a [forfeit vote](../PLAYER_GUIDE.md#leaving-a-run).

@@ -1,29 +1,36 @@
 # Cosmic Dungeon H guide
 
-Press **H** for the current player guide. The screen occupies about 80% of the available scaled width and height, with an anchored title, left directory and wrapping information pane. It does not pause the game.
+Press **H** in the world to open help. Click your class name in inventory to jump directly to your class page. The guide leaves the game running.
 
-Use the directory or underlined inline links for navigation. **Back** / **Alt+Left** restores the previous guide page. **H** / **Esc** closes it. Wheel input scrolls the pane beneath the pointer; **Page Up / Page Down** scrolls the focused pane (information pane by default). **Tab / Shift+Tab** moves focus; **Enter** opens the focused link. The class-name link in inventory opens the corresponding class page. The party page explains automatic entry and remembered resource sharing.
+## Navigation
 
-The directory retains the existing six root entries: Get Started, Dungeons, Party, Classes, General and References. Its 33 reachable pages retain their IDs and hierarchy. Six active class pages are listed; Metalmancer and Deadeye remain unavailable and are not added to the player directory.
+| Action | Controls |
+|---|---|
+| Open a topic | Click the directory or an underlined page link. Use Tab or Shift+Tab to move focus and Enter to follow a link. |
+| Go back and restore the previous scroll position | Back, Backspace or Alt+Left |
+| Scroll | Wheel over either pane. Up, Down, Page Up and Page Down move the focused pane. |
+| Jump to the top or bottom of a pane | Home or End |
+| Return to the guide’s first page | Click the Home button. |
+| Close the guide | Esc or your Help key. If you opened help from inventory, closing it returns you there. |
+
+Hover a skill link to see your current binding. Change it in **Options → Controls → Key Binds → Cosmic Dungeon**. Item examples show real tooltips. You can inspect these examples without consuming an item or casting a skill. Commands in the guide are reference text.
+
+## Find a topic
+
+- **Get Started** and **Dungeons** cover Tamsin’s introduction, readiness and objectives. For the group leader, the final Ready and the queue, see [class selection and entry](Classes/Class_Selector_System.md).
+- **Party** covers resource sharing, mercenaries, progression, travel and vendors. Look under Village Souls for [NPC backstories](NPCs/).
+- **Classes** lists [six available classes](Classes/Help_Menu_Classes.md). See [charged skills and party buffs](Classes/Signature_Skills_and_Controls.md), [Dragoon repair options](Classes/Dragoon_Repair_System.md) or [inventory brewing](Classes/Theurgist_Help_Guide.md#inventory-brewing). Deadeye and Metalmancer remain unavailable.
+- **General** covers achievements, currency and trading.
+- **References** lists controls and useful commands. The [player guide](PLAYER_GUIDE.md) also covers the minimap, gear and picking up a run after reconnecting.
 
 ## Content and artwork
 
-The canonical player-facing sources are [PLAYER_GUIDE.md](PLAYER_GUIDE.md), the class guides, and structured page/block content in `HelpMenuContent.java`. The H menu retains the full NPC backstories and distinguishes spectral Blooms from Lesser Blooms. Update these sources together when character controls, classes or system behavior changes.
+The [player guide](PLAYER_GUIDE.md), [class guides](Classes/Help_Menu_Classes.md) and in-game [HelpMenuContent](../src/main/java/net/goui/cosmicdungeon/client/screen/HelpMenuContent.java) describe the same gameplay. Update them together when controls, classes or rules change. Feed Pack’s food list follows the synchronized wolf-food tag plus bones.
 
-Headings, paragraphs, bullets, command rows and notes wrap using the current pane width. Inline topic links navigate only within the guide. Underlined skill references show the player's saved binding on hover/focus; they never activate that skill. Commands are reference text and never execute through a link.
+The screen fills about 80% of the scaled window. Category art uses 16:9 masters and crops to fit while preserving text contrast and class emblems. See [artwork provenance](../art/help/README.md).
 
-Read-only demonstration item tiles show actual item tooltips. They are illustrations, not container slots: clicking, dragging, number keys and shift-click cannot grant or transfer them. Examples use real registered items and potion components; an unbound sample key cannot open a door. Feed Pack's supplementary food list comes from the synchronized wolf-food tag plus bones and refreshes after tag/session changes. Retired Brewing Supplies, Requests and paid wolf-skill instructions are not injected.
+## Developer references
 
-Category artwork comes from the explicit help-art mapping and Batch 18's 16:9 masters. Rendering crops it responsively while preserving text contrast and class emblems. Artwork is atmosphere, not a promise of an unavailable class, recipe, encounter or location. See [artwork provenance](../art/help/README.md).
+Help is read-only. The [Developer reference](PLAYER_GUIDE.md#developer-only-reference--outside-the-h-guide), [spawner systems](Spawners/Spawner_Systems.md) and [spawner controls](Spawner_Commands_Features.md) cover authoring outside the H guide.
 
-## Boundaries and references
-
-The guide is client-only and read-only. It sends no gameplay actions, changes no inventory, and grants no class, currency, progression, teleport, vendor, door or spawner permission. No server save migration is needed.
-
-The [player guide](PLAYER_GUIDE.md) covers party/readiness/sharing, gear/drop/trade rules, crafting and fuel, resurrection, every active class, hotkeys, progression, vendors, travel and achievements. [Class index](Classes/Help_Menu_Classes.md) links individual guides. Full NPC lore remains in the H directory and [NPC documentation](NPCs/).
-
-Developer commands and spawner-authoring controls stay outside the H guide. Use the clearly labeled [Developer-only reference](PLAYER_GUIDE.md#developer-only-reference--outside-the-h-guide), [Spawner Systems](Spawners/Spawner_Systems.md) and [Spawner Commands and Features](Spawner_Commands_Features.md).
-
-Automated layout/content checks do not prove licensed in-game visual acceptance. Test narrow and wide windows, GUI scales, long NPC pages, link focus/history, scrolling and topmost item tooltips in the real client when manual QA is authorized.
-
-The Theurgist page explains the potion selector, favorite stars, ingredient colors, fuel slot and saved charges. The Venefex guide links to the same brewing instructions.
+When testing the guide in a client, check narrow and wide windows at different GUI scales. Try long NPC pages, keyboard focus, Back, scrolling and item tooltips.

@@ -1,8 +1,12 @@
-# Economy & Currency Guide — 1.5
+# Economy & Currency Guide
 
-Trace is an account-based player currency system. In lore, Trace consists of stabilized fragments of severed divine attunement recovered from dungeon-bound or attuned beings; freed NPCs gather it to resist future binding, re-attunement, displacement, and enslavement. Attunement Fragment currency is stored as the same account balance. World-item tender exists for pickup and drops, but normal spending uses the server-side account balance.
+Trace is the balance in your server account. Dungeon rewards, vendor sales, purchases, paid repairs and player trades use the same balance. The [First Trace achievement](../Achievements/Achievements_and_Advancements.md) grants 5 Trace by default.
+
+In lore, Trace consists of stabilized fragments of severed divine attunement recovered from dungeon-bound or attuned beings. Freed NPCs gather it to resist future binding, re-attunement, displacement and enslavement.
 
 ## Denominations
+
+The server stores whole Trace. Larger denominations are display units for the same account. For example, a price of `5S 7M` costs 570 Trace.
 
 | Denomination | Trace value |
 | --- | ---: |
@@ -12,34 +16,27 @@ Trace is an account-based player currency system. In lore, Trace consists of sta
 | Crown | 1,000 |
 | Anchor | 10,000 |
 
-Balances are stored internally as total Trace. The display can normalize that total into larger denominations for player readability.
+## Checking balances and prices
 
-## Value and use
+- `/currency balance` shows your balance.
+- `/currency value` checks the item in your main hand. `/currency value inventory` checks your inventory. Review the vendor’s itemized quote for the actual payout before selling.
+- Developer or console authority is required to inspect another player’s balance or change balances. See [currency commands](../commands/In_Game_Commands.md).
 
-Trace is used for purchases, upgrades, dungeon rewards, vendor buyback, and player trades where those systems are implemented. New players receive 5 Trace through the [First Trace onboarding achievement](../Achievements/Achievements_and_Advancements.md#first-trace-onboarding-achievement).
+## Death drops and old currency items
 
-## Player behavior
+With default settings, a balance below 20 Trace incurs no death loss. At 20 or more, the server drops 2% of the balance rounded down, with a minimum of 1 Trace. For example, a balance of 250 drops 5 Trace in a single pickup. The collecting account must have room for the full amount. A drop can despawn like an ordinary item.
 
-- Picking up Attunement tender items deposits the full stack into the player's balance.
-- Pickup is all-or-nothing: if the full stack would exceed capacity, the stack remains in the world.
-- Players can check their balance and inspect item/inventory sell value with currency commands.
-- Vendor purchases, vendor buyback, and player trades all operate on the same account balance.
-
-## Operator behavior
-
-Use [Commands: Currency](../commands/In_Game_Commands.md#currency-attunement-fragment-economy-foundation) for balance, mutation, capacity, and value-inspection commands. Self-balance/value checks are player-safe; other-player reads and mutations require developer or console authority.
-
-## Related topics
-
-- [Pricing Master List](Pricing_Master_List.md) tracks current pricing sources and future balancing notes.
-- [Vendor](../Vendor.md) explains how shops withdraw or deposit currency.
-- [Trading Guide](../Trading/Trading_Guide.md) explains direct player-to-player currency offers.
-- [Class Restrictions & Inventory](../Classes/Class_Restrictions_and_Inventory.md) explains class-attuned item sell values.
-
-## Changelog
-
-- **1.5:** Added account balances, tender-item pickup, denominations, capacity checks, value commands, vendor integration, and trade integration.
+If an old Attunement Fragment item triggers a developer review message, pickup is blocked and your balance stays unchanged. The pickup handler leaves the old item in place. Its face value alone cannot establish whether an account has already received credit.
 
 ## Dungeon Group Split payouts
 
-[Dungeon Group Split](../DungeonLifecycle/Dungeon_Group_Split.md) adds Trace to eligible dungeoneers when dungeon mobs die. The payout pool is based on the mob max-HP heart value and is divided by eligible nearby, same-world, non-AFK dungeoneers through the same account deposit path as other currency grants.
+In an active Dungeon 1 run, a party member must receive credit for killing an eligible mob from a Cosmic Spawner. The server uses the registered reward or override for that mob or spawner. Mob health and custom names do not set the reward.
+
+[Dungeon Group Split](../DungeonLifecycle/Dungeon_Group_Split.md) divides that pool among online party members in the same instance within 60 blocks by default, excluding spectators and Developers. Before respawn, the distance check uses the member’s recorded death position. Extra whole Trace rotate among eligible members when the pool cannot divide evenly.
+
+## Related topics
+
+- [Pricing Master List](Pricing_Master_List.md) lists default retail prices and daily limits.
+- [Vendors](../Vendor.md) explains purchase requirements and sale confirmations.
+- [Trading Guide](../Trading/Trading_Guide.md) covers item and currency offers between players.
+- [Class Restrictions & Inventory](../Classes/Class_Restrictions_and_Inventory.md) covers class-attuned items.

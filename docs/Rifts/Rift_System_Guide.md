@@ -1,40 +1,41 @@
-# Rift System Guide (Developer) — 1.5
+# Cosmic Rifts
 
-## System behavior
+A **destination** is a named landing point with a dimension and block position. A **rift** is a set of connected floor tiles linked to a destination. Several rifts can share one destination.
 
-Rifts are authored as placer+tile constructs and registry-backed destinations.
+## Build a route
 
-Dungeon-template destinations are interpreted server-side. An active lifecycle member is routed to the corresponding physical dimension in their leased instance slot; a developer without an active lifecycle reaches the literal template; an ordinary non-member is denied template/instance access. Destinations in the Overworld and other non-dungeon worlds remain literal. Instance portal linkage is copied from the template at allocation and restored from the template before slot release.
+1. Stand on a safe landing block and run `/rd new SpiderHall`. Choose a unique name of up to 48 characters. The command records your current dimension and block position.
+2. As a Developer, place a **Cosmic Rift** at the departure point. The placer fills connected, replaceable spaces on the same horizontal plane. If the space exceeds 64 blocks in either direction, it tries a 4 × 4 footprint instead. Keep separate portals apart so they do not touch along an edge.
+3. Right-click a tile with an empty hand. Name the portal, select **SpiderHall** as its destination and click **Save**. Leave **Dungeon Reset Trigger** off for travel between rooms.
+4. Walk onto the tiles with your feet on the ground. The destination needs a safe landing spot. Test the actual route with a Dungeoneer in a disposable run because Developer and member routing differ.
 
-- `cosmic_rift` acts as placement/control surface.
-- `cosmic_rift_tile` acts as anchor tile membership for a rift structure.
-- Rift destinations and lookup data are stored in registry data.
+A successful crossing normally has a 12-tick cooldown. A refused or unsafe attempt normally waits 40 ticks before retrying. The server controls these delays with `riftCooldownTicks` and `riftRetryTicks`.
 
-## Developer interactions
+## Inspect or change a destination
 
-- Define named destinations with explicit dimension context.
-- Use list and delete workflows for maintenance and audits.
-- Deleting by UI/chat affordance is scoped to current dimension context.
+`/rd` is the short form of `/rift destination`.
 
-## Command subset
+| Command | Result |
+| --- | --- |
+| `/rd info SpiderHall` | Lists rifts using that destination. |
+| `/rd tp SpiderHall` | Teleports the issuing Developer to a safe position near the destination. An exact name wins, then a unique case-insensitive match. If names differ only by case, use the exact spelling. |
+| `/rd move SpiderHall` | Moves the landing point to your current block and dimension. Every linked rift follows the move. |
+| `/rd delete SpiderHall` | Removes an unused destination. Reassign or remove any linked rifts first. |
 
-- `/rift destination tp <rift_name>` or `/rd tp <rift_name>` teleports the issuing Developer to a named destination. From an active physical D1 instance, a D1 template destination resolves to the corresponding level in the same run.
-- `/rift list`
-- `/rift delete ...`
+## Inspect or remove a portal
 
-## Failure and edge behavior
+- Use `/rift list` for the current dimension or `/rift list <dimension>` to inspect another. Check the anchor coordinates in the intended world, especially when a template and its copies share coordinates.
+- **Chat delete buttons act in your current dimension**, even after listing another one. Visit the intended dimension and confirm the actual tiles before deleting.
+- Use `/rift delete <x> <y> <z>` on a confirmed tile to remove the connected horizontal portal. Deleting by name can be ambiguous. Removing a portal leaves its named destination available.
 
-- Unknown dimensions are rejected.
-- Deleting from non-rift tiles is rejected.
-- Duplicate rift names produce ambiguity errors.
+## Dungeon routing
 
-## Travel-service planning boundary
+A Dungeoneer's template destination resolves to the corresponding level in that player's active run. The server checks membership, class eligibility and inventory recovery. Enter through Tamsin with a ready party. A rift cannot grant membership or access to someone else's instance.
 
-Additional NPC or hub travel-service concepts belong in [Travel Services Design Notes](../Teleportation/Travel_Services_Design_Notes.md) and should not be treated as implemented rift behavior until source support exists.
+For a Developer inspecting an active instance, `/rd tp` to a matching dungeon template follows the same run's primary or Nether level. Outside an instance a Developer can inspect the development world directly.
 
+Within Dungeon 1, use ordinary rifts for internal travel. An exit marked **Dungeon Reset Trigger** must point outside the dungeon. It hands the group to the dungeon cleanup process and can wait for inventory recovery. Use [Farrow's Chop](../Teleportation/Farrows_Chop.md) for a temporary Village visit.
 
-## Default destination: main_village
+## Main Village
 
-On server start, Cosmic Dungeon ensures a default rift destination named `main_village` exists. If it is missing, it is added to the normal rift destination saved data at the Overworld shared spawn position. If it already exists, it is never overwritten, so developer edits persist.
-
-Developers can inspect it with `/rd info main_village` and move it to their current dimension and block position with `/rd move main_village`. Moving the destination updates only the destination record; it does not delete portal links or rift blocks.
+Startup creates `main_village` at the shared Overworld spawn only if the destination is missing. Existing edits survive. Run `/rd info main_village` to check links. To change the landing point, stand at the new location and run `/rd move main_village`. Dungeoneers unlock Village access by completing Dungeon 1 with Watson.

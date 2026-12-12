@@ -2,9 +2,7 @@
 
 ## Player-facing role
 
-Naton Whitlock provides basic travel supplies, food, fire access, light access, and container access for players in the Village.
-
-For vendor stock and pricing, see the relevant vendor documentation instead of this lore page.
+Visit Naton in the Village for torches, flint and steel, a bucket, bread, baked potatoes, cooked chicken, apples and carrots. See [vendor access](../Vendor.md) and [default prices](../Economy/Pricing_Master_List.md).
 
 ## Backstory
 

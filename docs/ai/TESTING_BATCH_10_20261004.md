@@ -119,7 +119,7 @@ This batch has not started. Cumulative gameplay QA for earlier batches remains p
 - [docs/ai/TESTING_BATCH_10_20261004.md](TESTING_BATCH_10_20261004.md)
 - [docs/ai/TESTING_ROLLOUT_20261003.md](TESTING_ROLLOUT_20261003.md)
 - [docs/ai/tasks/testing-fixes-batch10-20261004.md](tasks/testing-fixes-batch10-20261004.md)
-- [docs/releases/fragments/testing-fixes-batch10-20261004.md](../../docs/releases/fragments/testing-fixes-batch10-20261004.md)
+- [docs/releases/fragments/testing-fixes-batch10-20261004.md](../releases/old-update-notes/fragments/testing-fixes-batch10-20261004.md)
 - [src/main/java/net/goui/cosmicdungeon/client/render/MercenaryRenderer.java](../../src/main/java/net/goui/cosmicdungeon/client/render/MercenaryRenderer.java)
 - [src/main/java/net/goui/cosmicdungeon/client/screen/D1PartyHud.java](../../src/main/java/net/goui/cosmicdungeon/client/screen/D1PartyHud.java)
 - [src/main/java/net/goui/cosmicdungeon/client/screen/MercenaryHudLayout.java](../../src/main/java/net/goui/cosmicdungeon/client/screen/MercenaryHudLayout.java)

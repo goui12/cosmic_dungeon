@@ -1,18 +1,27 @@
 # Cosmic Dungeon Architecture Index
 
-Static architecture audit, prepared from the repository at mod version 1.5.1. “None found” means this audit did not find an implementation or test in the inspected source; it is not proof that the behavior is absent at runtime.
+Use this index to locate code for the [current release](../releases/1.9.0.md). For instructions, start in the [offline guides](../README.md). Tests listed below are examples. Consult each reader or codec before changing saved data.
 
 ## Project Baseline
 
 | Item | Source-confirmed value |
 | --- | --- |
 | Minecraft / NeoForge / Java | 1.21.10 / 21.10.64 / Java 21 |
-| Mod ID / current version | `cosmicdungeon` / 1.5.1 |
+| Mod ID / current version | `cosmicdungeon` / [1.9.0](../../gradle.properties) |
 | Main source | `src/main/java/net/goui/cosmicdungeon` |
 | Runtime resources | `src/main/resources` |
 | Client/server generated resources | `src/generated/resources_client` / `src/generated/resources_server` |
-| Build / GameTests | `./gradlew clean build` / `./gradlew runGameTestServer`; CI workflow `.github/workflows/build.yml` (`Integration Gate`) runs both for PRs to and pushes to `main`, plus manual dispatch. |
-| Client/server datagen | `./gradlew clientData` / `./gradlew serverData` |
+| Build / GameTests | Use `./gradlew build` locally. The [Integration Gate](../../.github/workflows/build.yml) runs clean builds and `runGameTestServer` for full checks. Preserve the tracked historical JAR locally. |
+| Server and client datagen | `./gradlew runServerData` followed by `./gradlew runClientData` |
+
+## Modules and distribution
+
+| Source | Contents | Where it runs |
+| --- | --- | --- |
+| [Core](../../src/main/java/net/goui/cosmicdungeon) | Common gameplay, client screens, server checks and saved data | Client and server |
+| [Minimap](../../cosmicminimap/src/main) | Discovery, notes, party positions and rendering | Client and server with the matching core |
+| [Early loading](../../src/earlyLoading) | Startup provider and theme | Optional client helper |
+| [Videos](../../cosmicvideos/src/main) | Intro playback | Separate optional client add-on |
 
 ## Core Entry Points
 
@@ -30,15 +39,15 @@ Static architecture audit, prepared from the repository at mod version 1.5.1. �
 
 | Hotspot | Paths / subsystem | Why high risk | Tests / validation | Related documentation |
 | --- | --- | --- | --- | --- |
-| Registries | `block/ModBlocks.java`, `block/entity/ModBlockEntities.java`, `entity/ModEntities.java`, `item/ModItems.java`, `menu/ModMenus.java`, `particle/ModParticleTypes.java`, `sound/ModSounds.java`, `component/ModDataComponents.java`, `item/ModCreativeModeTabs.java`, `effect/ModMobEffects.java` | Registry IDs and central initialization are compatibility surfaces. | `./gradlew clean build`; datagen when applicable. | `docs/Developer_Documentation_1.5.md` |
-| Mod entry | `CosmicDungeonMod.java` | Central lifecycle, event, and registration coordination. | Build; `runGameTestServer`. | `docs/Developer_Documentation_1.5.md` |
+| Registries | `block/ModBlocks.java`, `block/entity/ModBlockEntities.java`, `entity/ModEntities.java`, `item/ModItems.java`, `menu/ModMenus.java`, `particle/ModParticleTypes.java`, `sound/ModSounds.java`, `component/ModDataComponents.java`, `item/ModCreativeModeTabs.java`, `effect/ModMobEffects.java` | Registry IDs and central initialization are compatibility surfaces. | `./gradlew clean build`; datagen when applicable. | `docs/README.md` |
+| Mod entry | `CosmicDungeonMod.java` | Central lifecycle, event, and registration coordination. | Build; `runGameTestServer`. | `docs/README.md` |
 | Network | `network/ModNetwork.java`, `client/ModNetworkClient.java`, `network/payload`, `network/handler` | Codec, direction, and server validation must agree. | `TradeFinalizationGameTests.java`; manual multiplayer QA. | `docs/Trading/Trading_Guide.md` |
 | Menus/help | `menu/ModMenus.java`, `client/screen/HelpMenuContent.java` | Menu IDs and navigation content are centralized. | Build; manual GUI QA. | `docs/Help_Menu.md` |
-| Persistence/migration | `block/entity/CosmicSpawnerBlockEntity.java`, `block/entity/CosmicSpawnerPreset.java`, all `*Data.java` SavedData classes | Live-world and serialized compatibility. | Source contains migration logic; no dedicated migration test found. | `docs/Spawners/Spawner_Systems.md`, `docs/DungeonLifecycle/Dungeon_Lifecycle_System.md` |
+| Persistence/migration | `block/entity/CosmicSpawnerBlockEntity.java`, `block/entity/CosmicSpawnerPreset.java`, all `*Data.java` SavedData classes | Live-world and serialized compatibility. | `SpawnerMigrationGameTests` and `RetiredStackGameTests`. | `docs/Spawners/Spawner_Systems.md`, `docs/DungeonLifecycle/Dungeon_Lifecycle_System.md` |
 | Transactions | `economy/CurrencyService.java`, `vendor/VendorService.java`, `trade/TradeFinalizationService.java`, `playerclass/dragoon/repair` | Currency/inventory transfers require server-side atomicity. | `TradeFinalizationGameTests.java`. | `docs/Economy/Economy_and_Currency.md`, `docs/Trading/Trading_Guide.md`, `docs/Classes/Dragoon_Repair_System.md` |
-| Dungeon/reset | `dungeon/DungeonLifecycleService.java`, `dungeon/DungeonWorldSnapshotService.java`, `dungeon/PendingDungeonRecoveryData.java` | World restoration and recovery affect player/world state. | No dedicated test found. | `docs/DungeonLifecycle/Dungeon_Lifecycle_System.md` |
+| Dungeon/reset | `dungeon/DungeonLifecycleService.java`, `dungeon/DungeonWorldSnapshotService.java`, `dungeon/PendingDungeonRecoveryData.java` | World restoration and recovery affect player/world state. | `DungeonInstanceGameTests` and `DungeonSnapshotFilesTest`. | `docs/DungeonLifecycle/Dungeon_Lifecycle_System.md` |
 | Travel/access/class | `rift`, `potion/CompanionshipTeleportService.java`, `auth/AccessPolicy.java`, `playerclass` | Authorization and safe destination handling are gameplay/security boundaries. | Build; manual dedicated-server QA. | `docs/Rifts/Rift_System_Guide.md`, `docs/Classes/Class_Restrictions_and_Inventory.md` |
-| Release assembly | `docs/releases/Update_1.5.1.md` | Contract-designated release single-writer document. | Documentation review. | `docs/releases/Update_1.5.1.md` |
+| Release assembly | `docs/releases/<version>.md` and `docs/releases/fragments/` | The publisher reads the exact version from the tag. | Review notes, package metadata and links. | [Workflow](../CURSEFORGE_RELEASES.md) · [Old Update Notes](../releases/old-update-notes/README.md) |
 
 The planner may add verified paths after reviewing this index; it must declare ownership before editing any hotspot.
 
@@ -46,18 +55,18 @@ The planner may add verified paths after reviewing this index; it must declare o
 
 ### Access Policy
 - **Purpose/packages:** rank and permission enforcement in `auth`; key classes `AccessPolicy`, `Authority`, `RankStore`, and `RankEnforcementEvents`.
-- **Initialization/client/network/persistence:** referenced by server handlers and commands; no client implementation found; `PasswordStore` and `RankStore` are persistence candidates; exact formats were not audited beyond source-file discovery.
-- **Tests/docs/dependencies/hotspots:** no automated test found; `docs/REGION_PROTECTION_GUIDE.md`; depends on commands, rifts, vendors, and network; hotspot is travel/access enforcement.
+- **Initialization/client/network/persistence:** referenced by server handlers and commands; review `PasswordStore` and `RankStore` before changing either format.
+- **Tests/docs/dependencies/hotspots:** `DeveloperViewGameTests` and `RegionRulesTest`, [region guide](../regions/Region_Protection_Guide.md); depends on commands, rifts, vendors, and network; hotspot is travel/access enforcement.
 
 ### Classes and class-attuned equipment
 - **Purpose/packages:** class identity, restrictions, extra inventory, and class items in `playerclass/api`, `playerclass/dragoon`, `playerclass/metalmancer`, `playerclass/ore`, `playerclass/pyroclast`, and `playerclass/theurgist`.
 - **Key/init:** `ClassData`, `ClassNbtUtil`, `DungeoneerClassService`, `ClassItemRestrictionEvents`, `ClassNet`; client screens/overlays include `ExtraInventoryScreen` and `HotbarOverlay`.
-- **Persistence/network/tests/docs:** player persistent NBT root `cosmicdungeon` with `class_id` and `extra`; `ClassPayloads`/`ClassNet`; no dedicated test found; docs in `docs/Classes`; hotspot is class enforcement and serialized player data.
+- **Persistence/network/tests/docs:** player persistent NBT root `cosmicdungeon` with `class_id` and `extra`; `ClassPayloads`/`ClassNet`; `ClassItemOwnershipTest` and `ClassSkillPayloadsTest`, [class guide](../Classes/Help_Menu_Classes.md); hotspot is class enforcement and serialized player data.
 
 ### Achievements and advancements
 - **Purpose/packages:** achievement counters and advancement grants in `achievement` and `advancement`.
 - **Key/init:** `CosmicAdvancementUtil`, `AchievementCounterData`, `BindingIdolAchievements`; event registrations are inspected through the mod/event infrastructure.
-- **Persistence/network/tests/docs:** `AchievementCounterData` and plant-flag data are persisted candidates; no payload family or tests found; `docs/Achievements/Achievements_and_Advancements.md`; hotspot is persistence when formats change.
+- **Persistence/network/tests/docs:** `AchievementCounterData` and plant-flag data are persisted candidates; see `D1RoomAchievementChecks`; `docs/Achievements/Achievements_and_Advancements.md`; hotspot is persistence when formats change.
 
 ### Currency, vendors, and player trading
 - **Purpose/packages:** currency in `economy`; vendor profiles/purchases in `vendor`; player trade session/finalization in `trade`.
@@ -66,37 +75,41 @@ The planner may add verified paths after reviewing this index; it must declare o
 
 ### Dragoon Repair Affinity
 - **Purpose/packages:** repair UI and transaction logic under `playerclass/dragoon/repair`.
-- **Client/network/persistence/tests/docs:** `client/screen/DragoonRepairScreen.java`, `network/DragoonRepairPayloads.java`; no format version or automated test found; docs `docs/Classes/Dragoon_Repair_Affinity.md` and `docs/Classes/Dragoon_Repair_System.md`; transaction hotspot.
+- **Client/network/persistence/tests/docs:** `client/screen/DragoonRepairScreen.java`, `network/DragoonRepairPayloads.java`; see `DragoonAnvilGameTests` for personal anvil coverage; docs `docs/Classes/Dragoon_Repair_Affinity.md` and `docs/Classes/Dragoon_Repair_System.md`; transaction hotspot.
 
 ### Cosmic Mob Spawners
 - **Purpose/packages:** block/entity, presets, spawn defaults, rendering, and commands in `block/custom`, `block/entity`, `client`, and `command`.
 - **Key/init:** `CosmicMobSpawnerBlock`, `CosmicSpawnerBlockEntity`, `CosmicSpawnerPreset`, `ModBlocks`, `ModBlockEntities`; client renderer is registered in `CosmicDungeonClient`.
-- **Persistence/network/tests/docs:** block entity `CosmicSpawnerDataVersion` current 152, legacy 150; preset version 4, legacy 2; intrinsic-drop data version 2; keybind payload and label payload; no dedicated migration test found; `docs/Spawners/Spawner_Systems.md`, `docs/Spawner_Commands_Features.md`; persistence, registry, and networking hotspots.
+- See [save compatibility](#persistence-and-compatibility-matrix), [spawner commands](../Spawner_Commands_Features.md) and [spawner behavior](../Spawners/Spawner_Systems.md). `SpawnerMigrationGameTests` covers legacy reads. `SpawnerOwnerGameTests` covers copied tags and per-block edits.
 
 ### Dungeon lifecycle, snapshots, doors, rifts, factions, and progression
 - **Purpose/packages:** `dungeon` manages run lifecycle, snapshots and recovery; `door` manages locks and passage; `rift` manages destinations; `faction` and `progression` store player state.
 - **Key/init:** `DungeonLifecycleService`, `DungeonWorldSnapshotService`, `DoorLockHandler`, `RiftRegistryData`, `SafeTeleportUtil`, `FactionService`, `ProgressionService`.
-- **Persistence/tests/docs:** SavedData classes are catalogued below; no dedicated tests found; docs in `docs/DungeonLifecycle`, `docs/Doors`, `docs/Rifts`, `docs/Progression`, and `docs/Factions`; reset, migration, and travel hotspots.
+- **Persistence/tests/docs:** SavedData classes are catalogued below; see `DungeonSnapshotFilesTest` and `RiftDestinationGameTests`; docs in `docs/DungeonLifecycle`, `docs/Doors`, `docs/Rifts`, `docs/Progression`, and `docs/Factions`; reset, migration, and travel hotspots.
 
 ### Help menu, settings, networking, and datagen
 - **Purpose/packages:** UI under `client/screen` and `client/screen/settings`; payloads in `network`; datagen under `datagen`.
 - **Key/init:** `HelpMenuContent`, `HelpMenuScreen`, `CosmicDungeonOptionsIntegration`, `ModNetwork`, and `DataGenerators`.
-- **Tests/docs/dependencies:** no UI/network tests beyond trade GameTests found; `docs/Help_Menu.md`; Help content, network registration, and generated-resource hotspots.
+- **Tests/docs/dependencies:** see `D1HelpNavigationChecks`, `ClassGuideNavigationTest` and `ClassResourcePayloadsTest`; `docs/Help_Menu.md`; Help content, network registration, and generated-resource hotspots.
 
 ## Persistence and Compatibility Matrix
 
 | System | Storage / identifier | Version / older support | Migration location | Risk / tests |
 | --- | --- | --- | --- | --- |
-| Cosmic spawner block entity | Block-entity NBT `CosmicSpawnerDataVersion` | 152; legacy 150 | `CosmicSpawnerBlockEntity.java` load path | High; no dedicated compatibility test found. |
-| Spawner preset | NBT `presetVersion` | 4; legacy 2 | `CosmicSpawnerPreset.java` | High; no dedicated compatibility test found. |
-| Spawner intrinsic drops | NBT `version`, `rules` | 2; older support not explicit | `CosmicSpawnerEntityIntrinsicDropData.java` | High; no dedicated test found. |
-| Rift registry | SavedData `cosmicdungeon_rifts_v2`; legacy `cosmicdungeon_rifts` | v2 ID; legacy file detected | `RiftRegistryData.java` | High; no dedicated compatibility test found. |
-| Dungeon run registry/progress/recovery | SavedData `cosmicdungeon_dungeon_runs`, `cosmicdungeon_dungeon_progress_v1`, `cosmicdungeon_pending_dungeon_recovery` | Version fields not found | Respective `dungeon/*Data.java` | High; no dedicated test found. |
-| Doors | SavedData `DoorLockData` / `DoorPassageData` storage names | Version fields not found | Respective data classes | High; no dedicated test found. |
-| Currency/vendor/progression/factions | SavedData IDs ending `_v1` | v1 IDs; older support not found | Respective data classes | High; no dedicated test found. |
-| Player classes | Player persistent NBT `cosmicdungeon`, `class_id`, `extra` | No explicit version field found | `ClassNbtUtil.java`, clone events | High; no dedicated test found. |
+| Cosmic spawner block entity | Block-entity NBT `CosmicSpawnerDataVersion` | 154, with older records handled on read | `CosmicSpawnerBlockEntity.java` load path | Check existing data on a disposable world copy. |
+| Spawner preset | NBT `presetVersion` | 6, with preset file format 4 | `CosmicSpawnerPreset.java` | Check existing data on a disposable world copy. |
+| Spawner intrinsic drops | NBT `version`, `rules` | 3, including legacy drop rules | `CosmicSpawnerEntityIntrinsicDropData.java` | Check existing data on a disposable world copy. |
+| Spawner occupants | `cosmicdungeon_spawner_occupants_v1` and `cosmicdungeon_dev_boss_groups_v1` | Per dimension | `SpawnerOccupants.java` and boss group tracking | Test unloading, restarts and template copies. |
+| Regions | `cosmicdungeon_regions` | Existing region parents and flag maps | `region` package | `RegionRulesTest`, `RegionBoundsTest` and `RegionWallsTest` |
+| Rift registry | SavedData `cosmicdungeon_rifts_v2`; legacy `cosmicdungeon_rifts` | v2 ID; legacy file detected | `RiftRegistryData.java` | Check existing data on a disposable world copy. |
+| Dungeon run registry/progress/recovery | SavedData `cosmicdungeon_dungeon_runs`, `cosmicdungeon_dungeon_progress_v1`, `cosmicdungeon_pending_dungeon_recovery` | Version fields not found | Respective `dungeon/*Data.java` | Check existing data on a disposable world copy. |
+| Doors | SavedData `DoorLockData` / `DoorPassageData` storage names | Version fields not found | Respective data classes | Check existing data on a disposable world copy. |
+| Currency/vendor/progression/factions | SavedData IDs ending `_v1` | v1 IDs; older support not found | Respective data classes | Check existing data on a disposable world copy. |
+| Player classes | Player persistent NBT `cosmicdungeon`, `class_id`, `extra` | No explicit version field found | `ClassNbtUtil.java`, clone events | Check existing data on a disposable world copy. |
 
 ## Network and Menu Matrix
+
+[ModNetwork](../../src/main/java/net/goui/cosmicdungeon/network/ModNetwork.java) registers core protocol `47`. Match client and server builds. Review the codec, sender, server validation and screen or menu cleanup together.
 
 | Family | Registration / direction | Server validation | Menu/screen / cleanup | Hotspot |
 | --- | --- | --- | --- | --- |
@@ -119,17 +132,16 @@ The planner may add verified paths after reviewing this index; it must declare o
 
 ## Automated Test Inventory
 
-- **GameTest:** `src/main/java/net/goui/cosmicdungeon/trade/TradeFinalizationGameTests.java` is registered by `CosmicDungeonMod`; it covers trade finalization behavior. No separate conventional unit-test source tree was found.
-- **Test helpers:** None found outside that GameTest class.
-- **CI:** `.github/workflows/build.yml` (`Integration Gate`) runs standard-library JSON validation under `src`, then wrapper-based clean build and GameTests on Java 21; it uploads seven-day commit-SHA integration evidence. Datagen remains task-conditional.
-- **Validation script:** `scripts/deploy-mod.ps1` exists; it is deployment-oriented, not established as a test script by this audit.
+- [Core tests](../../src/test/java/net/goui/cosmicdungeon) cover configuration, codecs, class skills, saved data, transactions, menus and layout. [Minimap tests](../../cosmicminimap/src/test) cover map behavior.
+- [Loading helper tests](../../src/loadingTest) cover the client startup artifact. The [video module](../../cosmicvideos/src/test) has separate packaging checks.
+- Native tests include `DungeonInstanceGameTests`, `TradeFinalizationGameTests`, `SpawnerMigrationGameTests` and `PartyPositionGameTests`. See the [release audit](tasks/CD19_AUDIT.md) for coverage and manual checks.
+- `python -B -m unittest discover -s scripts/tests` checks release tooling and checkpoint decisions. The CI workflow also checks paired deployment recovery.
 
 ## Documentation Map
 
-- **Player-facing:** `docs/Classes`, `docs/Spawners`, `docs/Doors`, `docs/Rifts`, `docs/Trading`, `docs/Economy`, `docs/Factions`, `docs/Progression`, and `docs/Help_Menu.md` describe gameplay systems.
-- **Developer/operator:** `docs/Developer_Documentation_1.5.md`, `docs/REGION_PROTECTION_GUIDE.md`, and `docs/IN_GAME_COMMANDS.md`.
-- **Release notes:** `docs/releases/Update_1.4.8_Preparation.md`, `Update_1.4.9.md`, `Update_1.5.0.md`, and `Update_1.5.1.md`.
-- **Audit finding:** both `docs/IN_GAME_COMMANDS.md` and `docs/commands/In_Game_Commands.md`, and both upper/lower-case region-guide paths, exist; this is a potential duplication to resolve only in a dedicated documentation task.
+- [Players](../PLAYER_GUIDE.md) · [Class guides](../Classes/Help_Menu_Classes.md) · [Developer references](../README.md#build-a-dungeon)
+- [Commands](../commands/In_Game_Commands.md) · [Regions](../regions/Region_Protection_Guide.md) · [Known limitations](../Known_Bugs.md)
+- [Release notes](../releases/README.md) · [Project history](../releases/old-update-notes/README.md)
 
 ## Planner Guidance
 
@@ -143,13 +155,12 @@ The planner may add verified paths after reviewing this index; it must declare o
 ## Audit Limitations
 
 - Static inspection cannot prove runtime registration order, dedicated-server classloading, packet safety, atomic transactions, complete lifecycle cleanup, or live-world migration success.
-- The repository contains only one discovered GameTest and no discovered conventional unit-test source tree; absence of a test is reported as “not found,” not as a guarantee of missing coverage.
 - Several persisted formats use codecs or implementation details not exhaustively enumerated here; consult the referenced class before changing any format.
 
 ## D1 implementation addendum (2026-09-16)
 
-The historical audit above predates this task. See [D1 implementation](D1_IMPLEMENTATION_20260916.md)
-for current config, lifecycle, recovery, networking, migration and testing boundaries.
+See [D1 implementation](D1_IMPLEMENTATION_20260916.md)
+for the original configuration, lifecycle, recovery and migration design.
 D1 common code lives under dungeon/d1, playerclass/d1, economy and npc/inn; existing transaction
 services remain integration points. Source TODO register: dungeon/d1/package-info.java.
 src/test now has offline objective, config, persistence and reward checks; their success
