@@ -25,6 +25,17 @@ $saves=@($official,($short+'Saving players'),($short+'Saving worlds'),
     ($short+'ThreadedAnvilChunkStorage (world): All chunks are saved'),
     ($short+'ThreadedAnvilChunkStorage: All dimensions are saved'))
 Check ((Assert-CDShutdownTail $saves) -ceq $official) 'Native world saves may follow an authentic stop'
+$wolfStop='[13:08:40] [Server thread/INFO]: [WolfSpawn] boundary=server-stop windowSeconds=10 ' +
+    'events={JOIN_DISK=1, REMOVED=1} contexts={savedRun=0 dimension=cosmicdungeon:dungeon_1=2} ' +
+    'overflowContextEvents=0 samples={JOIN_DISK=[entity=sample], REMOVED=[entity=sample]} ' +
+    '(counts are events, not unique wolves; samples capped at2 per event)'
+Check ((Assert-CDShutdownTail @($official,$wolfStop)) -ceq $official) 'Final wolf shutdown summary follows a native stop'
+Reject {Assert-CDShutdownTail @($wolfStop)} 'A diagnostic alone never establishes shutdown'
+Reject {Assert-CDShutdownTail @($official,$wolfStop.Replace('server-stop','periodic'))} 'Periodic wolf activity denied'
+Reject {Assert-CDShutdownTail @($official,$wolfStop.Replace('[WolfSpawn]','<Player> [WolfSpawn]'))} 'Quoted summary denied'
+Reject {Assert-CDShutdownTail @($official,($wolfStop+' extra'))} 'Trailing activity denied'
+Reject {Assert-CDShutdownTail @($official,'Player joined the game',$wolfStop)} 'Summary cannot hide a login'
+Reject {Assert-CDShutdownTail @($official,$wolfStop,'Starting minecraft server version 1.21.10')} 'Restart after summary denied'
 foreach($bad in @(($short+'<Player> Stopping the server'),($short+'[Server] Stopping the server'),
     '[Server thread/INFO] [example/MinecraftServer]: Stopping server',
     '[Async Chat Thread/INFO]: Stopping the server','Stopping the server',($short+'Stopping server soon'))){

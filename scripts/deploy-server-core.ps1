@@ -20,6 +20,11 @@ function Assert-CDShutdownTail([string[]]$Lines) {
     $stopLine = '^' + $header + 'Stopping (?:the )?server$'
     $saveLine = '^(?:' + $header + ')?(?:Saving (?:players|worlds)|Saving chunks for level ''[^'']+''/[a-z0-9_.-]+:[a-z0-9_./-]+|ThreadedAnvilChunkStorage(?: \([^)]+\))?: All (?:chunks|dimensions) are saved)$'
 
+    # WolfSpawnDiagnostics.stopped flushes its last window on ServerStoppedEvent.
+    # Only allow the complete final diagnostic after an authentic Minecraft stop.
+    $wolfStop = '^\[\d{2}:\d{2}:\d{2}\] \[Server thread/INFO\]: \[WolfSpawn\] boundary=server-stop windowSeconds=10 ' +
+        'events=\{[A-Z_]+=\d+(?:, [A-Z_]+=\d+)*\} contexts=\{[^{}\r\n]+\} overflowContextEvents=\d+ ' +
+        'samples=\{[A-Z_]+=\[[^{}\r\n]+\]\} \(counts are events, not unique wolves; samples capped at2 per event\)$'
     $nonempty = @($Lines | Where-Object {$_.Trim()})
     $stop = -1
     for ($i=0; $i -lt $nonempty.Count; $i++) {
@@ -27,6 +32,7 @@ function Assert-CDShutdownTail([string[]]$Lines) {
     }
     if ($stop -lt 0) {throw 'No current shutdown indicator; server state is not established.'}
     for ($i=$stop+1; $i -lt $nonempty.Count; $i++) {
+        if ($i -eq $nonempty.Count - 1 -and $nonempty[$i] -cmatch $wolfStop) {continue}
         if ($nonempty[$i] -cnotmatch $saveLine) {
             throw 'Activity after shutdown indicator requires investigation.'
         }
