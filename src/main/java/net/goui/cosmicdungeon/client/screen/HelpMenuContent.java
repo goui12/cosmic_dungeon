@@ -21,6 +21,7 @@ public final class HelpMenuContent {
     public static final Page DUNGEONS = page("dungeons", "Dungeons", true, List.of(
             HelpBlock.heading("Dungeon Runs"),
             HelpBlock.bullet("With Cosmic Dungeon Minimap installed, use /map or M for the corner map and Alt+M for the full map. Key Binds lists both controls. Hidden maps still record the rooms you see during that run."),
+            HelpBlock.bullet("New profiles show the corner map in dungeons. Blue dots show live teammates and active hires in the same run and world. Toggle Player dots and Mercenary dots separately under Cosmic Minimap."),
             HelpBlock.bullet("Follow Tamsin's class and party flow. The leader starts readiness; the final Ready starts entry. A new run starts at full health, and a forfeit restores full health."),
             HelpBlock.bullet("Watch route clues, doors, keys and objective messages. Keep the correct key available for its matching lock; renaming an ordinary item does not make it a key."),
             HelpBlock.examples("key"),

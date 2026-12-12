@@ -26,6 +26,7 @@ public final class DiscoveryGameTests {
         var suite = new FunctionGameTestSuite(ResourceLocation.fromNamespaceAndPath("cosmicminimap","survey_environment"));
         suite.add(ResourceLocation.fromNamespaceAndPath("cosmicminimap","occluded_stacked_corridor"), DiscoveryGameTests::corridor);
         suite.add(ResourceLocation.fromNamespaceAndPath("cosmicminimap","discovery_save_scope"), DiscoveryGameTests::persistence);
+        suite.add(ResourceLocation.fromNamespaceAndPath("cosmicminimap","party_positions"), net.goui.cosmicminimap.PartyPositionGameTests::roster);
         suite.register(bus);
     }
 

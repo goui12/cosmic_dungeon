@@ -73,4 +73,31 @@ final class MapLayoutTest {
         assertEquals(oval.x(),view.x());assertEquals(oval.y(),view.y());
         assertEquals(group,loaded.group(group,320,180));
     }
+
+    @Test void legacyOptOutSurvivesMarkerChoicesAndMissingLayout(@TempDir Path folder) throws Exception {
+        Path path=folder.resolve("layout.properties");
+        var fresh=SavedMapLayout.Preferences.read(path);
+        assertNull(fresh.visible());
+        assertTrue(fresh.players() && fresh.mercenaries());
+        java.nio.file.Files.writeString(path,"version=1\nvisible=false\nextra=keep\n");
+        var legacy=SavedMapLayout.Preferences.read(path);
+        assertFalse(legacy.visible());
+        assertTrue(legacy.players() && legacy.mercenaries());
+        for(boolean players : new boolean[]{true,false}) for(boolean hires : new boolean[]{true,false}) {
+            var prefs=new SavedMapLayout.Preferences(null,legacy.visible(),players,hires);
+            prefs.save(path);
+            assertEquals(prefs,SavedMapLayout.Preferences.read(path));
+            assertTrue(java.nio.file.Files.readString(path).contains("extra=keep"));
+        }
+    }
+
+    @Test void unknownLayoutsAndInvalidFlagsStayUnreadable(@TempDir Path folder) throws Exception {
+        Path path=folder.resolve("layout.properties");
+        for(String contents : List.of("version=2\nvisible=false","version=1\nplayerDots=yes",
+                "version=1\nmercenaryDots=TRUE","version=1\nvisible=\\uXXXX")) {
+            java.nio.file.Files.writeString(path,contents);
+            assertThrows(java.io.IOException.class,()->SavedMapLayout.Preferences.read(path));
+            assertEquals(contents,java.nio.file.Files.readString(path));
+        }
+    }
 }

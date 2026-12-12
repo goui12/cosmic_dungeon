@@ -36,19 +36,30 @@ record SavedMapLayout(double x, double y, double width, double height, double gr
         return MapLayout.at(base, scale(groupX,w-base.width()), scale(groupY,h-base.height()));
     }
 
-    record Preferences(SavedMapLayout layout, Boolean visible) {
-        static Preferences read(Path path) throws IOException {
-            if (!Files.exists(path)) return new Preferences(null,null);
+    // Optional v1 fields. A missing marker preference always defaults on independently of visibility.
+    record Preferences(SavedMapLayout layout, Boolean visible, boolean players, boolean mercenaries) {
+        Preferences(SavedMapLayout layout, Boolean visible) { this(layout,visible,true,true); }
+
+        private static Properties properties(Path path) throws IOException {
             var props = new Properties();
+            if (Files.notExists(path)) return props;
             if (Files.size(path) > 4096) throw new IOException("Oversized minimap layout");
             try (var reader = Files.newBufferedReader(path)) {props.load(reader);}
+            catch (IllegalArgumentException ex) {throw new IOException("Invalid saved minimap layout",ex);}
             if (!"1".equals(props.getProperty("version"))) throw new IOException("Unknown layout version");
+            return props;
+        }
+
+        static Preferences read(Path path) throws IOException {
+            var props = properties(path);
             try {
                 Boolean visible = props.containsKey("visible") ? flag(props,"visible") : null;
                 var layout = props.containsKey("width") ? new SavedMapLayout(value(props,"x"),value(props,"y"),
                         value(props,"width"),value(props,"height"),value(props,"groupX"),value(props,"groupY"),
                         flag(props,"round")) : null;
-                return new Preferences(layout,visible);
+                return new Preferences(layout,visible,
+                        !props.containsKey("playerDots") || flag(props,"playerDots"),
+                        !props.containsKey("mercenaryDots") || flag(props,"mercenaryDots"));
             } catch (RuntimeException ex) {throw new IOException("Invalid saved minimap layout",ex);}
         }
 
@@ -63,10 +74,25 @@ record SavedMapLayout(double x, double y, double width, double height, double gr
             Files.createDirectories(path.getParent());
             var temp = Files.createTempFile(path.getParent(),"layout-",".tmp");
             try {
-                String content = "version=1\n" + (visible == null ? "" : "visible="+visible+"\n");
-                if (layout!=null) content += "x="+layout.x+"\ny="+layout.y+"\nwidth="+layout.width+"\nheight="+layout.height
-                        +"\ngroupX="+layout.groupX+"\ngroupY="+layout.groupY+"\nround="+layout.round+"\n";
-                Files.writeString(temp,content);
+                var props = properties(path); // Retain any unrelated keys.
+                props.setProperty("version","1");
+                props.setProperty("playerDots", Boolean.toString(players));
+                props.setProperty("mercenaryDots", Boolean.toString(mercenaries));
+                if (visible != null) props.setProperty("visible",visible.toString());
+                else props.remove("visible");
+                if (layout != null) {
+                    props.setProperty("x",Double.toString(layout.x));
+                    props.setProperty("y",Double.toString(layout.y));
+                    props.setProperty("width",Double.toString(layout.width));
+                    props.setProperty("height",Double.toString(layout.height));
+                    props.setProperty("groupX",Double.toString(layout.groupX));
+                    props.setProperty("groupY",Double.toString(layout.groupY));
+                    props.setProperty("round",Boolean.toString(layout.round));
+                } else {
+                    for (var key : java.util.List.of("x","y","width","height","groupX","groupY","round")) props.remove(key);
+                }
+                try (var writer = Files.newBufferedWriter(temp)) { props.store(writer, null); }
+                if (Files.size(temp) > 4096) throw new IOException("Oversized minimap layout");
                 try {Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
                 catch (AtomicMoveNotSupportedException ex) {Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}
             } finally {Files.deleteIfExists(temp);}

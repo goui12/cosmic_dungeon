@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 
 final class MapLayoutScreen extends Screen {
     private final Screen parent;
-    private boolean visible, round, initialized;
-    private Button visibility, shape, apply;
+    private boolean visible, round, players, mercenaries, initialized;
+    private Button visibility, shape, playerDots, mercenaryDots, apply;
     private Rect baseGroup;
     private SkillsPanelClient.LayoutPreview baseSkills;
     private MapLayout.Panels draft;
@@ -42,7 +42,9 @@ final class MapLayoutScreen extends Screen {
         baseSkills=SkillsPanelClient.preview(width,height);
         draft=layouts.editor(width,height,baseGroup,baseSkills);
         if (!initialized) {
-            visible=MapClientSession.cornerPreference(); round=layouts.round(); initialized=true;
+            visible=MapClientSession.cornerPreference(); round=layouts.round();
+            players=HudLayoutClient.playerDots(); mercenaries=HudLayoutClient.mercenaryDots();
+            initialized=true;
         } else if (pending != null) {
             var v=pending.map(width,height);
             var projected=MapLayout.fit(new Rect(v.x(),v.y(),v.width(),v.height()),pending.group(baseGroup,width,height),
@@ -51,12 +53,18 @@ final class MapLayoutScreen extends Screen {
         }
         if (draft!=null) baseGroup=draft.group();
         oldWidth=width;oldHeight=height;
-        zoom=Math.max(.05f,Math.min((width-16f)/width,(height-80f)/height));
+        boolean compact=width<476;
+        int header=compact?64:40;
+        zoom=Math.max(.05f,Math.min((width-16f)/width,(height-header-40f)/height));
         left=(width-width*zoom)*.5f;
-        top=40+(height-74-height*zoom)*.5f;
+        top=header+(height-header-34-height*zoom)*.5f;
         int buttonWidth=Math.max(1,Math.min(112,(width-20)/2));
-        visibility=button(width/2-buttonWidth-2,16,buttonWidth,"",b->{visible=!visible;labels();});
-        shape=button(width/2+2,16,buttonWidth,"",b->{round=!round;labels();});
+        int first=width/2-buttonWidth-2, step=buttonWidth+4;
+        int start=compact?first:first-step, markers=compact?first:first+step, row=compact?40:16;
+        visibility=button(start,16,buttonWidth,"",b->{visible=!visible;labels();});
+        shape=button(start+step,16,buttonWidth,"",b->{round=!round;labels();});
+        playerDots=button(markers,row,buttonWidth,"",b->{players=!players;labels();});
+        mercenaryDots=button(markers+step,row,buttonWidth,"",b->{mercenaries=!mercenaries;labels();});
         apply=button(width/2-buttonWidth-2,height-23,buttonWidth,"Apply",b->apply());
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL,b->onClose()).bounds(width/2+2,height-23,buttonWidth,20).build());
         apply.active=draft!=null && layouts.writable();
@@ -70,12 +78,14 @@ final class MapLayoutScreen extends Screen {
     }
     private void labels() {
         visibility.setMessage(Component.literal("Visible: "+(visible?"On":"Off")));
+        playerDots.setMessage(Component.literal("Player dots: "+(players?"On":"Off")));
+        mercenaryDots.setMessage(Component.literal("Mercenary dots: "+(mercenaries?"On":"Off")));
         shape.setMessage(Component.literal("Shape: "+(round?"Round":"Rectangle")));
     }
     private void apply() {
         if (draft==null) return;
         try {
-            HudLayoutClient.INSTANCE.save(draft,width,height,round,visible);
+            HudLayoutClient.INSTANCE.save(draft,width,height,round,visible,players,mercenaries);
             onClose();
         } catch (IOException ex) {
             error="Could not save your minimap layout.";
@@ -128,7 +138,7 @@ final class MapLayoutScreen extends Screen {
             D1PartyHud.drawWorldPreview(g,draft.group(),width,height);
             baseSkills.draw(g,draft.skills());
             var r=draft.map();
-            MapGeometryRenderer.renderSample(g,r.x(),r.y(),r.width(),r.height(),round);
+            MapGeometryRenderer.renderSample(g,r.x(),r.y(),r.width(),r.height(),round,players,mercenaries);
             var hover=capture!=null?capture:hit(mx,my);
             border(g,r,hover!=null && hover.move()?0xFFFFD98A:0xFF98A4B5);
             if (hover!=null && !hover.move()) {

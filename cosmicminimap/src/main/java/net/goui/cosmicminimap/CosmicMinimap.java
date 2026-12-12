@@ -15,6 +15,7 @@ public final class CosmicMinimap {
             net.goui.cosmicminimap.client.MapClientControls.register(bus);
         }
         bus.addListener((RegisterPayloadHandlersEvent e) ->
-                e.registrar("1").playToClient(MapSessionPayload.TYPE, MapSessionPayload.CODEC));
+                e.registrar("1").playToClient(MapSessionPayload.TYPE, MapSessionPayload.CODEC)
+                        .playToClient(PartyPositions.TYPE, PartyPositions.CODEC));
     }
 }

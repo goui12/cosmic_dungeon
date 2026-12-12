@@ -27,6 +27,7 @@ public final class HudLayoutClient implements HudPanelPlacement.Layout, MapClien
     private SavedMapLayout saved;
     private boolean writable;
     private Boolean cornerVisible;
+    private boolean players, mercenaries;
     private int lastWidth, lastHeight;
     private String lastClass;
     private Rect lastGroup, lastSkills, lastPalette;
@@ -47,13 +48,17 @@ public final class HudLayoutClient implements HudPanelPlacement.Layout, MapClien
         if (id.equals(user)) return;
         user = id;
         path = FMLPaths.CONFIGDIR.get().resolve("cosmicminimap/layout").resolve(id + ".properties");
-        saved = null; cached = null; writable = true; cornerVisible=null;
+        saved = null; cached = null; writable = true; cornerVisible=null; players=true; mercenaries=true;
         try {
             var stored = SavedMapLayout.Preferences.read(path);
             saved = stored.layout(); cornerVisible=stored.visible();
+            players = stored.players(); mercenaries = stored.mercenaries();
         }
         catch (IOException ex) {writable = false; LogUtils.getLogger().warn("Could not read minimap layout",ex);}
     }
+
+    public static boolean playerDots() { INSTANCE.load(); return INSTANCE.players; }
+    public static boolean mercenaryDots() { INSTANCE.load(); return INSTANCE.mercenaries; }
 
     boolean round() {load(); return saved != null && saved.round();}
     boolean writable() {load(); return writable;}
@@ -64,21 +69,22 @@ public final class HudLayoutClient implements HudPanelPlacement.Layout, MapClien
 
     @Override public void setVisible(boolean enabled) {
         load();
-        try { write(saved,enabled); }
+        try { write(saved,enabled,players,mercenaries); }
         catch (IOException ex) { LogUtils.getLogger().warn("Could not save minimap visibility",ex); }
     }
 
-    private void write(SavedMapLayout layout,boolean enabled) throws IOException {
+    private void write(SavedMapLayout layout,boolean enabled,boolean playerDots,boolean mercenaryDots) throws IOException {
         if (!writable) throw new IOException("Cannot overwrite an unreadable layout");
-        var next = new SavedMapLayout.Preferences(layout,enabled);
-        if (next.equals(new SavedMapLayout.Preferences(saved,cornerVisible))) return;
+        var next = new SavedMapLayout.Preferences(layout,enabled,playerDots,mercenaryDots);
+        if (next.equals(new SavedMapLayout.Preferences(saved,cornerVisible,players,mercenaries))) return;
         next.save(path);
-        saved=layout; cornerVisible=enabled; cached=null;
+        saved=layout; cornerVisible=enabled; players=playerDots; mercenaries=mercenaryDots; cached=null;
     }
 
-    void save(MapLayout.Panels panels,int w,int h,boolean round,boolean enabled) throws IOException {
+    void save(MapLayout.Panels panels,int w,int h,boolean round,boolean enabled,
+              boolean playerDots,boolean mercenaryDots) throws IOException {
         load();
-        write(SavedMapLayout.capture(panels,w,h,round),enabled);
+        write(SavedMapLayout.capture(panels,w,h,round),enabled,playerDots,mercenaryDots);
     }
 
     private MapViewport preferred(int w,int h) {
