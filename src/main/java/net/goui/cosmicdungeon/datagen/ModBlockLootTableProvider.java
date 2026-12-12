@@ -41,8 +41,8 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelfHandled(ModBlocks.INFINITE_DISPENSER.get());
 
 
-        // --- Cosmic mob spawner: drop 3–5 XP bottles
-        addHandled(ModBlocks.COSMIC_MOB_SPAWNER.get(), this::cosmicSpawnerLoot);
+        // Explicitly empty so the generic self-drop fallback cannot award the block.
+        noDropHandled(ModBlocks.COSMIC_MOB_SPAWNER.get());
 
         // --- Blooms: drop themselves
         dropSelfHandled(ModBlocks.LESSER_BLOOM.get());
@@ -114,17 +114,6 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
     private void addHandled(Block b, java.util.function.Function<Block, LootTable.Builder> table) {
         explicitlyHandled.add(b);
         this.add(b, table);
-    }
-
-    // --- Your spawner loot: 3–5 XP bottles
-    private LootTable.Builder cosmicSpawnerLoot(Block block) {
-        return LootTable.lootTable()
-                .withPool(LootPool.lootPool()
-                        .setRolls(ConstantValue.exactly(1))
-                        .add(this.applyExplosionDecay(block,
-                                LootItem.lootTableItem(Items.EXPERIENCE_BOTTLE)
-                                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(3.0F, 5.0F)))
-                        )));
     }
 
     // --- Potted bloom loot: pot + the unpotted bloom item

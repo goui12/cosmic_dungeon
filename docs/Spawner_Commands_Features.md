@@ -15,8 +15,8 @@ This document covers the full `/spawner` command surface for Cosmic Dungeon oper
 - `/spawner set <namespace:entity>`
 - `/spawner name set <display name>`
 - `/spawner name clear`
-- `/spawner boss [true|false]`
-- `/spawner cap <amount>`
+- `/spawner boss [true|false]` locks the cap at one while enabled. Disabling keeps one until you edit it.
+- `/spawner cap <amount>` counts this block’s living mobs. Set zero for unlimited.
 - `/spawner scale <0.0625..4>` sets the size multiplier for future root mobs. Look at a wither skeleton spawner and enter `/spawner scale 0.5` to halve its size. A value of 1 restores the authored size for future spawns. The same field is available under **Spawning** in `/spawner edit`.
 - `/spawner equip <slot> <namespace:item>`
 - `/spawner equip <slot> fromhand`

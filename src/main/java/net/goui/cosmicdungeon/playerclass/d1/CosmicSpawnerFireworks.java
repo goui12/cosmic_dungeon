@@ -59,7 +59,7 @@ final class CosmicSpawnerFireworks {
             if (!state.is(ModBlocks.COSMIC_MOB_SPAWNER.get())
                     || !state.canEntityDestroy(level,pos,owner)) continue;
             if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level,pos,state,actor)).isCanceled()) continue;
-            // Native explosion loot/removal hooks keep XP bottles and normal block-entity cleanup.
+            // Use native removal for block-entity cleanup and preserve destruction credit.
             if (level.getBlockState(pos).equals(state) && destructibleSpawner(level, pos)) {
                 state.onExplosionHit(level,pos,explosion,(stack,dropPos)->Block.popResource(level,dropPos,stack));
                 if (!level.getBlockState(pos).is(ModBlocks.COSMIC_MOB_SPAWNER.get()))

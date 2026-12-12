@@ -10,6 +10,18 @@ final class SpawnerEditorStateTest {
     private static SpawnerEditorState state() {
         return new SpawnerEditorState(UUID.randomUUID(), SpawnerEditorDraft.empty());
     }
+    @Test void bossLocksTheCapAndLeavesItAtOneOnDisable() {
+        var state = state();
+        state.cap("7");
+        state.boss(true);
+        assertEquals(1, state.draft().cap());
+        state.cap("0");
+        assertEquals("1", state.cap());
+        state.boss(false);
+        assertEquals("1", state.cap());
+        state.cap("0");
+        assertEquals(0, state.draft().cap());
+    }
     @Test void tabChangesAndResizesCannotLosePartialTextOrSelectedFields() {
         var state = state();
         state.entityId("minecraft:pillager"); state.name("Gate Captain"); state.captain(true);

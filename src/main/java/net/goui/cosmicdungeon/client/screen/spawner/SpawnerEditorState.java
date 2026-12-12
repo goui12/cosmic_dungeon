@@ -27,7 +27,7 @@ public final class SpawnerEditorState {
         original = Objects.requireNonNull(draft);
         entityId = draft.entityId(); name = draft.name(); captain = draft.captain(); boss = draft.boss();
         mobScale = Double.toString(draft.mobScale());
-        cap = Integer.toString(draft.cap()); minDelay = Integer.toString(draft.minDelay());
+        cap = boss ? "1" : Integer.toString(draft.cap()); minDelay = Integer.toString(draft.minDelay());
         maxDelay = Integer.toString(draft.maxDelay()); silent = draft.silent(); noAi = draft.noAi();
         invulnerable = draft.invulnerable(); persistent = draft.persistent(); nameVisible = draft.nameVisible();
     }
@@ -88,7 +88,7 @@ public final class SpawnerEditorState {
         catch (NumberFormatException invalid) { return Double.NaN; }
     }
     public String cap() { return cap; }
-    public void cap(String value) { cap = value; notice = ""; }
+    public void cap(String value) { cap = boss ? "1" : value; notice = ""; }
     public String minDelay() { return minDelay; }
     public void minDelay(String value) { minDelay = value; notice = ""; }
     public String maxDelay() { return maxDelay; }
@@ -96,7 +96,7 @@ public final class SpawnerEditorState {
     public boolean captain() { return captain; }
     public void captain(boolean value) { captain = value; notice = ""; }
     public boolean boss() { return boss; }
-    public void boss(boolean value) { boss = value; notice = ""; }
+    public void boss(boolean value) { boss = value; if (boss) cap = "1"; notice = ""; }
     public boolean silent() { return silent; }
     public void silent(boolean value) { silent = value; notice = ""; }
     public boolean noAi() { return noAi; }

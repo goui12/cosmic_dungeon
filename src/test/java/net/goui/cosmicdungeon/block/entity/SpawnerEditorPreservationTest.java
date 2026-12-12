@@ -35,7 +35,7 @@ class SpawnerEditorPreservationTest {
         for(String key:rules.keySet())assertEquals(912L,round.getCompoundOrEmpty("SpawnerPreset")
                 .getCompoundOrEmpty("intrinsicDropRules").getCompoundOrEmpty(key).getLongOr("FutureRule",0));
     }
-    @Test void capEditPreservesStyledNameWeightedDataNativeLimitsAndBossProgress(){
+    @Test void bossCapLockPreservesStyledNameWeightedDataNativeLimitsAndBossProgress(){
         var b=be();var p=new CosmicSpawnerPreset();p.setEntityTypeId(ResourceLocation.withDefaultNamespace("zombie"));
         p.setCustomName(Component.literal("Authored").withStyle(net.minecraft.ChatFormatting.GOLD));b.setSpawnerPreset(p);
         var tag=b.saveWithoutMetadata(lookup());tag.putBoolean("BossOneShot",true);tag.putBoolean("BossHasSpawned",true);
@@ -50,7 +50,7 @@ class SpawnerEditorPreservationTest {
         assertEquals(tag.get("SpawnPotentials"),round.get("SpawnPotentials"));
         assertEquals(tag.get("SpawnData"),round.get("SpawnData"));
         assertTrue(round.getBooleanOr("BossHasSpawned",false));assertEquals(11,b.getSpawnerMaxNearbyEntities());
-        assertEquals(7,b.getSpawnerSpawnCount());assertEquals(19,b.getSpawnerRequiredPlayerRange());assertEquals(8,b.getSpawnerMobCap());
+        assertEquals(7,b.getSpawnerSpawnCount());assertEquals(19,b.getSpawnerRequiredPlayerRange());assertEquals(1,b.getSpawnerMobCap());
     }
     @Test void editingOnlyScaleLeavesLegacyWeightedAndAuthoredNbtIntactAndRoundTripsThePacket() {
         var be=be();be.setSpawnerEntityId("minecraft:wither_skeleton");

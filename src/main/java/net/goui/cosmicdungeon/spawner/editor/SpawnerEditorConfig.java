@@ -51,7 +51,8 @@ public final class SpawnerEditorConfig {
         var out=source.copy();
         if(before.boss()!=after.boss()){out.putBoolean("BossOneShot",after.boss());if(after.boss())out.putBoolean("BossHasSpawned",false);}
         if (before.mobScale() != after.mobScale()) SpawnerMobScale.write(out, after.mobScale());
-        if(before.cap()!=after.cap())out.putInt("SpawnerMobCap",after.cap());
+        if (after.boss()) out.putInt("SpawnerMobCap", 1);
+        else if (before.cap() != after.cap() || before.boss()) out.putInt("SpawnerMobCap", after.cap());
         if(before.minDelay()!=after.minDelay())out.putInt("MinSpawnDelay",after.minDelay());
         if(before.maxDelay()!=after.maxDelay())out.putInt("MaxSpawnDelay",after.maxDelay());
         boolean entityChanged=!before.entityId().equals(after.entityId());

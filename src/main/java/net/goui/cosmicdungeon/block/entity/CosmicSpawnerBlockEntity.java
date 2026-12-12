@@ -61,7 +61,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
             "SpawnData","SpawnPotentials","id","x","y","z","components","neoforge:attachments","NeoForgeData");
 
 
-    // Persisted: if true, this spawner self-destructs after it successfully spawns once.
+    // One boss group per block. A successful spawn consumes the block only in an active run.
     // Default: false
     private boolean bossOneShot = false;
 
@@ -84,8 +84,6 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     // Coalesce server->client block updates (avoid spamming within same tick)
     private long lastUpdateGameTime = Long.MIN_VALUE;
 
-    // One-shot spawn detection cache (tag-filtered, not total entities).
-    private int oneShotTaggedCount = -1;
     private boolean spawnBlocked;
     private long nextPlacementAttempt;
 
@@ -301,12 +299,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     }
 
     public void setSpawnerMobCap(int cap) {
-        this.spawnerMobCap = Math.max(0, cap);
-        if (this.spawnerMobCap > 0) {
-            // Disable vanilla's nearby-entity cap so only this spawner's tag-based count controls spawning.
-            this.setSpawnerMaxNearbyEntities(Short.MAX_VALUE);
-        }
-        this.oneShotTaggedCount = -1;
+        this.spawnerMobCap = bossOneShot ? 1 : Math.max(0, cap);
         this.setChanged();
         if (this.level != null && !this.level.isClientSide()) {
             markUpdated();
@@ -322,10 +315,8 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         if (enabled) {
             // Rearm on enable so you can turn it on after setting mob/delay.
             this.bossHasSpawned = false;
-            // Boss spawns should not be blocked by unrelated nearby mobs of the same class.
-            this.setSpawnerMaxNearbyEntities(Short.MAX_VALUE);
+            this.spawnerMobCap = 1;
         }
-        this.oneShotTaggedCount = -1;
         this.setChanged();
         if (this.level != null && !this.level.isClientSide()) {
             markUpdated();
@@ -520,7 +511,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         // Boss one-shot persisted flags
         this.bossOneShot = input.getBooleanOr("BossOneShot", false);
         this.bossHasSpawned = input.getBooleanOr("BossHasSpawned", false);
-        this.spawnerMobCap = Math.max(0, input.getIntOr("SpawnerMobCap", 0));
+        this.spawnerMobCap = bossOneShot ? 1 : Math.max(0, input.getIntOr("SpawnerMobCap", 0));
         this.clientSpawnerDirty = true;
 
         // Native load restores SpawnData and weighted SpawnPotentials, previously omitted here.
@@ -718,10 +709,9 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         // Saved SpawnData/potentials and preset fields remain authoritative.
         be.applySpawnTagToSpawnerData();
         if (!CosmicSpawnDataRules.canTag(be.spawner.currentSpawnData.getEntityToSpawn())) return;
-        if (be.oneShotTaggedCount < 0) be.oneShotTaggedCount = be.countTaggedEntities(sl);
 
         CosmicSpawnerEntities.request(be, sl, be.oneShotSpawnTag());
-        int before = be.countTaggedEntities(sl);
+        int before = be.spawnerMobCap == 0 ? 0 : be.countTaggedEntities(sl);
         if (be.spawnerMobCap > 0 && before >= be.spawnerMobCap) {
             return;
         }
@@ -752,20 +742,16 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
                 be.setSpawnerSpawnCountTransient(originalSpawnCount);
             }
         }
+    }
 
-
-        if (be.bossOneShot) {
-            int after = be.countTaggedEntities(sl);
-            if (after > Math.max(0, be.oneShotTaggedCount)) {
-                be.bossHasSpawned = true;
-                be.setChanged();
-                be.markUpdated();
-
-                // Self-destruct after the first successful spawn.
-                sl.removeBlock(pos, false);
-            } else {
-                be.oneShotTaggedCount = after;
-            }
+    void bossAdmitted(net.minecraft.server.level.ServerLevel server, List<Entity> members) {
+        if (server.getBlockEntity(worldPosition) != this || !bossOneShot) return;
+        if (SpawnerBossGroups.activeRun(server)) {
+            bossHasSpawned = true;
+            setChanged();
+            server.removeBlock(worldPosition, false);
+        } else if (SpawnerDevelopmentMigration.developmentWorld(server)) {
+            SpawnerBossGroups.remember(server, this, members);
         }
     }
 

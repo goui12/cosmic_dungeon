@@ -7,9 +7,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.SpawnData;
-import net.minecraft.world.level.entity.EntityTypeTest;
-import net.minecraft.world.phys.AABB;
-import java.util.function.IntSupplier;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.EventHooks;
@@ -30,6 +27,10 @@ final class CosmicSpawnerRuntime {
             return;
         }
         if (!owner.mayRetryPlacement(level.getGameTime())) return;
+        if (owner.isBossOneShot() && !SpawnerBossGroups.maySpawn(level, owner)) {
+            owner.deferPlacement(level.getGameTime());
+            return;
+        }
         SpawnData data = owner.currentSpawnData(); // delay(-1) may select a new weighted potential.
         if (!CosmicSpawnerAwareness.allowedBySight(level, pos, owner.getSpawnerRequiredPlayerRange(), data.getEntityToSpawn())) {
             owner.deferPlacement(level.getGameTime());
@@ -47,15 +48,6 @@ final class CosmicSpawnerRuntime {
                         return part;
                     });
             if (entity == null) { delay(spawner, level, pos); return; }
-            // Preserve the authored native nearby cap when the tagged custom cap is disabled.
-            // Match BaseSpawner's exact-class, non-spectator query and delay reset.
-            if (nativeCapReached(owner, () -> level.getEntities(
-                    EntityTypeTest.forExactClass(entity.getClass()),
-                    new AABB(pos).inflate(owner.getSpawnerSpawnRange()),
-                    EntitySelector.NO_SPECTATORS).size())) {
-                delay(spawner, level, pos);
-                return;
-            }
             if (!entity.getType().getCategory().isFriendly() && level.getDifficulty() == Difficulty.PEACEFUL) return;
             if (entity instanceof Mob mob) {
                 boolean basic = tag.size() == 1 && tag.getString("id").isPresent();
@@ -70,6 +62,7 @@ final class CosmicSpawnerRuntime {
                 return;
             }
             entity.getSelfAndPassengers().forEach(part -> {
+                part.getPersistentData().remove(SpawnerBossGroups.TEST_SOURCE);
                 CosmicSpawnerSpawnDefaults.applyIfNeeded(part);
                 owner.maintainTaggedEntity(part);
                 if (!part.getPersistentData().contains(CosmicSpawnerEntityIntrinsicDropData.ROOT_KEY))
@@ -95,26 +88,38 @@ final class CosmicSpawnerRuntime {
                         && !mob.checkSpawnRules(level, EntitySpawnReason.SPAWNER)) continue;
             }
             if (!entity.getSelfAndPassengers().allMatch(part -> CosmicSpawnerPlacement.clear(level, part))) continue;
-            int living = (int) entity.getSelfAndPassengers().filter(Entity::isAlive).count();
-            if (!fitsCap(owner.getSpawnerMobCap(),
-                    CosmicSpawnerEntities.count(level, owner.oneShotSpawnTag()), living)) {
+            var members = entity.getSelfAndPassengers().toList();
+            boolean boss = owner.isBossOneShot();
+            int cost = boss ? 1 : (int) members.stream().filter(Entity::isAlive).count();
+            int cap = owner.getSpawnerMobCap();
+            if ((cap > 0 && !fitsCap(cap, CosmicSpawnerEntities.count(level, owner.oneShotSpawnTag()), cost))
+                    || (boss && !SpawnerBossGroups.maySpawn(level, owner))) {
                 if (spawned) delay(spawner, level, pos);
                 else owner.deferPlacement(level.getGameTime());
                 return;
             }
-            entity.getSelfAndPassengers().forEach(CosmicSpawnerAwareness::fresh);
+            members.forEach(CosmicSpawnerAwareness::fresh);
             if (!level.tryAddFreshEntityWithPassengers(entity)) { delay(spawner, level, pos); return; }
+            // The native return value only rules out duplicate UUIDs. Join listeners may veto any member.
+            if (members.stream().anyMatch(part -> !part.isAlive() || level.getEntity(part.getUUID()) != part)
+                    || (boss && (level.getBlockEntity(pos) != owner || !owner.isBossOneShot()
+                            || !SpawnerBossGroups.maySpawn(level, owner)))) {
+                for (var part : members) if (level.getEntity(part.getUUID()) == part) part.discard();
+                delay(spawner, level, pos);
+                return;
+            }
+            if (boss) owner.bossAdmitted(level, members);
             level.levelEvent(2004, pos, 0);
             level.gameEvent(entity, GameEvent.ENTITY_PLACE, entity.blockPosition());
             if (entity instanceof Mob mob) mob.spawnAnim();
+            if (boss) {
+                if (!owner.isRemoved()) delay(spawner, level, pos);
+                return;
+            }
             spawned = true;
         }
         if (spawned) delay(spawner, level, pos);
         else owner.deferPlacement(level.getGameTime());
-    }
-    static boolean nativeCapReached(CosmicSpawnerBlockEntity owner, IntSupplier nearbyCount) {
-        return owner.getSpawnerMobCap() <= 0
-                && nearbyCount.getAsInt() >= owner.getSpawnerMaxNearbyEntities();
     }
     static boolean fitsCap(int cap, int existing, int incoming) {
         return cap <= 0 || (long) existing + incoming <= cap;
