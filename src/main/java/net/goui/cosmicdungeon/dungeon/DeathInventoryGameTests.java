@@ -328,11 +328,11 @@ public final class DeathInventoryGameTests {
                 f.player.setHealth(f.player.getMaxHealth());
                 for (int slot = 0; slot < 36; slot++)
                     f.player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
-                f.player.getInventory().setItem(0, sample.copyWithCount(63));
+                f.player.getInventory().setItem(0, sample.copyWithCount(sample.getMaxStackSize()-1));
                 emerald.setNoPickUpDelay();
                 emerald.playerTouch(f.player);
                 f.check(emerald.getItem().getCount() == 4
-                                && f.player.getInventory().getItem(0).getCount() == 64
+                                && f.player.getInventory().getItem(0).getCount() == sample.getMaxStackSize()
                                 && f.player.getInventory().getItem(15).is(Items.STONE),
                         "Partial pickup must preserve occupied target and remaining physical count; remaining="
                                 + emerald.getItem().getCount() + ", slot0=" + f.player.getInventory().getItem(0)
@@ -340,7 +340,7 @@ public final class DeathInventoryGameTests {
                 f.player.getInventory().setItem(15, ItemStack.EMPTY);
                 emerald.playerTouch(f.player);
                 f.check(f.player.getInventory().getItem(15).getCount() == 4
-                                && f.player.getInventory().getItem(0).getCount() == 64,
+                                && f.player.getInventory().getItem(0).getCount() == sample.getMaxStackSize(),
                         "Later recovery must not move preexisting matching stacks");
                 f.check(ItemStack.isSameItemSameComponents(sample,f.player.getInventory().getItem(15)),
                         "Partial death-drop recovery preserves complete potion components");

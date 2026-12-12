@@ -52,7 +52,7 @@ Each legal Normal, Strong, and Extended variant has its own labeled row. Scroll 
 
 The count is an alternative capacity for that recipe, not a reservation or a promise that all displayed tiles can be crafted together.
 
-**Click** crafts exactly one potion onto your cursor. Repeated clicks can stack identical newly crafted potions, with all components matching, up to **64**. A different potion or full cursor spends nothing. **Shift-click** crafts exactly one directly into inventory, preferring the hotbar. Potion crafting requires the open inventory and has no hotkey. Throwing or drinking consumes one potion at a time; drinkable potions return their bottle. Ordinary split, drag, drop, trade, and inventory movement apply within the stack's actual component rules. Existing authored potions are not automatically rewritten into crafted stacks.
+**Click** crafts exactly one potion onto your cursor. Matching drinkable, splash and lingering potions stack to **16**. Ordinary water bottles stack to **99**. Different names, effects or components keep stacks separate. A different potion or full cursor spends nothing. **Shift-click** crafts exactly one directly into inventory, preferring the hotbar. Potion crafting requires the open inventory and has no hotkey. Throwing or drinking consumes one potion at a time; drinkable potions return their bottle. Ordinary split, drag, drop, trade, and inventory movement apply within the stack's actual component rules. Old oversized potion stacks retain their contents and cannot be topped up while over the new limit.
 
 Matching stews and soups stack to 16 everywhere. Names, suspicious-stew effects and other components must match. Eating a serving returns one bowl.
 

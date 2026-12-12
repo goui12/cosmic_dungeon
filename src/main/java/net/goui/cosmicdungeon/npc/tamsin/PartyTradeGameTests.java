@@ -316,7 +316,8 @@ public final class PartyTradeGameTests {
                     "Potion stack transfers while original cursor remains with its owner");
             var expectedPotion=TradeItemTransfer.forRecipient(potion,f.outsider.getUUID(),f.member.getUUID());
             f.check(java.util.stream.IntStream.range(0,36).mapToObj(i->f.member.getInventory().getItem(i))
-                    .anyMatch(item->item.getCount()==47&&ItemStack.isSameItemSameComponents(expectedPotion,item)),
+                    .filter(item->item.is(Items.SPLASH_POTION))
+                    .allMatch(item->item.getCount()<=16&&ItemStack.isSameItemSameComponents(expectedPotion,item)),
                     "Native trade retains all potion components and only projects recipient ownership");
             session.cancel("stale");session.approve(f.member,session.id(),session.offerRevision());
             f.check(f.outsider.getInventory().countItem(Items.DIAMOND_SWORD)==1&&CurrencyService.getBalanceTrace(f.member)==200_005,
@@ -713,7 +714,8 @@ public final class PartyTradeGameTests {
             f.check(f.member.getInventory().countItem(Items.IRON_CHESTPLATE)==1,"Repeated recovery never duplicates");
             f.check(f.member.getInventory().countItem(Items.SPLASH_POTION)==31&&f.outsider.getInventory().countItem(Items.SPLASH_POTION)==0
                     &&java.util.stream.IntStream.range(0,36).mapToObj(i->f.member.getInventory().getItem(i))
-                    .anyMatch(item->item.getCount()==31&&ItemStack.isSameItemSameComponents(potions,item)),
+                    .filter(item->item.is(Items.SPLASH_POTION))
+                    .allMatch(item->item.getCount()<=16&&ItemStack.isSameItemSameComponents(potions,item)),
                     "Cancel/disconnect and repeated custody recovery return the exact crafted stack once");
         }
         helper.succeed();

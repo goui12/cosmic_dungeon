@@ -25,7 +25,7 @@ class PotionStacksTest {
         assertEquals(new PotionContents(Potions.HEALING),output.get(DataComponents.POTION_CONTENTS));
         assertEquals(source.get(DataComponents.CUSTOM_NAME),output.get(DataComponents.CUSTOM_NAME));
         assertEquals(source.get(DataComponents.CUSTOM_DATA),output.get(DataComponents.CUSTOM_DATA));
-        assertEquals(64,output.getMaxStackSize());
+        assertEquals(16,output.getMaxStackSize());
         assertNull(PotionOutputPlacement.cursor(healing(),output));
     }
     private static ItemStack healing() {
@@ -37,15 +37,21 @@ class PotionStacksTest {
         for(int i=0;i<expected.size();i++)assertTrue(ItemStack.matches(expected.get(i),actual.get(i)),"slot "+i);
     }
     @Test void everyVanillaPotionFormReceivesBoundedNativeStackCapacityOnACopy() {
-        assertEquals(64,PotionStacks.LIMIT);
+        assertEquals(16,PotionStacks.LIMIT);
         for(var item:List.of(Items.POTION,Items.SPLASH_POTION,Items.LINGERING_POTION)) {
             var original=PotionContents.createItemStack(item,Potions.TURTLE_MASTER);var before=original.copy();
             var result=PotionStacks.crafted(original);
-            assertEquals(1,result.getCount());assertEquals(64,result.getMaxStackSize());
-            assertTrue(ItemStack.matches(before,original));assertEquals(1,original.getMaxStackSize());
+            assertEquals(1,result.getCount());assertEquals(16,result.getMaxStackSize());
+            assertTrue(ItemStack.matches(before,original));assertEquals(16,original.getMaxStackSize());
             assertEquals(original.get(DataComponents.POTION_CONTENTS),result.get(DataComponents.POTION_CONTENTS));
             assertNotSame(original,result);
         }
+    }
+    @Test void onlyPlainDrinkableWaterGetsTheWaterLimit() {
+        assertEquals(99,PotionStacks.capacity(PotionContents.createItemStack(Items.POTION,Potions.WATER)));
+        assertEquals(16,PotionStacks.capacity(PotionContents.createItemStack(Items.POTION,Potions.AWKWARD)));
+        assertEquals(16,PotionStacks.capacity(PotionContents.createItemStack(Items.SPLASH_POTION,Potions.WATER)));
+        assertEquals(16,PotionStacks.capacity(PotionContents.createItemStack(Items.LINGERING_POTION,Potions.WATER)));
     }
     @Test void factoryRejectsOtherItemsAndMoreThanOneProducedUnit() {
         for(var bad:List.of(ItemStack.EMPTY,new ItemStack(Items.DIAMOND),healing().copyWithCount(2)))
@@ -65,8 +71,8 @@ class PotionStacksTest {
     @Test void cursorAcceptsExactlyOneAndRepeatedMatchingCrafts() {
         var single=healing();var carried=PotionOutputPlacement.cursor(ItemStack.EMPTY,single);
         assertEquals(1,carried.getCount());assertNotSame(single,carried);
-        for(int i=1;i<64;i++)carried=PotionOutputPlacement.cursor(carried,single);
-        assertEquals(64,carried.getCount());assertEquals(1,single.getCount());
+        for(int i=1;i<16;i++)carried=PotionOutputPlacement.cursor(carried,single);
+        assertEquals(16,carried.getCount());assertEquals(1,single.getCount());
         var before=carried.copy();assertNull(PotionOutputPlacement.cursor(carried,single));
         assertTrue(ItemStack.matches(before,carried));
     }
@@ -76,7 +82,9 @@ class PotionStacksTest {
         var named=healing();named.set(DataComponents.CUSTOM_NAME,Component.literal("Different"));
         var marked=healing();CustomData.update(DataComponents.CUSTOM_DATA,marked,t->t.putInt("future",1));
         var ordinary=PotionContents.createItemStack(Items.SPLASH_POTION,Potions.HEALING);
-        for(var other:List.of(strong,named,marked,ordinary,new ItemStack(Items.DIAMOND))) {
+        assertEquals(3,PotionOutputPlacement.cursor(carried,ordinary).getCount());
+        var legacy=healing();legacy.set(DataComponents.MAX_STACK_SIZE,64);
+        for(var other:List.of(strong,named,marked,legacy,new ItemStack(Items.DIAMOND))) {
             var before=carried.copy();assertNull(PotionOutputPlacement.cursor(carried,other));
             assertTrue(ItemStack.matches(before,carried));assertEquals(1,other.getCount());
         }
@@ -101,21 +109,21 @@ class PotionStacksTest {
     }
     @Test void fullHotbarFallsBackToMainMergeThenEmptySlot() {
         var before=inventory();for(int i=0;i<9;i++)before.set(i,new ItemStack(Items.DIAMOND,64));
-        before.set(20,healing().copyWithCount(63));
+        before.set(20,healing().copyWithCount(15));
         var after=PotionOutputPlacement.inventory(before,healing());
-        assertNotNull(after);assertEquals(64,after.get(20).getCount());assertTrue(after.get(9).isEmpty());
+        assertNotNull(after);assertEquals(16,after.get(20).getCount());assertTrue(after.get(9).isEmpty());
         var next=PotionOutputPlacement.inventory(after,healing());
-        assertNotNull(next);assertEquals(1,next.get(9).getCount());assertEquals(64,next.get(20).getCount());
-        assertEquals(63,before.get(20).getCount());
+        assertNotNull(next);assertEquals(1,next.get(9).getCount());assertEquals(16,next.get(20).getCount());
+        assertEquals(15,before.get(20).getCount());
     }
     @Test void inventoryKeepsIncompatiblePotionsSeparateAndDoesNotRewriteAuthoredSlots() {
-        var before=inventory();before.set(0,PotionContents.createItemStack(Items.SPLASH_POTION,Potions.HEALING));
+        var before=inventory();before.set(0,PotionContents.createItemStack(Items.SPLASH_POTION,Potions.STRONG_HEALING));
         var renamed=healing();renamed.set(DataComponents.CUSTOM_NAME,Component.literal("Authored"));
         before.set(1,renamed);
         var after=PotionOutputPlacement.inventory(before,healing());
         assertNotNull(after);assertTrue(ItemStack.matches(before.get(0),after.get(0)));
         assertTrue(ItemStack.matches(before.get(1),after.get(1)));assertEquals(1,after.get(2).getCount());
-        assertEquals(1,before.get(0).getMaxStackSize());
+        assertEquals(16,before.get(0).getMaxStackSize());
     }
     @Test void fullInventoryNeverUsesArmorOrOffhandAndLeavesSourceUnchanged() {
         var before=inventory();for(int i=0;i<36;i++)before.set(i,new ItemStack(Items.DIAMOND,64));
@@ -131,27 +139,27 @@ class PotionStacksTest {
         assertEquals(1,after.stream().mapToInt(ItemStack::getCount).sum());same(copy,before);
     }
     @Test void splitAndRecombinePreserveFullComponentsAndTotalCount() {
-        var stack=healing().copyWithCount(64);var single=stack.split(1);
-        assertEquals(63,stack.getCount());assertEquals(1,single.getCount());
-        assertEquals(64,single.getMaxStackSize());assertTrue(ItemStack.isSameItemSameComponents(stack,single));
-        assertEquals(64,PotionOutputPlacement.cursor(stack,single).getCount());
+        var stack=healing().copyWithCount(16);var single=stack.split(1);
+        assertEquals(15,stack.getCount());assertEquals(1,single.getCount());
+        assertEquals(16,single.getMaxStackSize());assertTrue(ItemStack.isSameItemSameComponents(stack,single));
+        assertEquals(16,PotionOutputPlacement.cursor(stack,single).getCount());
     }
     @Test void tradeProjectionKeepsCraftedCountAndAllComponents() {
-        var original=healing().copyWithCount(32);var before=original.copy();
+        var original=healing().copyWithCount(16);var before=original.copy();
         var donor=UUID.randomUUID();var recipient=UUID.randomUUID();
         assertTrue(TradeItemTransfer.mayOffer(original,donor));
         var transferred=TradeItemTransfer.forRecipient(original,donor,recipient);
         assertTrue(ItemStack.matches(before,transferred));assertTrue(ItemStack.matches(before,original));
-        assertEquals(64,transferred.getMaxStackSize());
+        assertEquals(16,transferred.getMaxStackSize());
     }
     @Test void legacyMultiItemPlacementRejectsPartialSpaceWithoutMutation() {
         var before=inventory();for(int i=0;i<36;i++)before.set(i,new ItemStack(Items.DIAMOND,64));
-        before.set(0,healing().copyWithCount(63));var original=before.stream().map(ItemStack::copy).toList();
+        before.set(0,healing().copyWithCount(15));var original=before.stream().map(ItemStack::copy).toList();
         assertNull(PotionOutputPlacement.inventoryStack(before,healing().copyWithCount(2)));same(original,before);
-        before.set(9,healing().copyWithCount(63));
+        before.set(9,healing().copyWithCount(15));
         var after=PotionOutputPlacement.inventoryStack(before,healing().copyWithCount(2));
-        assertEquals(64,after.get(0).getCount());assertEquals(64,after.get(9).getCount());
-        assertEquals(63,before.get(0).getCount());assertEquals(63,before.get(9).getCount());
+        assertEquals(16,after.get(0).getCount());assertEquals(16,after.get(9).getCount());
+        assertEquals(15,before.get(0).getCount());assertEquals(15,before.get(9).getCount());
         assertNull(PotionOutputPlacement.inventoryStack(before,healing().copyWithCount(65)));
     }
 

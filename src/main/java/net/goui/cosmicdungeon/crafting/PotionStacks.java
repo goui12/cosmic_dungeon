@@ -4,9 +4,25 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Applied only to a newly crafted output; never scans or normalizes existing item stacks. */
+/** Native potion limits. Existing stacks never need to be scanned or split on world load. */
+@net.neoforged.fml.common.EventBusSubscriber(modid = net.goui.cosmicdungeon.CosmicDungeonMod.MOD_ID)
 public final class PotionStacks {
-    public static final int LIMIT = 64;
+    public static final int LIMIT = 16;
+    public static final int WATER = 99;
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void defaults(net.neoforged.neoforge.event.ModifyDefaultComponentsEvent event) {
+        for (var item : java.util.List.of(Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION))
+            event.modify(item, defaults -> defaults.set(DataComponents.MAX_STACK_SIZE, LIMIT));
+    }
+
+    public static int capacity(ItemStack stack) {
+        var contents = stack.get(DataComponents.POTION_CONTENTS);
+        int limit = stack.is(Items.POTION) && contents != null
+                && contents.is(net.minecraft.world.item.alchemy.Potions.WATER) ? WATER : LIMIT;
+        // Legacy overfull stacks have no free space. Their allowance falls as bottles are used.
+        return Math.max(limit, Math.min(99, stack.getCount()));
+    }
     private PotionStacks() {}
     /** Keep the exact selected bottle's authored components; only recipe/container and stack limit change. */
     public static ItemStack brewed(ItemStack source, ItemStack target) {

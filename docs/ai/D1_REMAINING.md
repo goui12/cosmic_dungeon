@@ -26,7 +26,9 @@ Batch 12 covers [Dungeon item cleanup and artwork](../releases/fragments/cd19-12
 
 Batch 13 covers [Minimap party dots](../releases/fragments/cd19-13-minimap.md).
 
-After this batch, 4 more Alpha releases are planned. Batch 18 reviews the full series. Official 1.9.0 publication and installation follow licensed playtest acceptance of the untagged candidate.
+Batch 14 covers [Potion and water stack limits](../releases/fragments/cd19-14-potion-stacks.md).
+
+After this batch, 3 more Alpha releases are planned. Batch 18 reviews the full series. Official 1.9.0 publication and installation follow licensed playtest acceptance of the untagged candidate.
 
 **Testing** — Open an older development world, visit a previously unloaded chunk, save and reopen twice. Check weighted choices, names, gear, delay and loot. Run an instance from an unchanged template. Check a copied unsupported record for a warning and lossless saves.
 
