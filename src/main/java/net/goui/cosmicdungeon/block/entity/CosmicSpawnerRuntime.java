@@ -98,6 +98,7 @@ final class CosmicSpawnerRuntime {
                 else owner.deferPlacement(level.getGameTime());
                 return;
             }
+            owner.spawnTraits().applyFresh(level, entity);
             members.forEach(CosmicSpawnerAwareness::fresh);
             if (!level.tryAddFreshEntityWithPassengers(entity)) { delay(spawner, level, pos); return; }
             // The native return value only rules out duplicate UUIDs. Join listeners may veto any member.

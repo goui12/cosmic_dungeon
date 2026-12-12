@@ -1,12 +1,19 @@
 package net.goui.cosmicdungeon.spawner.editor;
 
+import net.goui.cosmicdungeon.block.entity.SpawnerTraits;
 import net.goui.cosmicdungeon.block.entity.SpawnerMobScale;
 import net.minecraft.resources.ResourceLocation;
 
 /** Bounded editable fields only; authored stacks, loot, potentials and unknown NBT never come from clients. */
 public record SpawnerEditorDraft(String entityId, String name, boolean captain, boolean boss, int cap,
         int minDelay, int maxDelay, boolean silent, boolean noAi, boolean invulnerable,
-        boolean persistent, boolean nameVisible, double mobScale) {
+        boolean persistent, boolean nameVisible, double mobScale, SpawnerTraits traits) {
+    public SpawnerEditorDraft(String entityId, String name, boolean captain, boolean boss, int cap,
+            int minDelay, int maxDelay, boolean silent, boolean noAi, boolean invulnerable,
+            boolean persistent, boolean nameVisible, double mobScale) {
+        this(entityId, name, captain, boss, cap, minDelay, maxDelay, silent, noAi, invulnerable,
+                persistent, nameVisible, mobScale, SpawnerTraits.DEFAULT);
+    }
     public SpawnerEditorDraft(String entityId, String name, boolean captain, boolean boss, int cap,
             int minDelay, int maxDelay, boolean silent, boolean noAi, boolean invulnerable,
             boolean persistent, boolean nameVisible) {
@@ -29,6 +36,6 @@ public record SpawnerEditorDraft(String entityId, String name, boolean captain, 
         if (minDelay < 1 || maxDelay < minDelay || maxDelay > MAX_DELAY)
             return "Delays must satisfy 1 <= minimum <= maximum <= " + MAX_DELAY + " ticks.";
         if (!SpawnerMobScale.valid(mobScale)) return SpawnerMobScale.ERROR;
-        return "";
+        return traits.error();
     }
 }

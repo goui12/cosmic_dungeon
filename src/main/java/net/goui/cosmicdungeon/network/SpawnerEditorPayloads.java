@@ -1,5 +1,6 @@
 package net.goui.cosmicdungeon.network;
 
+import net.goui.cosmicdungeon.block.entity.SpawnerTraits;
 import java.util.*;
 import net.goui.cosmicdungeon.spawner.editor.SpawnerEquipmentDraft;
 import net.goui.cosmicdungeon.spawner.editor.SpawnerLootDraft;
@@ -29,10 +30,23 @@ public final class SpawnerEditorPayloads {
         b.writeVarInt(d.minDelay()); b.writeVarInt(d.maxDelay());
         b.writeBoolean(d.silent()); b.writeBoolean(d.noAi()); b.writeBoolean(d.invulnerable());
         b.writeBoolean(d.persistent()); b.writeBoolean(d.nameVisible()); b.writeDouble(d.mobScale());
+        var t = d.traits();
+        b.writeDouble(t.health()); b.writeDouble(t.armor()); b.writeDouble(t.damage()); b.writeDouble(t.speed());
+        b.writeVarInt(t.buffs().size());
+        for (var buff : t.buffs()) {
+            b.writeUtf(buff.id(), 256); b.writeVarInt(buff.level()); b.writeVarInt(buff.seconds());
+        }
+    }
+    private static SpawnerTraits readTraits(RegistryFriendlyByteBuf b) {
+        double health = b.readDouble(), armor = b.readDouble(), damage = b.readDouble(), speed = b.readDouble();
+        int count = size(b, SpawnerTraits.MAX_BUFFS);
+        var buffs = new ArrayList<SpawnerTraits.Buff>();
+        for (int i = 0; i < count; i++) buffs.add(new SpawnerTraits.Buff(b.readUtf(256), b.readVarInt(), b.readVarInt()));
+        return new SpawnerTraits(health, armor, damage, speed, buffs);
     }
     private static SpawnerEditorDraft read(RegistryFriendlyByteBuf b) {
         return new SpawnerEditorDraft(b.readUtf(256),b.readUtf(128),b.readBoolean(),b.readBoolean(),b.readVarInt(),
-                b.readVarInt(),b.readVarInt(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readDouble());
+                b.readVarInt(),b.readVarInt(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readDouble(),readTraits(b));
     }
     private static List<ItemStack> readStacks(RegistryFriendlyByteBuf b){
         var result=new ArrayList<ItemStack>();for(int i=0;i<6;i++)result.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(b));return result;

@@ -89,6 +89,14 @@ The first command creates or updates a row with the given item and count. The se
 - Non-developers never receive this HUD mode, command attempts from non-developers sync `false`, and the client config cannot authorize labels.
 - This HUD uses server-to-client sync for display only; the per-player preference is in-memory server-session state and intrinsic info, drop behavior, block-entity NBT, and preset files remain server-authoritative and unchanged. The 1.5.1 HUD/showlabels audit confirmed no placed Cosmic Spawner or preset file migration is required for this display feature.
 
+## Buffs and stats
+
+Open **Entity flags → Buffs**. Select each positive effect and enter a level from 1–10. Choose **Until death** or **Timed** with 1–86400 seconds. Instant healing fires once on eligible mobs. Normal mob immunities apply.
+
+Leave HP and armor blank to keep the mob's own values. Base health accepts 1–1024 HP, base armor accepts 0–30, and damage and movement speed accept multipliers from 0–100. A multiplier of 1 preserves normal behavior. Equipment and dungeon difficulty still apply. Damage covers melee and projectiles credited to the mob.
+
+Choose **Done** to keep your draft, then **Apply** for the current block. Settings affect future root mobs. Existing mobs and passengers keep their own stats. A complete preset replaces these settings. Legacy partial overlays preserve them.
+
 ## Spawner preset hotkeys
 - Five client keybinds are available under **Cosmic Dungeon** in Controls.
 - Defaults: `NUMPAD 1`..`NUMPAD 5`.

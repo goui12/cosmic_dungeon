@@ -1,6 +1,8 @@
 package net.goui.cosmicdungeon.block.entity;
 
 import net.goui.cosmicdungeon.block.ModBlocks;
+import net.goui.cosmicdungeon.command.SpawnerPresetFileStore;
+import java.util.List;
 import net.goui.cosmicdungeon.spawner.editor.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -207,4 +209,48 @@ class SpawnerEditorPreservationTest {
         assertEquals(original.get("SpawnPotentials"),choices,"Comparison must not mutate authored alternatives");
     }
 
+
+    @Test void optionalTraitsRoundTripThroughRealBlockAndIndependentFiles() {
+        var b = be();
+        var preset = new CosmicSpawnerPreset();
+        preset.setEntityTypeId(ResourceLocation.withDefaultNamespace("spider"));
+        b.setSpawnerPreset(preset);
+        var legacy = b.saveWithoutMetadata(lookup());
+        var base = SpawnerEditorConfig.read(b, legacy);
+        assertEquals(SpawnerTraits.DEFAULT, base.traits());
+        assertFalse(SpawnerEditorConfig.patch(legacy, base, base).contains(SpawnerTraits.KEY));
+        var traits = new SpawnerTraits(80, 4, 1.5, 2, List.of(
+                new SpawnerTraits.Buff("minecraft:resistance", 4, 0),
+                new SpawnerTraits.Buff("minecraft:speed", 2, 10)));
+        var modified = new SpawnerEditorDraft(base.entityId(), base.name(), base.captain(), base.boss(), base.cap(),
+                base.minDelay(), base.maxDelay(), base.silent(), base.noAi(), base.invulnerable(), base.persistent(),
+                base.nameVisible(), base.mobScale(), traits);
+        var patched = SpawnerEditorConfig.patch(legacy, base, modified);
+        var file = SpawnerPresetFileStore.decode(SpawnerPresetFileStore.encode(patched, null));
+        var copy = file.applyTo(legacy);
+        load(b, copy);
+        var round = b.saveWithoutMetadata(lookup());
+        load(b, round);
+        assertEquals(traits, SpawnerEditorConfig.read(b, b.saveWithoutMetadata(lookup())).traits());
+        SpawnerTraits.DEFAULT.write(copy);
+        assertEquals(traits, SpawnerTraits.read(file.applyTo(legacy)));
+        assertEquals(SpawnerTraits.DEFAULT, SpawnerTraits.read(SpawnerPresetFileStore.decode(
+                SpawnerPresetFileStore.encode(legacy, null)).applyTo(round)));
+        round.getCompoundOrEmpty(SpawnerTraits.KEY).putInt("version", 2);
+        load(b, round);
+        assertTrue(b.isReadOnly());
+        assertEquals(round.get(SpawnerTraits.KEY), b.saveWithoutMetadata(lookup()).get(SpawnerTraits.KEY));
+    }
+
+    @Test void rejectHostileUnknownDuplicateAndNonFiniteInputs() {
+        var speed = new SpawnerTraits.Buff("minecraft:speed", 2, 60);
+        for (var buffs : List.of(List.of(speed, speed), List.of(new SpawnerTraits.Buff("minecraft:poison", 1, 5)),
+                List.of(new SpawnerTraits.Buff("minecraft:unknown", 1, 0)),
+                List.of(new SpawnerTraits.Buff("minecraft:speed", 0, 1)),
+                List.of(new SpawnerTraits.Buff("minecraft:speed", 1, -1)))) {
+            assertFalse(new SpawnerTraits(10, 2, 1, 1, buffs).error().isEmpty());
+        }
+        assertFalse(new SpawnerTraits(20, -1, Double.NaN, 0, List.of()).error().isEmpty());
+        assertFalse(new SpawnerTraits(Double.POSITIVE_INFINITY, 1, 1, 1, List.of()).error().isEmpty());
+    }
 }

@@ -12,6 +12,8 @@ import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.Vec3;
@@ -190,11 +192,40 @@ public final class SpawnerEditorGameTests {
             f.check(Math.abs(skeleton.getBoundingBox().getYsize()-height/2)<0.0001
                     && size.getBaseValue()==1.25 && size.getModifiers().size()==1,
                     "Wither skeleton scales its physical box immediately and its authored base stays intact");
+            var traits = new SpawnerTraits(80, 8, 2, 1.5, List.of(
+                    new SpawnerTraits.Buff("minecraft:resistance", 4, 0),
+                    new SpawnerTraits.Buff("minecraft:strength", 2, 15)));
+            double movement = skeleton.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            traits.applyFresh(f.level, skeleton);
+            f.check(skeleton.getHealth() == 80 && skeleton.getAttributeBaseValue(Attributes.ARMOR) == 8,
+                    "Spawner overrides base HP and armor before difficulty scaling");
+            f.check(skeleton.getEffect(MobEffects.RESISTANCE).getAmplifier() == 3
+                    && skeleton.getEffect(MobEffects.RESISTANCE).getDuration() == net.minecraft.world.effect.MobEffectInstance.INFINITE_DURATION
+                    && skeleton.getEffect(MobEffects.STRENGTH).getDuration() == 300, "Resistance IV and timed strength");
+            skeleton.setHealth(37);
+            skeleton.removeEffect(MobEffects.STRENGTH);
+            preset.applyToEntity(skeleton);
             var saved=net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING,f.level.registryAccess());
             skeleton.saveWithoutId(saved);
             var reloaded=new WitherSkeleton(EntityType.WITHER_SKELETON,f.level);
             reloaded.load(TagValueInput.create(ProblemReporter.DISCARDING,f.level.registryAccess(),saved.buildResult()));
             f.check(Math.abs(reloaded.getScale()-0.625)<0.0001, "Native entity save retains spawner scale");
+            f.check(reloaded.getHealth() == 37 && reloaded.getMaxHealth() == 80
+                    && Math.abs(reloaded.getAttributeValue(Attributes.MOVEMENT_SPEED) - movement * 1.5) < 0.00001
+                    && reloaded.getEffect(MobEffects.RESISTANCE).getDuration() == net.minecraft.world.effect.MobEffectInstance.INFINITE_DURATION && !reloaded.hasEffect(MobEffects.STRENGTH),
+                    "Reload keeps one multiplier, current health and expired effects");
+            var wolf = EntityType.WOLF.create(f.level, EntitySpawnReason.SPAWNER);
+            traits.applyFresh(f.level, wolf);
+            wolf.setHealth(31);
+            wolf.removeEffect(MobEffects.STRENGTH);
+            var wolfData = net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING,f.level.registryAccess());
+            wolf.saveWithoutId(wolfData);
+            var loadedWolf = EntityType.WOLF.create(f.level, EntitySpawnReason.LOAD);
+            loadedWolf.load(TagValueInput.create(ProblemReporter.DISCARDING, f.level.registryAccess(), wolfData.buildResult()));
+            f.check(!loadedWolf.isTame() && loadedWolf.getMaxHealth() == 80 && loadedWolf.getHealth() == 31
+                    && !loadedWolf.hasEffect(MobEffects.STRENGTH), "Wild wolf reload keeps configured maximum without healing");
+            wolf.discard();
+            loadedWolf.discard();
             skeleton.discard();reloaded.discard();zombie.discard();pillager.discard();helper.succeed();
         }
     }

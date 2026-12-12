@@ -1,5 +1,6 @@
 package net.goui.cosmicdungeon.client.screen.spawner;
 
+import net.goui.cosmicdungeon.block.entity.SpawnerTraits;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -12,6 +13,9 @@ import net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.Slot;
 public final class SpawnerEditorState {
     public enum Tab { ENTITY, EQUIPMENT, SPAWNING, FLAGS, PREVIEW }
     private final UUID session;
+    private SpawnerTraits traits;
+    public SpawnerTraits traits() { return traits; }
+    public void traits(SpawnerTraits value) { traits = Objects.requireNonNull(value); notice = ""; }
     private final SpawnerEditorDraft original;
     private String entityId, name, cap, minDelay, maxDelay, mobScale;
     private boolean captain, boss, silent, noAi, invulnerable, persistent, nameVisible;
@@ -25,6 +29,7 @@ public final class SpawnerEditorState {
     public SpawnerEditorState(UUID session, SpawnerEditorDraft draft) {
         this.session = Objects.requireNonNull(session);
         original = Objects.requireNonNull(draft);
+        traits = draft.traits();
         entityId = draft.entityId(); name = draft.name(); captain = draft.captain(); boss = draft.boss();
         mobScale = Double.toString(draft.mobScale());
         cap = boss ? "1" : Integer.toString(draft.cap()); minDelay = Integer.toString(draft.minDelay());
@@ -56,7 +61,7 @@ public final class SpawnerEditorState {
     }
     public SpawnerEditorDraft draft() {
         return new SpawnerEditorDraft(entityId, name, captain, boss, number(cap), number(minDelay), number(maxDelay),
-                silent, noAi, invulnerable, persistent, nameVisible, scaleFactor());
+                silent, noAi, invulnerable, persistent, nameVisible, scaleFactor(), traits);
     }
     public String error() {
         if (number(cap) < 0 || number(minDelay) < 0 || number(maxDelay) < 0)

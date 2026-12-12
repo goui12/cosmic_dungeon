@@ -277,6 +277,9 @@ public final class SpawnerEditorScreen extends Screen {
     }
     private void flagsPage() {
         int x = layout.contentX(), y = layout.contentY(), w = (layout.contentWidth() - 10) / 2;
+        var buffs = addRenderableWidget(Button.builder(Component.literal("Buffs (" + state.traits().buffs().size() + ")"),
+                b -> minecraft.setScreen(new SpawnerBuffScreen(this, state))).bounds(x, y + 78, w, 20).build());
+        buffs.setTooltip(Tooltip.create(Component.literal("Positive effects, base HP, armor, damage and speed for future mobs.")));
         toggle("Silent", x, y, w, state::silent, state::silent, "Suppress entity sounds.");
         toggle("No AI", x + w + 10, y, w, state::noAi, state::noAi, "Disable the spawned mob's AI.");
         toggle("Invulnerable", x, y + 26, w, state::invulnerable, state::invulnerable, "Make the spawned entity invulnerable.");

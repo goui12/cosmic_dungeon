@@ -55,6 +55,8 @@ public final class SpawnerSaveShape {
         if (!integer(block, "RequiredPlayerRange", Short.MIN_VALUE, Short.MAX_VALUE)) return "RequiredPlayerRange";
         if (!integer(block, "Delay", -1, Short.MAX_VALUE)) return "Delay";
         if (!integer(block, "SpawnerMobCap", 0, Integer.MAX_VALUE)) return "SpawnerMobCap";
+        try { SpawnerTraits.read(block); }
+        catch (IllegalArgumentException malformed) { return SpawnerTraits.KEY; }
         if (!SpawnerMobScale.valid(SpawnerMobScale.read(block))) return SpawnerMobScale.KEY;
         if (block.contains("SpawnData") && !spawn(block.get("SpawnData"))) return "SpawnData";
         if (block.contains("SpawnPotentials")) {
