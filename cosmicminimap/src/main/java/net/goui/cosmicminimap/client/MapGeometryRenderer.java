@@ -1,6 +1,9 @@
 package net.goui.cosmicminimap.client;
 
+import java.util.List;
+import java.util.UUID;
 import net.goui.cosmicminimap.MapContext;
+import net.goui.cosmicminimap.client.layout.HudLayoutClient;
 import net.goui.cosmicminimap.discovery.MapGeometryPacket;
 import net.goui.cosmicminimap.discovery.SurveyMath;
 import net.minecraft.client.Minecraft;
@@ -18,6 +21,9 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class MapGeometryRenderer {
     private static MapScene scene = new MapScene();
     private static final MapScene SAMPLE = sample();
+    private static final List<PartyMarkers.Marker> SAMPLE_MARKERS = List.of(
+            new PartyMarkers.Marker(new UUID(0,1),false,10,0,6),
+            new PartyMarkers.Marker(new UUID(0,2),true,17,2,4));
     private static MapContext expected;
     private static long run;
     private static String dimension = "";
@@ -46,8 +52,9 @@ public final class MapGeometryRenderer {
     @SubscribeEvent public static void contextChanged(MapClientContextEvent event) {
         clear();
         expected = event.current().orElse(null);
+        PartyMarkers.reset(expected);
     }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { expected = null; clear(); }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { expected = null; clear(); PartyMarkers.reset(null); }
     @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         var current = MapClientSession.current();
@@ -69,15 +76,22 @@ public final class MapGeometryRenderer {
         if (context == null || mc.player == null || context.runId() != run || !dimension.equals(context.dimensionId())) return;
         var p=mc.player;
         draw(event.graphics(), event.x(), event.y(), event.width(), event.height(), event.round(), event.fullscreen(),
-                scene, p.getX(),p.getY(),p.getZ(),p.getYRot(),floor,context);
+                scene, p.getX(),p.getY(),p.getZ(),p.getYRot(),floor,context,p.getUUID(),
+                HudLayoutClient.playerDots(),HudLayoutClient.mercenaryDots());
     }
 
     public static void renderSample(GuiGraphics g,int x,int y,int width,int height,boolean round) {
-        draw(g,x,y,width,height,round,true,SAMPLE,3,0,3,220,0,null);
+        renderSample(g,x,y,width,height,round,HudLayoutClient.playerDots(),HudLayoutClient.mercenaryDots());
+    }
+
+    public static void renderSample(GuiGraphics g,int x,int y,int width,int height,boolean round,
+                                    boolean players,boolean mercenaries) {
+        draw(g,x,y,width,height,round,true,SAMPLE,3,0,3,220,0,null,null,players,mercenaries);
     }
 
     private static void draw(GuiGraphics g,int x,int y,int w,int h,boolean round,boolean full,
-                             MapScene map,double px,double py,double pz,double yaw,int active,MapContext context) {
+                             MapScene map,double px,double py,double pz,double yaw,int active,MapContext context,
+                             UUID self,boolean players,boolean mercenaries) {
         if (w < 4 || h < 4) return;
         double cx=px, cv=MapProjection.vertical(pz,py);
         double scale=Math.max(.125,Math.min(w,h)/34.0);
@@ -95,11 +109,17 @@ public final class MapGeometryRenderer {
             map.visit(projection,active,false,line -> painter.line(line,0xFF91979E));
             map.visit(projection,active,true,line -> painter.line(line,0xFFFFFFFF));
             if (context != null) NeoForge.EVENT_BUS.post(new DrawMapNotesEvent(g,projection,context,full));
+            if (players || mercenaries) {
+                var members = context == null ? SAMPLE_MARKERS : PartyMarkers.current(context,System.nanoTime());
+                for (var member : members) {
+                    if (member.visible(self,players,mercenaries)) PartyMarkers.draw(member,projection,painter);
+                }
+            }
             painter.player(projection.px(px),projection.py(pz,py),yaw);
         } finally { g.disableScissor(); }
     }
 
-    private static final class Painter {
+    private static final class Painter implements PartyMarkers.Pixels {
         private final GuiGraphics graphics;
         private final MapProjection p;
         Painter(GuiGraphics g,MapProjection p) { graphics=g; this.p=p; }
@@ -125,7 +145,7 @@ public final class MapGeometryRenderer {
             }
         }
 
-        void row(int x0,int x1,int sy,int color) {
+        @Override public void row(int x0,int x1,int sy,int color) {
             if (sy<p.y || sy>=p.y+p.height) return;
             int a=Math.max(p.x,Math.min(x0,x1)), b=Math.min(p.x+p.width-1,Math.max(x0,x1));
             if (p.round) {

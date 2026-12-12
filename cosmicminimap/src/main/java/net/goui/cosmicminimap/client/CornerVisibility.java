@@ -14,7 +14,8 @@ final class CornerVisibility {
 
     CornerVisibility(Path file) {
         this.file = file;
-        if (!Files.exists(file)) return;
+        // Only a newly created profile starts visible. An explicit legacy opt-out stays off.
+        if (Files.notExists(file)) { visible = true; return; }
         try {
             if (Files.size(file) > 16) throw new IOException("Unexpected preference length");
             visible = switch (Files.readString(file).trim()) {

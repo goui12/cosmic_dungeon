@@ -3,6 +3,7 @@ package net.goui.cosmicminimap.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.goui.cosmicdungeon.client.SkillInputPolicy;
 import net.goui.cosmicminimap.MapSessionPayload;
+import net.goui.cosmicminimap.PartyPositions;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,9 @@ public final class MapClientControls {
             e.register(corner);
             e.register(full);
         });
+        bus.addListener((RegisterClientPayloadHandlersEvent e) ->
+                e.register(PartyPositions.TYPE, (packet, context) -> PartyMarkers.replace(packet.runId(), packet.dimension(),
+                        packet.dots().stream().map(d -> new PartyMarkers.Marker(d.id(), d.mercenary(), d.x(), d.y(), d.z())).toList())));
         bus.addListener((RegisterClientPayloadHandlersEvent e) ->
                 e.register(MapSessionPayload.TYPE, (packet, context) -> MapClientSession.receive(packet)));
     }

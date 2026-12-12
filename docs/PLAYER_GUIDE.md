@@ -151,9 +151,9 @@ The movable Bogatyr Skills panel retains its position; use the Cosmic Dungeon se
 
 ## Cosmic Dungeon Minimap
 
-With the minimap installed, enter a dungeon and press **M** or type `/map` to toggle the corner view. **Alt+M** opens the full map even when the corner is hidden. Esc or the full-map binding returns to the previous view. Both bindings can be changed under Key Binds.
+The corner map starts visible in dungeons for new profiles. Saved visibility choices still apply. Press **M** or type `/map` to toggle the corner view. **Alt+M** opens the full map even when the corner is hidden. Esc or the full-map binding returns to the previous view. Both bindings can be changed under Key Binds.
 
-You discover visible rooms and corridors within 16 blocks, including while the corner map is hidden. The current floor has white borders, other explored floors are gray, and stairs connect the levels. The yellow triangle points where you face. Each player discovers their own route and notes. Returning to the same run restores your discoveries. A new run starts blank.
+You discover visible rooms and corridors within 16 blocks, including while the corner map is hidden. The current floor has white borders, other explored floors are gray, and stairs connect the levels. The yellow triangle points where you face. Blue dots show other live party members and active hired mercenaries in your current run and dimension. Use **Player dots** and **Mercenary dots** in Cosmic Minimap to toggle them independently. Each player discovers their own route and notes. Returning to the same run restores your discoveries. A new run starts blank.
 
 Open **Cosmic Dungeon Settings → Cosmic Minimap** to change visibility, shape, position or size. Drag the interior to move the map, an edge to resize one axis, or a corner to resize both. Apply keeps the displayed map, group HUD and draggable Skills panel placements. Cancel discards the preview.
 

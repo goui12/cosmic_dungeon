@@ -33,7 +33,7 @@ public final class MapRuns {
         var registry = DungeonRunRegistryData.get(server);
         var run = sameDimension ? registry.getRun(last.runId()).orElse(null) : null;
         if (run == null) run = registry.findRunForInstanceDimension(physical).orElse(null);
-        if (run == null || run.stateEnum() != DungeonRunState.ACTIVE || !run.containsPlayer(player.getUUID())
+        if (run == null || run.stateEnum() != DungeonRunState.ACTIVE || !run.containsDimension(physical) || !run.containsPlayer(player.getUUID())
                 || run.isCompletionExited(player.getUUID()) || registry.starting(run.runId())) return Optional.empty();
         if (sameDimension && last.runId() == run.runId()) return Optional.of(last);
         var template = DungeonInstanceSlots.templateDimensionForPhysical(server, physical);
@@ -48,11 +48,15 @@ public final class MapRuns {
         // A respawn can replace the ServerPlayer object while keeping the UUID, dimension and run.
         boolean refresh = action == MapSessionPayload.Action.RESPAWN && next.isPresent();
         if (!changed && (action == MapSessionPayload.Action.SYNC
-                || action == MapSessionPayload.Action.RESPAWN && !refresh)) return next.isPresent();
+                || action == MapSessionPayload.Action.RESPAWN && !refresh)) {
+            next.ifPresent(context -> PartyPositions.send(player, context));
+            return next.isPresent();
+        }
         if (next.isPresent()) sent.put(player.getUUID(), next.get());
         else sent.remove(player.getUUID());
         PacketDistributor.sendToPlayer(player, new MapSessionPayload(next, action));
         if (changed || refresh) NeoForge.EVENT_BUS.post(new MapSessionChangedEvent(player, previous, next.orElse(null)));
+        next.ifPresent(context -> PartyPositions.send(player, context));
         return next.isPresent();
     }
 

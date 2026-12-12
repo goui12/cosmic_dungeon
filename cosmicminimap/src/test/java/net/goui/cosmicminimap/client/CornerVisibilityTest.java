@@ -8,15 +8,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class CornerVisibilityTest {
     @TempDir Path config;
 
-    @Test void startsHiddenAndKeepsEachAccountsChoice() {
+    @Test void startsVisibleAndKeepsEachAccountsChoice() {
         Path first = config.resolve("one.txt");
         Path second = config.resolve("two.txt");
         var setting = new CornerVisibility(first);
-        assertFalse(setting.visible());
-        setting.set(true);
-        assertTrue(new CornerVisibility(first).visible());
-        assertFalse(new CornerVisibility(second).visible());
+        assertTrue(setting.visible());
+        assertFalse(java.nio.file.Files.exists(first));
         setting.set(false);
         assertFalse(new CornerVisibility(first).visible());
+        assertTrue(new CornerVisibility(second).visible());
+        setting.set(true);
+        assertTrue(new CornerVisibility(first).visible());
     }
 }
