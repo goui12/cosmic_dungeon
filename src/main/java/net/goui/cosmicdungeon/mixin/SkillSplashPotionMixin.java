@@ -13,6 +13,7 @@ public abstract class SkillSplashPotionMixin {
     @Inject(method="onHitAsPotion",at=@At("HEAD"),cancellable=true)
     private void cosmicdungeon$vitality(ServerLevel level,net.minecraft.world.item.ItemStack stack,
             net.minecraft.world.phys.HitResult hit,org.spongepowered.asm.mixin.injection.callback.CallbackInfo callback){
+        if (CombatPotions.handle((ThrownSplashPotion)(Object)this,level,stack,hit)) { callback.cancel(); return; }
         if(net.goui.cosmicdungeon.playerclass.theurgist.VitalitySplash.apply(
                 (ThrownSplashPotion)(Object)this,level,stack,hit))callback.cancel();
     }

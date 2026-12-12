@@ -33,7 +33,7 @@ final class VitalityPotionsTest {
         var healing=catalog.target("minecraft:healing_splash");
         var expected=catalog.routes(healing);
         assertFalse(expected.isEmpty());
-        assertEquals(vanilla.targets().size()+10,catalog.targets().size());
+        assertEquals(vanilla.targets().size()+VitalityPotions.RANKS.size()+1,catalog.targets().size());
         for(var rank:VitalityPotions.RANKS){
             assertNull(vanilla.target(rank.targetId()));
             var target=catalog.target(rank.targetId());assertNotNull(target);

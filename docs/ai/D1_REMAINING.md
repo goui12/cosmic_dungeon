@@ -30,7 +30,9 @@ Batch 14 covers [Potion and water stack limits](../releases/fragments/cd19-14-po
 
 Batch 15 covers [Potion selector and class recipes](../releases/fragments/cd19-15-selector.md).
 
-After this batch, 2 more Alpha releases are planned. Batch 18 reviews the full series. Official 1.9.0 publication and installation follow licensed playtest acceptance of the untagged candidate.
+Batch 16 covers [Venefex potions in combat](../releases/fragments/cd19-16-combat.md).
+
+After this batch, 1 more Alpha releases are planned. Batch 18 reviews the full series. Official 1.9.0 publication and installation follow licensed playtest acceptance of the untagged candidate.
 
 **Testing** — Open an older development world, visit a previously unloaded chunk, save and reopen twice. Check weighted choices, names, gear, delay and loot. Run an instance from an unchanged template. Check a copied unsupported record for a warning and lossless saves.
 
