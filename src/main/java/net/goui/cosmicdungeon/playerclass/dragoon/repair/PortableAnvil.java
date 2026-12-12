@@ -11,8 +11,12 @@ import net.minecraft.world.inventory.AnvilMenu;
 
 /** Standard costs and hooks, with no physical block to test or damage. */
 public final class PortableAnvil extends AnvilMenu {
-    private PortableAnvil(int id, Inventory inventory) {
+    public PortableAnvil(int id, Inventory inventory) {
         super(id, inventory);
+    }
+
+    @Override public net.minecraft.world.inventory.MenuType<?> getType() {
+        return net.goui.cosmicdungeon.menu.ModMenus.PORTABLE_ANVIL.get();
     }
 
     static boolean available(ServerPlayer p) {
@@ -31,7 +35,7 @@ public final class PortableAnvil extends AnvilMenu {
     }
 
     @Override public boolean stillValid(Player viewer) {
-        return viewer == player && viewer instanceof ServerPlayer sp && available(sp);
+        return viewer == player && (viewer.level().isClientSide() || viewer instanceof ServerPlayer sp && available(sp));
     }
 
     @Override protected boolean mayPickup(Player viewer, boolean hasStack) {

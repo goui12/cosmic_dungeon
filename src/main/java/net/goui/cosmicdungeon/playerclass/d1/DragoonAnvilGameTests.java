@@ -27,6 +27,7 @@ public final class DragoonAnvilGameTests {
             p.getPersistentData().put(ClassData.ROOT_TAG, tag);
             f.check(PortableAnvil.open(p) == 1, "New Dragoon can open the portable anvil");
             var menu = (PortableAnvil)p.containerMenu;
+            f.check(menu.getType().create(52, p.getInventory()) instanceof PortableAnvil, "Client factory uses portable repair rules");
             var tool = new ItemStack(Items.IRON_PICKAXE);
             tool.setDamageValue(100);
             menu.getSlot(0).set(tool);
