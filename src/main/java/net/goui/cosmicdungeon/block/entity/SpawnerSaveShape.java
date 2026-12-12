@@ -49,8 +49,10 @@ public final class SpawnerSaveShape {
         for (String key : List.of("BossOneShot", "BossHasSpawned"))
             if (!integer(block, key, 0, 1)) return key;
         for (String key : List.of("MinSpawnDelay", "MaxSpawnDelay", "SpawnCount", "SpawnRange",
-                "RequiredPlayerRange", "MaxNearbyEntities"))
+                "MaxNearbyEntities"))
             if (!integer(block, key, 0, Short.MAX_VALUE)) return key;
+        // A nonpositive native activation range is an existing unrestricted-range setting.
+        if (!integer(block, "RequiredPlayerRange", Short.MIN_VALUE, Short.MAX_VALUE)) return "RequiredPlayerRange";
         if (!integer(block, "Delay", -1, Short.MAX_VALUE)) return "Delay";
         if (!integer(block, "SpawnerMobCap", 0, Integer.MAX_VALUE)) return "SpawnerMobCap";
         if (!SpawnerMobScale.valid(SpawnerMobScale.read(block))) return SpawnerMobScale.KEY;

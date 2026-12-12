@@ -185,6 +185,8 @@ class CosmicSpawnerPolicyTest {
         for (String key : List.of(CosmicSpawnerBlockEntity.DATA_VERSION_KEY, "SpawnerPreset",
                 "SpawnData", "SpawnPotentials", "Delay", "SpawnerMobCap", "BossOneShot")) {
             var original = new CompoundTag();
+            // saveWithoutMetadata includes the engine-owned empty component map.
+            original.put("components", new CompoundTag());
             original.putString("SpawnerEntityId", "minecraft:silverfish");
             original.putString(key, "unexpected shape");
             original.putLongArray("opaque", new long[]{Long.MAX_VALUE, -1});
