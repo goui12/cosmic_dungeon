@@ -38,6 +38,10 @@ public final class ModMenus {
                     () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
                             (id, inv, buf) -> new TradeMenu(id, inv, null, buf.readUUID())));
 
+    public static final Supplier<MenuType<net.minecraft.world.inventory.AnvilMenu>> PORTABLE_ANVIL =
+            MENUS.register("portable_anvil", () -> new MenuType<net.minecraft.world.inventory.AnvilMenu>(
+                    net.goui.cosmicdungeon.playerclass.dragoon.repair.PortableAnvil::new, FeatureFlags.DEFAULT_FLAGS));
+
     public static final Supplier<MenuType<DragoonRepairMenu>> DRAGOON_REPAIR =
             MENUS.register("dragoon_repair",
                     () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(

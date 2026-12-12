@@ -16,8 +16,8 @@ public final class DragoonRepairEvents {
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.HIGHEST) public static void onLogin(PlayerEvent.PlayerLoggedInEvent e){ if(e.getEntity() instanceof ServerPlayer p) RepairCustody.claim(p); }
     @SubscribeEvent public static void onRespawn(PlayerEvent.PlayerRespawnEvent e){if(e.getEntity() instanceof ServerPlayer p)RepairCustody.claim(p);}
     @SubscribeEvent public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e){ if(e.getEntity() instanceof ServerPlayer sp) DragoonRepairSessionData.handleLogout(sp); }
-    @SubscribeEvent public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent e){ if(e.getEntity() instanceof ServerPlayer sp) DragoonRepairSessionData.cancel(sp, "dimension changed"); }
-    @SubscribeEvent public static void onDeath(LivingDeathEvent e){ if(e.getEntity() instanceof ServerPlayer sp) DragoonRepairSessionData.cancel(sp, "player died"); }
+    @SubscribeEvent public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent e){ if(e.getEntity() instanceof ServerPlayer sp) DragoonRepairSessionData.cancelIfActive(sp, "dimension changed"); }
+    @SubscribeEvent public static void onDeath(LivingDeathEvent e){ if(e.getEntity() instanceof ServerPlayer sp) DragoonRepairSessionData.cancelIfActive(sp, "player died"); }
     @SubscribeEvent public static void onTick(ServerTickEvent.Post e){ MinecraftServer s=e.getServer(); if(s!=null && DragoonRepairSessionData.needsTick(s)) DragoonRepairSessionData.tick(s); }
     @SubscribeEvent public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent e){
         var data=net.goui.cosmicdungeon.economy.PlayerCurrencyData.get(e.getServer());

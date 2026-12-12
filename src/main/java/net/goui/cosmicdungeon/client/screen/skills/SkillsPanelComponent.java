@@ -138,6 +138,14 @@ public final class SkillsPanelComponent {
                     int course = action.selected() ? SELECTED : !action.enabled() ? DISABLED : hovered ? HOVER : PLATE;
                     stone(g, row, course, SkillsPanelState.BUTTON);
                     int ink = !action.enabled() ? ASH : action.selected() ? BRASS : IVORY;
+                    if (action.id().equals("portable_anvil") && row.width() >= 18) {
+                        g.pose().pushMatrix();
+                        g.pose().translate((float)row.x() + 2, (float)row.y() + 1);
+                        g.pose().scale(0.75f, 0.75f);
+                        g.renderItem(net.minecraft.world.item.Items.ANVIL.getDefaultInstance(), 0, 0);
+                        g.pose().popMatrix();
+                        row = new Rect(row.x() + 15, row.y(), row.width() - 15, row.height());
+                    }
                     SkillBindingLabels.draw(g, font, action.id(), action.label(), row, ink);
                 }
             } finally {

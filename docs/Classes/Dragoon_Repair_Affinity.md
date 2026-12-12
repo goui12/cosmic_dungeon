@@ -1,12 +1,12 @@
 # Dragoon Repair Affinity
 
-Repair Affinity is live as a player-to-player Dragoon repair interface.
+Both Skills actions are available to a new Dragoon. **Anvil** (`/repair anvil`) is a portable personal anvil with normal XP and material costs. **Repair Affinity** (`/repair nearby`) shows eligible customers in chat. Click a name to invite that customer. The server checks the distance again on invitation and acceptance.
 
 ## Live behavior
 
 - A Dragoon starts with `/repair <player>`; the target uses `/repair accept <player>` or `/repair deny <player>`.
 - Invites expire after 30 seconds.
-- Both players must stay online, alive, non-spectators, in the same dimension, within 8 blocks, and in the interface.
+- Both players must stay online, alive, non-spectators, in the same dimension, within the server’s repairLinkRange (three blocks by default), and in the interface.
 - The customer owns the damaged item slot. The Dragoon can inspect requirements but cannot take or move the customer's item.
 - The customer places the damaged repairable item into the shared repair interface and may offer an optional labor fee using account currency. No physical currency item/payment slot is used in the implemented UI.
 - The Dragoon supplies the required repair material from inventory; the customer does not place repair materials into the interface.

@@ -52,6 +52,7 @@ public final class CosmicDungeonClient {
             e.register(ModMenus.CLASS_SELECTOR.get(), ClassSelectorScreen::new);
             e.register(ModMenus.VENDOR.get(), VendorScreen::new);
             e.register(ModMenus.TRADE.get(), TradeScreen::new);
+            e.register(ModMenus.PORTABLE_ANVIL.get(), net.minecraft.client.gui.screens.inventory.AnvilScreen::new);
             e.register(ModMenus.DRAGOON_REPAIR.get(), DragoonRepairScreen::new);
         });
 

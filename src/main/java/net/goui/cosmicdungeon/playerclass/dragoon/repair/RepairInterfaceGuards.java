@@ -14,7 +14,8 @@ public final class RepairInterfaceGuards {
     public static void anvil(AnvilUpdateEvent event) {
         var left=event.getLeft();var right=event.getRight();var output=event.getOutput();
         if(RepairComponents.marked(left)||RepairComponents.marked(right)
-                || !output.isEmpty() && left.isDamageableItem() && output.is(left.getItem())
+                || !(event.getPlayer().containerMenu instanceof PortableAnvil)
+                && !output.isEmpty() && left.isDamageableItem() && output.is(left.getItem())
                 && output.getDamageValue()<left.getDamageValue()) event.setCanceled(true);
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)

@@ -192,6 +192,15 @@ public final class SkillsPanelClient {
         if(result.action()>=0){
             var action=model.actions().get(result.action());
             if(!action.enabled())return;
+            if (ClassKeys.CLASS_ID_DRAGOON.equals(classId)
+                    && (action.id().equals("portable_anvil") || action.id().equals("repair_nearby"))) {
+                var mc = Minecraft.getInstance();
+                if (mc.player == null || carrying()) return;
+                boolean personal = action.id().equals("portable_anvil");
+                mc.player.closeContainer();
+                mc.player.connection.sendCommand(personal ? "repair anvil" : "repair nearby");
+                return;
+            }
             if(action.id().equals("guide"))help.accept(screen,classId);
             else if(net.goui.cosmicdungeon.client.SkillInputPolicy.Action.forId(action.id())!=null
                     &&net.goui.cosmicdungeon.client.SkillInputPolicy.Action.forId(action.id()).slot!=null)

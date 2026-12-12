@@ -103,6 +103,7 @@ public final class DungeonInstanceGameTests {
         suite.add(id("cosmic_spawner_player"),net.goui.cosmicdungeon.playerclass.d1.CosmicSpawnerGameTests::player);
         suite.add(id("cosmic_spawner_mercenary"),net.goui.cosmicdungeon.playerclass.d1.CosmicSpawnerGameTests::mercenary);
         suite.add(id("cosmic_spawner_warning"),net.goui.cosmicdungeon.playerclass.d1.CosmicSpawnerGameTests::warning);
+        suite.add(id("dragoon_portable_anvil"), net.goui.cosmicdungeon.playerclass.d1.DragoonAnvilGameTests::repair);
         suite.add(id("spawner_editor_sessions"),net.goui.cosmicdungeon.playerclass.d1.SpawnerEditorGameTests::sessions);
         suite.add(id("spawner_editor_access"),net.goui.cosmicdungeon.playerclass.d1.SpawnerEditorGameTests::access);
         suite.add(id("spawner_editor_flags"),net.goui.cosmicdungeon.playerclass.d1.SpawnerEditorGameTests::flags);

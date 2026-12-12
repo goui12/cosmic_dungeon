@@ -6,6 +6,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Delayed legacy snapshots cannot revive retired resources or actions. */
 final class ClassResourcePresentationTest {
+    @Test void newDragoonHasBothRepairActions(){
+        var actions=SkillsPanelModel.initial("dragoon").actions();
+        assertEquals(List.of("portable_anvil","repair_nearby"), actions.stream().map(SkillsPanelModel.Action::id).toList());
+        assertTrue(actions.stream().allMatch(SkillsPanelModel.Action::enabled));
+        assertTrue(SkillsPanelModel.initial("judicator").actions().isEmpty());
+    }
     private ClassResourceSnapshot snapshot(String resource,int amount,boolean alive){
         return new ClassResourceSnapshot(23,resource,amount,600,true,alive,true,9);
     }

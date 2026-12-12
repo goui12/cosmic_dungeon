@@ -15,6 +15,8 @@ final class SkillsPanelModelTest {
                 assertEquals(1,model.actions().size());
                 assertEquals("guide",model.actions().getFirst().id());
                 assertTrue(model.actions().getFirst().enabled());
+            }else if(id.equals("dragoon")){
+                assertEquals(List.of("portable_anvil","repair_nearby"),model.actions().stream().map(SkillsPanelModel.Action::id).toList());
             }else assertTrue(model.actions().isEmpty(),"No invented actions for "+id);
         }
         assertEquals("none",SkillsPanelModel.initial("unknown").classId());

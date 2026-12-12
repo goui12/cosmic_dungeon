@@ -31,6 +31,9 @@ public record SkillsPanelModel(String classId,String title,String resource,Compo
     public static SkillsPanelModel initial(String rawClass){
         String id=ClassKeys.clamp(rawClass);
         var actions=switch(id){
+            case ClassKeys.CLASS_ID_DRAGOON->List.of(
+                    new Action("portable_anvil","Anvil","Use a personal anvil at normal experience and material costs.",true),
+                    new Action("repair_nearby","Repair Affinity","Choose a nearby player from the invite links in chat.",true));
             case ClassKeys.CLASS_ID_BOGATYR->List.of(
                     new Action("guide","Wolf care","Read the Bogatyr guide. Use bones to tame eligible wolves and food to care for your companions.",true));
             case ClassKeys.CLASS_ID_THEURGIST->List.of(
