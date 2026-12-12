@@ -121,4 +121,33 @@ class SpawnerPresetFileStoreTest {
         assertThrows(IllegalArgumentException.class,()->SpawnerPresetFileStore.validateEditorSnapshot(t));
     }
 
+
+    @Test void rejectedLegacyNumbersCannotOverwriteOriginalFile() throws Exception {
+        var path = directory.resolve("Silverfish.json");
+        for (String malformed : java.util.List.of(
+                "{\"formatVersion\":1.5}", "{\"formatVersion\":4294967297}",
+                "{\"formatVersion\":2,\"minSpawnDelay\":20.5}", "{\"bossOneShot\":\"yes\"}")) {
+            Files.writeString(path, malformed);
+            assertThrows(IllegalArgumentException.class, () -> SpawnerPresetFileStore.writeFile(path, config(), true));
+            assertEquals(malformed, Files.readString(path));
+        }
+    }
+
+    @Test void allSupportedFileShapesSurviveTwoExplicitConversions() {
+        for (int version = 1; version <= 4; version++) {
+            var json = SpawnerPresetFileStore.encode(config(), new JsonObject());
+            json.addProperty("formatVersion", version);
+            if (version < 4) json.remove("blockEntitySnbt");
+            json.addProperty("authoredBy", "Builder");
+            var input = json.deepCopy();
+            var first = SpawnerPresetFileStore.decode(json).applyTo(config());
+            assertEquals(input, json);
+            for (int i = 0; i < 2; i++) {
+                var next = SpawnerPresetFileStore.encode(first, new JsonObject());
+                assertEquals(4, next.get("formatVersion").getAsInt());
+                assertEquals("Builder", next.get("authoredBy").getAsString());
+                assertEquals(first, SpawnerPresetFileStore.decode(next).applyTo(config()));
+            }
+        }
+    }
 }

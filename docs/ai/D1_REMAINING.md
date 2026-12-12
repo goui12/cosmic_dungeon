@@ -1,3 +1,13 @@
+# Cosmic Dungeon 1.9
+
+Batch 1 covers [spawner save compatibility](../releases/fragments/cd19-01-spawner-compat.md). GitHub and CurseForge Alpha publication requires a verified tag and receipt. No Alpha updates Goggins or the server.
+
+After this batch, 16 Alphas remain. Batches 2–6 cover ownership, bosses and caps, editing and keys, effects, and previews. Batches 7–9 cover region rules, recording and rendering. Batches 10–13 cover hats, Dragoon repairs, assets and minimap. Batches 14–17 cover stacking, recipes, combat and integration. Batch 18 audits all of them, requires licensed acceptance on the unpublished candidate, then releases 1.9.0 and delivers the official files.
+
+**Testing** — Open an older development world, visit a previously unloaded chunk, save and reopen twice. Check weighted choices, names, gear, delay and loot. Run an instance from an unchanged template. Check a copied unsupported record for a warning and lossless saves.
+
+---
+
 # Cosmetic hats and potion selectors
 
 The six implementation cards cover the Hat slot and Anonymity, physical fuel, ingredient quotes, selector presentation, favorites and final integration. [Beta notes](../releases/1.8.20-beta.1.md) · [Maintenance findings](tasks/after-beta-1.8.20.md).
