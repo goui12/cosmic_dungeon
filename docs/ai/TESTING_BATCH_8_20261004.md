@@ -102,7 +102,7 @@ or crash recovery in a running world. Those remain the testing steps below.
 - [docs/ai/TESTING_ROLLOUT_20261003.md](TESTING_ROLLOUT_20261003.md)
 - [docs/ai/tasks/testing-fixes-batch8-20261004.md](tasks/testing-fixes-batch8-20261004.md)
 - [docs/config-examples/CosmicDungeon.config](../config-examples/CosmicDungeon.config)
-- [docs/releases/fragments/testing-fixes-batch8-20261004.md](../releases/fragments/testing-fixes-batch8-20261004.md)
+- [docs/releases/fragments/testing-fixes-batch8-20261004.md](../releases/old-update-notes/fragments/testing-fixes-batch8-20261004.md)
 - [src/main/java/net/goui/cosmicdungeon/Config.java](../../src/main/java/net/goui/cosmicdungeon/Config.java)
 - [src/main/java/net/goui/cosmicdungeon/CosmicDungeonMod.java](../../src/main/java/net/goui/cosmicdungeon/CosmicDungeonMod.java)
 - [src/main/java/net/goui/cosmicdungeon/block/custom/ClassSelectorEntryService.java](../../src/main/java/net/goui/cosmicdungeon/block/custom/ClassSelectorEntryService.java)

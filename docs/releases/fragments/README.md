@@ -1,7 +1,7 @@
 # Release Fragments
 
 - Normal feature and bug-fix pull requests must create one unique Markdown fragment in this directory.
-- Normal feature pull requests must not directly edit `docs/releases/Update_1.5.1.md`.
+- Keep published notes in [the release directory](../README.md) separate from work in progress. Earlier fragments are in [Old Update Notes](../old-update-notes/fragments/README.md).
 - Only a dedicated release-assembly task may combine fragments into the main release notes.
 - Workflow-setup, temporary investigation, and documentation-only tasks may omit a fragment when they do not represent a player-facing, developer-facing, operational, compatibility, or release-relevant change.
 
@@ -26,7 +26,7 @@ Each fragment should contain only applicable sections from:
 - Developer or operator behavior.
 - Exact systems affected.
 - Saved-data, registry, NBT, preset, or migration effects.
-- Compatibility with existing 1.5.0 worlds.
+- Compatibility with existing worlds and presets.
 - Server/client and security implications.
 - Automated validation performed.
 - Remaining manual Minecraft QA.
@@ -53,6 +53,6 @@ A dedicated release-assembly task must:
 - Merge its information into the correct release-note sections.
 - Preserve compatibility, migration, testing, and manual-QA limitations.
 - Remove duplicate wording.
-- Delete only fragments that were successfully incorporated.
+- Move incorporated fragments into [Old Update Notes](../old-update-notes/fragments/README.md) and update the index and inbound links.
 - Leave unrelated or future-release fragments untouched.
 - Never claim more validation than the fragments provide.

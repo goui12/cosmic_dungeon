@@ -1,25 +1,31 @@
+# Cosmic Dungeon
 
-Installation information
-=======
+Build a party in the Village, choose a class and enter a dungeon together. Developers can build encounters in a development world, save the layout and send parties into separate copies.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+**[Read the 1.9.0 update notes](docs/releases/1.9.0.md)** · [Download the release](https://github.com/goui12/cosmic_dungeon/releases/tag/v1.9.0) · [Old Update Notes](docs/releases/old-update-notes/README.md)
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+## Install
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+Use **Minecraft 1.21.10**, **NeoForge 21.10.64** and **Java 21**. Close the game or stop the server before replacing its JARs. Keep only one copy of each mod in `mods`.
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+| Release file | Client | Dedicated server |
+| --- | --- | --- |
+| `cosmicdungeon-1.9.0.jar` | Required | Required |
+| `CosmicDungeonMinimap-1.9.0.jar` | Required | Required |
+| `cosmicdungeon-1.9.0-loading-screen.jar` | Optional [custom startup screen](docs/client/Menu_Branding_Assets.md) | Leave out |
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+Back up the world, player data and spawner presets together before upgrading. [Read the upgrade notes](docs/README.md#before-opening-an-older-world) for saved items and changes to mob counts. The optional CosmicVideos add-on ships separately.
+
+## Find your way
+
+- **Players** can start with the [player guide](docs/PLAYER_GUIDE.md). Press **H** in game to open Help.
+- **Dungeon builders** can look up [commands](docs/commands/In_Game_Commands.md), [regions](docs/regions/Region_Protection_Guide.md) and [spawners](docs/Spawner_Commands_Features.md).
+- **Server operators** can review [dungeon saves and resets](docs/DungeonLifecycle/Dungeon_Lifecycle_System.md) and [release and installation procedures](docs/CURSEFORGE_RELEASES.md).
+
+[Browse all offline guides](docs/README.md) · [Known limitations](docs/Known_Bugs.md) · [Release history](CHANGELOG.md)
+
+## Build from source
+
+Run `./gradlew build` on Linux or macOS, or `.\gradlew.bat build` in Windows PowerShell. The core and loading helper are built under `build/libs`. The minimap is under `cosmicminimap/build/libs`. Select the files matching `mod_version` in [gradle.properties](gradle.properties). The repository also contains a historical JAR.
+
+See the [architecture index](docs/ai/ARCHITECTURE_INDEX.md) for source locations and tests. This project uses Mojang's [official mappings](https://github.com/NeoForged/NeoForm/blob/main/Mojang.md) and [NeoForge](https://docs.neoforged.net/).

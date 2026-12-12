@@ -6,28 +6,16 @@ Tamsin Vane is a living surface-side treasure hunter who discovered a map to the
 
 ## Groups and class selection
 
-Choose a class through Tamsin, then create a named group or select Looking for Group
-so recruiters can see your selected class. Every group member can recruit an advertised
-player or invite an online friend by name. Only grouped players see recruiting controls.
-Members can leave; the leader can disband. Invitations expire and cannot transfer to a
-replacement group. Changing class cancels readiness; active dungeon runs prevent class
-changes and late joining. The selector block retains developer configuration and directs
-ordinary players to Tamsin.
+1. Accept Tamsin’s agreement and choose a class. The selector block is for Developer configuration. Dungeoneers manage groups through Tamsin.
+2. Enter a name and select **Create group** to go alone or form a party. Select **Looking for group** to advertise your class instead. Group members can use **Recruit** to invite an advertised player or an online friend by name. Invitations expire after ten minutes by default.
+3. The leader sets the maximum with **− / +**. Choose one to six places, including hires added through **Mercenary**. The group can start with empty places. Members can leave and the leader can disband.
+4. The leader cycles **Mode** through Easy, Hard, Insane and Ridiculous. Hard is the default. A success awards the selected difficulty and all lower tiers.
+5. Under **Resources**, choose **Yes** or **No** to share eligible ingredients for party crafting. **Always contribute** remembers Yes for future groups. Turn it off to be asked next time. Choose No to stop sharing. Hover over a party member to see contributions and usage.
+6. The leader selects **Begin ready check**. Each player confirms **Ready** at Tamsin or from inventory in the starting dimension. The final human confirmation queues the party automatically. Mercenaries do not need to confirm.
 
-The leader sets the group limit (1–6) and begins the ready check. Each player can confirm at Tamsin or from inventory while in the starting dimension. The final Ready puts the party in the entry queue. A member can choose Not Ready during the queue or countdown to withdraw their confirmation.
+Use **Not Ready** during the queue or countdown to withdraw confirmation. Changes to the roster, class or difficulty clear readiness. Sharing choices lock when the group queues and stay fixed for the run. Once inside, you cannot change classes or add late arrivals.
 
-Choose **Yes** or **No** to share eligible ingredients for group crafting. **Always contribute** remembers Yes for future groups. Turn it off to be asked next time, or choose No to stop sharing. The current choice locks when the party queues and stays fixed for the run. Hover a party member to see contributions and usage.
-
-The group HUD stays at top left. Open player inventory for Ready/Not Ready and Leave
-Group; invitation HUD exposes Join Group there. Recipe-book layouts use a compact
-summary with the full roster on hover. Active dungeon HUD is read-only. See the
-[batch 5 report and pending gameplay checks](../ai/TESTING_BATCH_5_20261003.md).
-
-The leader chooses Easy, Hard, Insane or Ridiculous with the Difficulty button.
-Changing it clears readiness; queued groups must cancel readiness before changing it.
-The group HUD shows the chosen tier. Settings are fixed for that adventure, and a
-successful completion earns its tier plus every lower completion advancement.
-See [difficulty settings and testing](../ai/TESTING_BATCH_6_20261003.md).
+See the [player guide](../PLAYER_GUIDE.md#party-readiness-and-sharing) for shared crafting and the [Dungeon 1 objectives](../PLAYER_GUIDE.md#dungeon-objectives-doors-and-progression) for the hand-in. Entry is free. [The Tamsin Tax](../Achievements/Achievements_and_Advancements.md#the-tamsin-tax) is a later, optional achievement.
 
 ## Backstory
 

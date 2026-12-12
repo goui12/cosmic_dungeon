@@ -2,9 +2,7 @@
 
 ## Player-facing role
 
-Elias Centvin provides weapon and tool sales, armor repair material access, and repair service rules for damaged armor, weapons, and tools.
-
-For vendor stock and pricing, see the relevant vendor documentation instead of this lore page.
+Elias Centvin sells weapons and tools, supplies Dragoons with repair materials and [repairs damaged equipment](../Vendors/Elias_Centvin.md#direct-shop-repair-services) for Trace.
 
 ## Backstory
 

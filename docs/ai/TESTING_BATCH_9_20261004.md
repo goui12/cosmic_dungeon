@@ -116,7 +116,7 @@ Full no-drop death/retention, ten-minute respawn and stacked health HUD remain B
 - [docs/ai/TESTING_ROLLOUT_20261003.md](TESTING_ROLLOUT_20261003.md)
 - [docs/ai/tasks/testing-fixes-batch9-20261004.md](tasks/testing-fixes-batch9-20261004.md)
 - [docs/config-examples/CosmicDungeon.config](../config-examples/CosmicDungeon.config)
-- [docs/releases/fragments/testing-fixes-batch9-20261004.md](../releases/fragments/testing-fixes-batch9-20261004.md)
+- [docs/releases/fragments/testing-fixes-batch9-20261004.md](../releases/old-update-notes/fragments/testing-fixes-batch9-20261004.md)
 - [src/main/java/net/goui/cosmicdungeon/block/entity/ClassLockedChestBlockEntity.java](../../src/main/java/net/goui/cosmicdungeon/block/entity/ClassLockedChestBlockEntity.java)
 - [src/main/java/net/goui/cosmicdungeon/mercenary/MercenaryBrain.java](../../src/main/java/net/goui/cosmicdungeon/mercenary/MercenaryBrain.java)
 - [src/main/java/net/goui/cosmicdungeon/mercenary/MercenaryCollection.java](../../src/main/java/net/goui/cosmicdungeon/mercenary/MercenaryCollection.java)

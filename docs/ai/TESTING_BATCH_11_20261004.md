@@ -134,7 +134,7 @@ Possible future improvement: an authorized multiplayer archive/restart acceptanc
 - [docs/ai/TESTING_BATCH_11_20261004.md](TESTING_BATCH_11_20261004.md)
 - [docs/ai/TESTING_ROLLOUT_20261003.md](TESTING_ROLLOUT_20261003.md)
 - [docs/ai/tasks/testing-fixes-batch11-20261004.md](tasks/testing-fixes-batch11-20261004.md)
-- [docs/releases/fragments/testing-fixes-batch11-20261004.md](../../docs/releases/fragments/testing-fixes-batch11-20261004.md)
+- [docs/releases/fragments/testing-fixes-batch11-20261004.md](../releases/old-update-notes/fragments/testing-fixes-batch11-20261004.md)
 - [src/main/java/net/goui/cosmicdungeon/client/ModNetworkClient.java](../../src/main/java/net/goui/cosmicdungeon/client/ModNetworkClient.java)
 - [src/main/java/net/goui/cosmicdungeon/client/screen/LeaderboardRowButton.java](../../src/main/java/net/goui/cosmicdungeon/client/screen/LeaderboardRowButton.java)
 - [src/main/java/net/goui/cosmicdungeon/client/screen/LeaderboardScreen.java](../../src/main/java/net/goui/cosmicdungeon/client/screen/LeaderboardScreen.java)

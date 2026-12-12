@@ -2,9 +2,9 @@
 
 ## Player-facing role
 
-Beatrix sells food that can be cooked on a campfire, along with her special Farrow’s Chop.
+Beatrix sells raw food and **Raw Farrow’s Chop**. Once you have Village access, you can use your Chop at any lit campfire in an active Dungeon 1 run for a temporary trip home. Keep the cooked Chop to return to your party.
 
-For vendor stock and pricing, see the relevant vendor documentation instead of this lore page.
+See [how to make the round trip](../Teleportation/Farrows_Chop.md) and [Beatrix’s stock and default prices](../Travel/Farrows_Chop_and_Beatrixs_Campfire.md#beatrix-vendor-availability).
 
 ## Backstory
 

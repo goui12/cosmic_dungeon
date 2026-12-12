@@ -1,10 +1,8 @@
-# Deprecated: Region Protection Guide (Moved)
+# Region protection
 
-This page has been replaced for the 1.5 developer documentation overhaul.
+[Open the Developer guide](regions/Region_Protection_Guide.md) for region creation, inspection and permissions.
 
-Use:
-- [Regions / Region_Protection_Guide](./regions/Region_Protection_Guide.md)
-
-Related pages:
-- [Commands / In_Game_Commands](./commands/In_Game_Commands.md)
-- [Known Bugs](./Known_Bugs.md)
+- [Record a region by walking or flying](regions/Region_Protection_Guide.md#record-by-walking-or-flying)
+- [Adjust wall visibility](regions/Region_Protection_Guide.md#visualization)
+- [Check flag defaults and inheritance](regions/Region_Protection_Guide.md#rules-inside-protected-regions)
+- [Browse all commands](commands/In_Game_Commands.md)

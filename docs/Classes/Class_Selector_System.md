@@ -1,47 +1,44 @@
-# Class Selector Block System (Developer) — 1.5
+# Class selector and dungeon entry
 
 ## System behavior
 
-Class selector is a block+block-entity+menu+screen workflow that assigns class and can route players through configured destinations.
+1. Meet Tamsin Vane and choose **Bogatyr, Dragoon, Judicator, Pyroclast, Theurgist or Venefex**. The selector hides None, Metalmancer and Deadeye. A missing, unknown or disabled class cannot enter.
+2. Assemble the party. The player who creates the group leads it. Each player may reserve one mercenary if space and funds allow. Players and hires share the Dungeon 1 limit of six spots. A smaller group can start without filling every slot.
+3. Each player chooses **Yes** or **No** for group resources. **Always contribute** remembers consent for future groups. Ready alone does not grant access to personal supplies.
+4. The leader selects **Begin ready check**. The final valid **Ready** closes outstanding trades and queues entry. Unresolved trade recovery can delay entry. Changing the roster or class requires another ready check.
 
-- Selector supports per-slot destination routing.
-- Selector supports fallback destination.
-- Selector supports max-player configuration for dungeon entry targeting.
-- Teleport utility and ready-state tick manager coordinate handoff behavior.
-- `None` remains the no-class/reset choice, but it is never ready-eligible. Selecting it removes the player from this selector's ready state, cancels a countdown if the party is no longer full, and asks the player to select a class before readying.
-- Ready eligibility is enforced at the server handoff and defensively by the ready manager: null, blank, unknown, disabled, and `none` class IDs cannot ready a player.
-- Dungeon 1 parties may contain one through six players. Ready order remains authoritative: startup constructs six logical class slots in that order and fills every unoccupied slot with the literal `blankslot` class token.
-- Dungeon 1 startup builds six ordered schematic groups with six logical-slot operations each. All 36 operations must complete against the prepared physical instance before the run is registered or any party member is teleported.
-- The first player to ready up is announced as the **Group Leader** for that dungeon run. The run keeps this same leader by using the first UUID in the ordered ready list.
-- During an active dungeon run, the Group Leader can use `/dungeoneer kick <player>` to remove another run member immediately. Kicked members are restored from their pre-run snapshot, cleared from run lifecycle/progression side data, teleported to the main overworld spawn, and no longer count for reset/completion registration.
-- Metalmancer and Deadeye remain visible in the selector list but are temporarily disabled: their buttons render with the normal disabled-button shading and cannot be clicked. Server-side selection normalization also rejects those class IDs while they are disabled.
+The roster determines slot order. The leader occupies the first slot, followed by other players in join order and then hired mercenaries. Readying first gives no priority. The server checks the roster and hire fees again before entry.
 
 ## Developer interactions
 
-- Configure selector in proximity; configuration commands enforce distance checks.
-- Slot index validity is constrained by selector capacity.
-- Destination identifiers must be valid registered destinations.
+Configure the selector with the Developer rank within 16 blocks of it, measured by adding the absolute X, Y and Z offsets. Use the selector block’s coordinates in place of `<x> <y> <z>`. The initial limit is three. Use values from one to six for Dungeon 1. Set the capacity before assigning higher slots.
 
-## Command subset
+| Task | Command |
+|---|---|
+| Inspect slot assignments | `/classselector ui dest <x> <y> <z>` |
+| List destinations for a slot | `/classselector ui destslot <x> <y> <z> <slot>` |
+| Configure capacity interactively | `/classselector ui players <x> <y> <z>` |
+| Set capacity | `/classselector players set <x> <y> <z> <count>` |
+| Assign a slot | `/classselector destslot set <x> <y> <z> <slot> <destination>` |
+| Clear a slot | `/classselector destslot clear <x> <y> <z> <slot>` |
+| Set the fallback | `/classselector dest set <x> <y> <z> <destination>` |
+| Remove the fallback | `/classselector dest clear <x> <y> <z>` |
 
-- `/classselectordestination help`
-- `/classselectordestination set <slot> <destination>`
-- `/classselectordestination clear <slot>`
-- `/classselectordestination fallback set <destination>`
-- `/classselectordestination fallback clear`
-- `/classselectordestination maxplayers <n>`
+Use a registered destination. Enclose names containing spaces in double quotes. An empty slot assignment uses the fallback. An invalid assignment blocks entry. Check every occupied slot, including those for hires, and keep destinations within the chosen dungeon template.
 
 ## Related dungeon lifecycle systems
 
-- [Dungeon AFK Handling](../DungeonLifecycle/Dungeon_AFK_Handling.md) documents the active-run AFK timer and Group Leader kick prompt that applies after class selector runs begin.
+Dungeon 1 prepares six schematic groups with six slot operations each. Unused slots receive the `blankslot` token. All 36 operations must complete before the run is registered and the party travels. [Personal slot chests](Class_Restrictions_and_Inventory.md#personal-slot-chests) bind to the assigned roster at entry.
+
+The active run’s leader can use `/dungeoneer kick <player>` to remove a member. The server restores the removed player’s pre-run state and takes them out of the run. See [Dungeon AFK handling](../DungeonLifecycle/Dungeon_AFK_Handling.md) for the inactivity timer and kick prompt.
 
 ## Development spawners and startup diagnostics
 
 Cosmic Spawners upgrade when their chunks naturally load in the development main
 overworld or registered dungeon template dimensions. Owned instance worlds never
 perform this migration. Previously unloaded chunks are handled when visited, with
-no forced chunk loading. Untouched old presets preserve all authored fields and
-opaque components across saves. Authentic per-spawner/preset upgrade messages remain.
+no forced chunk loading. Supported presets retain authored fields and unknown components. Unsupported
+records stay read-only. Check the migration log for the affected block and field.
 
 After visiting/upgrading or editing the required development chunks, the developer
 must explicitly run `/world save dungeon_1` (or the matching dungeon). No migration

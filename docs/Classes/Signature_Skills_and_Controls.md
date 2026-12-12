@@ -1,6 +1,6 @@
 # Signature skills and shared controls
 
-Players and mercenaries share these signature identities. The current release includes max-health potion progression, charged Dragoon/Judicator combat and shared party buffs:
+Players and mercenaries use the same six signature skills. Your progress persists across runs. A mercenary’s progress belongs to the current run.
 
 | Class | Signature | Abbreviation |
 |---|---|---|
@@ -11,24 +11,31 @@ Players and mercenaries share these signature identities. The current release in
 | Theurgist | Positive Potions | PP |
 | Venefex | Negative Potions | NP |
 
-The inventory Skills panel shows the current player signature level and progress. Existing weapon skills, Bogatyr commands, potion palette, and Theurgist resurrection remain available under their existing rules.
+## Controls
 
-| Controls entry | Default | Inventory slot |
-|---|---|---|
-| Primary class skill | G | Primary class skill |
-| Class skill 1 | Z | Class skill 1 |
-| Class skill 2 | X | Class skill 2 |
-| Class skill 3 | C | Class skill 3 |
+Drag the **Skills** header to either side of your inventory. Hover an action to see its binding and requirements. Remap shortcuts in **Options → Controls → Key Binds → Cosmic Dungeon**. Bindings carry over when you change class.
 
-Remap these entries in Options > Controls > Key Binds > Cosmic Dungeon. Bindings stay the same when changing classes. Each button shows its current binding in smaller italic text; unbound keys are labeled Unbound. Unassigned slots remain gray. Primary class skill now arms Dragoon Chain Lightning or activates Judicator Smite. Its inventory button shows the current charge and readiness/armed state. Class skill 1 activates the four buffs below; other primary slots and Class skill 2/3 remain gray. The existing Alt+1/2/3 Bogatyr utility and Alt+4 resurrection shortcuts retain their saved bindings.
+| Default | Action |
+|---|---|
+| G | Arm Dragoon Chain Lightning or activate Judicator Smite when charged |
+| Z | Use the current [party buff](#shared-party-buffs) as Bogatyr, Dragoon, Judicator or Venefex |
+| X and C | Class skill slots 2 and 3 are unassigned and gray |
+| Alt+1, Alt+2, Alt+3 | Bogatyr Patrol, Stay and Feed Pack |
+| Alt+4 | Open the Theurgist resurrection picker |
+
+Potion crafting and the two Dragoon repair actions use the inventory. See the [class index](Help_Menu_Classes.md) for individual abilities.
 
 Shortcuts act once per press in the world or player inventory. Chat, other menus, carried stacks, dragging, modal controls, lost focus and conflicting bindings block execution. A rejected action gives a short on-screen reason. The server owns the active class, run, slot availability and revision.
 
-Positive Potions begins with the player's exact existing potion XP and continues from eligible useful support. Its independent level ceiling is 100 so future ranks above the old weapon-skill ceiling can be reached; existing weapon progression is unchanged. New non-potion player signature tracks begin at level 0, except Smite at level 1. Chain Lightning and Smite now earn one proficiency success per activation that actually damages an eligible target. Negative Potions earns one success per useful harmful splash/cloud: actual instant damage, a new/stronger non-damaging harmful effect, or actual poison/wither tick damage. Multiple targets/ticks from one launch cannot multiply credit. Fireworks earns one success per rocket that damages a hostile. Wolves earns one success when a genuinely new owned wolf is admitted to the active run; repeated registration/reloading cannot repeat that credit. Misses, denied effects and inactive/wrong-class actions earn nothing.
+## Earning progress
 
-Existing mercenary counters and their existing level curves are preserved. Smite receives a separate successful-cast counter instead of reinterpreting historic Combat kills. Mercenary progress remains run-based. Player signature records persist independently per player and class across saves and reconnects.
+The **Skills** panel shows your current signature level and progress. Smite starts at level 1 and caps at 4. Other tracks cap at 100. Positive Potions uses your existing potion XP. Weapon skills progress separately.
 
-Positive Potions now selects the [max-health potion rank](Theurgist_Help_Guide.md#max-health-potions), from Scintilla at level0 to Fulgor at68. Useful new/stronger max-health applications can earn support XP; equal/weaker applications cannot refresh or train the skill.
+- **Chain Lightning and Smite** award one success per activation that damages an eligible target.
+- **Negative Potions** awards one success per useful cast. Instant damage, a new or stronger harmful effect, or poison or wither damage can qualify. Repeated ticks and multiple targets grant no extra credit for that launch.
+- **Fireworks** awards one success for a rocket that damages a hostile.
+- **Wolves** awards one success for a new owned wolf entering the run. Reloading that wolf grants no extra credit.
+- **Positive Potions** gains XP from effective support. Your [max-health potion](Theurgist_Help_Guide.md#max-health-potions) advances from Scintilla Vitalis at level 0 to Fulgor Vitae at level 68. A new or stronger max-health effect can earn support XP. Equal or weaker doses cannot refresh the effect or earn progress.
 
 ## Charged primary skills
 
@@ -55,8 +62,6 @@ Mercenaries cast automatically when useful. Equal/weaker timed buffs cannot stac
 
 Cooldowns survive death, reconnect and class switching within the same run, and reset with a new run. X/C remain unassigned. Pyroclast has no new buff; Theurgist potion crafting and resurrection retain their existing controls. Party cards display effect attribution, remaining duration and class-buff cooldowns.
 
-See [the six-batch plan](../ai/tasks/CLASS_SKILLS_BATCHES_20261115.md) for the approved six-batch scope.
-
 ## Mercenary participation and healing
 
 Mercenary kills from one Cosmic Spawner share a party counter. The hirer receives a private warning at **30** and refusal at **40**. The restriction includes melee, arrows, fireworks, charged area abilities, harmful potions and mercenary wolves. Other spawners and ordinary hostiles remain eligible.
@@ -67,7 +72,7 @@ The separate healing rule observes each recipient. Repeated accepted injuries no
 
 ## Party skill and effect displays
 
-World party names show the class in yellow and the abbreviated signature level in blue, for example **Cameron / Theurgist / PP – 35**. Hover details retain the full identity when a narrow layout clips the label.
+World party names show the class in yellow and the abbreviated signature level in blue, for example **Rowan / Theurgist / PP – 35**. Hover details retain the full identity when a narrow layout clips the label.
 
 Inventory party cards and group inspection show each available charge bar and class-buff cooldown. Buff cooldown bars have five one-minute sections; charge bars show the actual count and armed/readiness state separately. The client counts down between server snapshots; reaching zero locally never authorizes an action before server confirmation.
 

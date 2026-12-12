@@ -1,29 +1,25 @@
 # Farrow's Chop and Beatrix's Campfire
 
-Beatrix Farrow's restored Village food-and-travel loop centers on a special campfire and a return-home meal.
+For the player walkthrough and trade rules, see [Farrow's Chop](../Teleportation/Farrows_Chop.md).
 
-## Player behavior
-
-- Raw Farrow's Chop is cooked through Beatrix's Campfire, not through ordinary campfire recipes.
-- Cooking Raw Farrow's Chop while inside the player's active dungeon binds the cooked chop to the exact location and returns the player to the Main Village destination, preferring `main_village`, then `village`, then `Main Village`.
-- Dungeon and outside inventories remain separate for the round trip: cooking escrows the dungeon inventory, returning restores it, and ending the run while outside retains only the outside inventory. Currency transactions are unavailable during the outside visit.
-- Eating that cooked chop returns its owner to the recorded active-instance position. The chop is consumed only after a successful server-side return.
-- If the destination is missing, invalid, unloaded, unsafe, or blocked, the chop is not consumed and the player receives a failure message.
-- A successful campfire trip grants **Nostalgia Bait**: "Cook Farrow's Chop to return to the Main Village."
-
-Flavor line: _Smells like home. Costs like nostalgia._
-
-## Destination contract
-
-The campfire departure resolves normal rift destination data through `DefaultRiftDestinations`. The cooked item stores an owner-bound return component containing the active run id and exact physical instance location. Eating revalidates the active run, membership, dimension ownership, inventory escrow, and safety on the server; it never accepts a client-selected instance.
-
-## Beatrix Campfire compatibility
-
-Beatrix's Campfire uses the vanilla campfire block entity through NeoForge block-entity compatibility registration. It keeps normal campfire placement, lighting, extinguishing, waterlogging, smoke, cooking, breaking, and chunk-reload behavior while adding only the lit-campfire Raw Farrow's Chop conversion described above. The block and item models are generated/packaged so the inventory item uses the existing lit 3D campfire model rather than a missing flat item model.
-
+_Smells like home. Costs like nostalgia._
 
 ## Beatrix vendor availability
 
-Beatrix Farrow now has the live D1 vendor profile `cosmicdungeon:d1/food_vendor`. It sells Raw Farrow's Chop and Farrow's Chop for 2 Crowns each with a one-purchase-per-player cap, plus Beatrix's Campfire for 5 Trace and ordinary raw foods for camp preparation.
+The [food vendor profile](../../src/main/resources/data/cosmicdungeon/vendor_profiles/d1/food_vendor.json) offers raw food and Raw Farrow's Chop. Its default base price is 2,000 Trace for a Raw Chop, with a 1,600 Trace buyback for the owner's unpowered Raw Chop. Check `all_vendors_prices.config` for server overrides. The one-Chop rule limits concurrent ownership. Players obtain a bound cooked Chop by taking the trip.
 
-Chop trades transfer the personal ownership record with the item. Each recipient must still satisfy the one-Chop limit; offer an existing Chop in the same exchange if necessary. A bound return Chop requires the recipient's own stored inventory in that active run. Trades never transfer another player's stored inventory, grant run membership, or bypass the return destination checks. If these conditions fail, the trade cancels and returns its original offers.
+## Campfire compatibility
+
+Any lit campfire qualifies, including Beatrix's Campfire. The special block uses the vanilla campfire block entity for placement, lighting, waterlogging, smoke, ordinary cooking and chunk reloads. The Raw Chop uses a separate timed interaction. In `CosmicDungeon.config`, `chopCookTicks` defaults to 80 ticks and `chopCookRange` defaults to six blocks. Leaving range, changing hands, changing dimensions or dying interrupts the attempt.
+
+## Destination and inventory checks
+
+- **Departure.** The server checks Village access, a player's active Dungeon 1 instance, ownership, a lit fire and a free ordinary slot for the return Chop in the outside inventory. An older Chop in that inventory blocks departure.
+- **Village landing.** The server looks up `main_village`, then `village`, then `Main Village`. A resolved destination still needs a safe landing. See [rift destinations](../Rifts/Rift_System_Guide.md) to inspect or move the landing point.
+- **Return.** The server stores the owner's run, dimension, exact position and facing, plus the campfire coordinates. The run must still be active and contain the player and dimension. The original landing block must be safe, the campfire must still exist and the player's separated inventory must be available.
+
+## Inspect a legacy Chop
+
+An in-game Developer can run `/d1 chop inspect <owner>` for an online player. For an eligible orphaned stack, `/d1 chop preview <owner> <slot>` accepts an ordinary inventory index from 0 to 35. Review the proposed conversion carefully. Applying it with `/d1 chop apply <token>` removes the old return coordinates and produces one owner-bound Raw Chop.
+
+Keep the player's position, inventory and Ender Chest unchanged during review. Preserve the complete save and recovery records if the player has duplicates, conflicting ownership or an unresolved trip. The preview does not authorize deleting stored inventories or granting a replacement Chop.

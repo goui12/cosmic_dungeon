@@ -1,8 +1,8 @@
 # Cosmic Dungeon 1.9 licensed playtest
 
-Use an isolated copy of an older development world and a licensed Minecraft 1.21.10 client with NeoForge 21.10.64. Back up the world, player data and presets before opening it. Use the three matching candidate JARs on clients. A separate test server needs only the core and minimap. Keep the official server on its existing build. Close active repairs and trades before switching builds.
+Use an isolated copy of an older development world and a licensed Minecraft 1.21.10 client with NeoForge 21.10.64. Back up the world, player data and presets before opening it. Use the matching core and minimap JARs on clients and include the client-only Loading Screen for startup checks. A separate test server needs only the core and minimap. Keep the official server on its existing build. Close active repairs and trades before switching builds.
 
-Record the exact candidate, which checks passed, and the first unexpected result. Include the dimension and coordinates for spawner or region issues. Save the client and server log lines around a failure.
+Record the exact build, which checks passed, and the first unexpected result. Include the dimension and coordinates for spawner or region issues. Save the client and server log lines around a failure.
 
 | Check | Try this | Pass condition |
 |---|---|---|

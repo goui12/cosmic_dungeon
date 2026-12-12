@@ -4,24 +4,15 @@ Only Developers can run region commands, set wand positions or display overlays.
 
 ## What regions are
 
-Regions are axis-aligned cuboids stored per world save in `cosmicdungeon_regions`. Each region has:
-- `name`
-- `dimensionId`
-- `min`/`max` corners
-- optional `parent`
-- a `flags` map
-- `createdOrder` (used as a tie-breaker)
-
-When multiple regions overlap, effective behavior is resolved by parent/child specificity and deterministic ordering in code (not by a user-set `priority` command).
+A region is a rectangular box with inclusive corners. The world stores its name, dimension, minimum and maximum corners, optional parent, flags and creation order in `cosmicdungeon_regions`.
 
 ## Effective region resolution
 
-At a position, the region system:
-1. Finds all regions containing the position in the same dimension.
-2. Prefers regions that are descendants of other matched regions (deepest nested candidate survives).
-3. Falls back to deterministic tie-breaks using volume and creation order.
+Use `/region here` while standing at the point you want to check. For a door or container, check the blocks it occupies as well. The server resolves overlapping regions in this order.
 
-Use `/region info`, `/region list`, and `/region look` to inspect what exists and where it applies.
+1. Find all regions covering the block in the same dimension. A dungeon run looks up its template dimension.
+2. Exclude any region that is an ancestor of another match.
+3. Choose the smallest remaining volume. For equal volumes, the most recently created region wins.
 
 ## Creation and inheritance
 
@@ -31,22 +22,17 @@ reject creation there and direct you to the development world.
 
 New regions choose the smallest fully enclosing region in the same dimension. On a tie the newer region wins. Partial overlaps do not create a parent link. Existing parent links stay intact. New roots start with interaction allowed. New children can inherit interaction from their parent. A missing copy source leaves the selection and world unchanged.
 
-## Region commands (actual)
+## Region commands
 
-### Root
-- `/region`
+Use these from a Developer character in game. Replace names in angle brackets with your own names.
 
-### Wand / selection
-- `/region wand`
-  - Gives the Region Wand used for setting selection points (Pos1/Pos2).
+### Wand selection
 
-### Create
-- `/region new <name>`
-- `/region create <name>`
-- `/region new <name> copy <source>`
-- `/region create <name> copy <source>`
-  - Creates from your current wand selection.
-  - `copy <source>` copies the source region flag map.
+1. Run `/region wand` and hold the wand in your main hand.
+2. Left-click one corner for Pos1. Right-click the opposite corner for Pos2 in the same dimension.
+3. Run `/region create SpiderRoom` for a fresh region **or** `/region create SpiderRoom copy SpiderHall` to copy settings. Both forms also accept `new` in place of `create`.
+
+Copying replaces the new region’s local flags, including exception and inheritance settings. It keeps the selected bounds and automatic parent. Later changes to the source only affect the copy if they also reach it through inheritance.
 
 ### Record by walking or flying
 
@@ -57,27 +43,30 @@ New regions choose the smallest fully enclosing region in the same dimension. On
 Use the same case-sensitive name each time. Use 1–64 letters, digits, periods, underscores, plus signs or hyphens. Feet coordinates count both endpoints. Standing still gives 1 × 2 × 1. Travelling nine blocks north, nine east and nine up gives 10 × 10 × 10. Teleporting, changing worlds, disconnecting, dying or losing access cancels recording. A delayed movement update alone keeps it active.
 
 ### Visualization
+
 - `/region look <name>`
   - Toggle rendering for one named region.
 - `/region look all`
   - Toggle rendering for nearby regions.
-  - Set **Cosmic Dungeon → Region Look → Wall opacity** to adjust all six tinted faces for either command and the live recording. The setting starts at 15% and saves on this client. At 0% only outlines remain. Faces and outlines show through solid blocks from either side within view distance. They add no collision.
+
+Set **Cosmic Dungeon → Region Look → Wall opacity** to adjust all six tinted faces for either command and the live recording. The setting starts at 15% and saves on this client. At 0% only outlines remain. Faces and outlines show through solid blocks from either side within view distance. They add no collision.
 
 In a runtime dungeon instance, both visualization commands resolve authored template regions
 through the same server-side dimension mapping used by region protection. Bounds are rendered
-in the current physical world; another template or instance is not included. Saved regions and
-protection rules are unchanged.
+in the current physical world. Other templates and instances stay hidden. Looking at a region leaves its rules unchanged.
 
-### Inspection / structure
+### Inspection and structure
+
 - `/region info <name>`
 - `/region here`
   - Shows the winning region, exception results, effective flags and the region supplying each setting.
 - `/region list`
 - `/region delete <name>`
 - `/region parent <region> <newParent>`
-  - `newParent` can be a region name, `none`, or `null` to clear parent.
+  - Give a region name to change the parent. Use `none` or `null` to clear the link. Deleting a parent also clears its direct children’s parent links.
 
-### Flag UI + explicit flag edits on named region
+### Edit a named region
+
 - `/region flags <name>`
   - Opens clickable flag UI for that region.
 - `/region flags <name> <flag> <allow|deny|clear>`
@@ -86,17 +75,25 @@ protection rules are unchanged.
 - `/region flags <name> exceptions <place|break> <torch|ladder|water> <allow|deny|clear>`
   - `water` exception exists only for `place` scope.
 
-### Quick edit effective region at your current position
+### Edit the region at your feet
+
 - `/region flag list`
 - `/region flag <flag> <allow|deny>`
   - Applies to the effective region where you stand.
 
 ## Rules inside protected regions
 
-A local rule wins, followed by the nearest inherited rule when inheritance is enabled, then the default. Clear a setting to restore inheritance. The keys `inherit.flags` and `inherit.exceptions` govern these paths separately.
+The flag menu still says “Missing flags behave as deny by default.” Use the table below and `/region here` to check each rule.
+
+A local rule wins. If no local rule exists, the server follows enabled parent links to the nearest inherited rule, then uses the default. Both inheritance switches start on. Clear a local setting to let the inherited rule or default take effect. The keys `inherit.flags` and `inherit.exceptions` govern these paths separately.
+
+A newly created root gets an explicit `interact allow` setting. A child starts without this override. Clearing the last applicable interaction setting leaves general interaction denied, apart from explicitly allowed blocks. The table shows what happens when no local or inherited rule applies.
 
 | Flag | Default | Scope |
 |---|---|---|
+| interact | Deny | General interactions when no specific rule applies |
+| place | Deny | Placing blocks, subject to exceptions and allowed blocks |
+| break | Deny | Breaking blocks, subject to exceptions and allowed blocks |
 | containers | Allow | Chests, barrels and similar storage |
 | doors | Allow | Doors, trapdoors and fence gates |
 | redstone | Allow | Buttons and levers |
@@ -106,18 +103,26 @@ A local rule wins, followed by the nearest inherited rule when inheritance is en
 | spread | Deny | New fire spreading to a protected block |
 | burn | Deny | Burning away an existing block |
 
-Specific rules decide those actions separately from general `interact`, `place` and `break` permissions. A region allowance still respects keys, quest checks, devices and class requirements. General placement and breaking default to denied except for shared allowed blocks and exceptions. Torches default to allowed. A specific denial overrides even a shared allowlist or a general grant. Ladders and water have no default exception.
+A specific rule such as `doors` takes precedence over general interaction. Both halves of a linked door or double chest must allow the interaction. Holding a building block still lets you open permitted storage. Placing that block needs its own permission. Keys, quest checks, device protection and class requirements still apply.
+
+Torch placement and removal default to allowed. Ladders and water have no default exception. An explicit exception overrides the general placement or breaking rule, even for a block that would otherwise be allowed.
 
 Environmental checks use the affected block. Terrain protection preserves entity damage. A qualified Pyroclast can still destroy an eligible ordinary spawner when terrain damage is denied. A specific spawner denial and existing vetoes block that action. Boss protection is unchanged.
 
-## Practical workflow (recommended)
+## Example · Protect a treasure room
 
-1. `/region wand`
-2. Select Pos1/Pos2 with wand.
-3. `/region create <name>`
-4. Optionally assign parent: `/region parent <child> <parent>`
-5. Configure policy in `/region flags <name>`.
-6. Validate with `/region look <name>`, `/region info <name>`, `/region list`.
+Suppose you want players to enter a room and reach its switches while keeping storage locked and allowing ladders. After creating `TreasureRoom`, run these commands in chat.
+
+```mcfunction
+/region flags TreasureRoom containers deny
+/region flags TreasureRoom doors allow
+/region flags TreasureRoom redstone allow
+/region flags TreasureRoom exceptions place ladder allow
+/region look TreasureRoom
+/region here
+```
+
+Stand inside the room for the last command. Check which region supplied each rule, especially where rooms overlap. To remove the storage override, use `/region flags TreasureRoom containers clear`. Check access with a Dungeoneer because Developers have different permissions.
 
 ## Compatibility
 

@@ -12,13 +12,28 @@ The **Potions** list appears automatically beside inventory. Only Theurgists may
 
 Player resurrection costs no items or currency and starts a **180-second cooldown only after success**. Declined, expired, stale, or failed offers start no cooldown. The cooldown survives death, reconnect, and run cleanup; server downtime pauses this game-time cooldown. Party hover and the death screen show each caster's readiness, cooldown, or reason for unavailability. Mercenary Theurgists retain their separate Positive Potions level-10 resurrection unlock and their displayed cooldown rules.
 
-Hover the potion bottle or name for its inventory tooltip, including effects, duration and custom stat bonuses. The small icons on each row show the ingredients for one brew, including the starting potion and any fresh fuel after saved charges. Hover an ingredient to identify it. A green quantity means you own enough. Blue means eligible party contributions cover the shortfall. Yellow means you own some but still need more. Red means you own none and the group cannot cover it. A pink row shows the available route with the fewest missing units. Click its star to save the variant for this profile and class. Favorites sort first, with brewable recipes first inside each group. The Theurgist’s Max Health star carries forward when a new rank replaces the old one.
+## Inventory brewing
 
-Picked-up blaze powder fills the fuel slot beside the gold charge gauge first. You can move it into ordinary storage. Place blaze rods in the slot to convert each whole rod into two powder. Extra rods stay with you. Spent powder refills the charge gauge. Leaving a brewing class returns its stored powder to inventory. If storage was full, make room and use `/d1 recover` in the same inventory context to collect the remainder.
+Theurgists and Venefex craft from the **Potions** list during an active Dungeon 1 run. Hover a potion for effects, duration and custom stat bonuses. Hover a small icon for the ingredient’s name. Each row lists the starting bottle, ingredients in brewing order and any fresh fuel for **one** brew. If you have a usable intermediate potion, the recipe can skip completed steps. If you lack that bottle, check the full recipe from water.
+
+| Ingredient count | Meaning |
+|---|---|
+| Green | You have enough. |
+| Blue | An eligible teammate who opted in can cover the shortfall. |
+| Yellow | You have some but still need more. |
+| Red | You have none and the party cannot cover it. |
+
+A pink row shows the route missing the fewest items. Star a variant to pin it for this profile and class. Brewable recipes come first within favorites and within the remaining list. A Max Health star follows the highest unlocked rank.
+
+- **Click** crafts one potion onto a compatible cursor. **Shift-click** crafts one into your inventory, checking the hotbar first. A blocked destination spends nothing.
+- Supplies come from your inventory first, then eligible party contributions. Counts show alternatives that may draw from the same ingredients. The server checks supplies on each click.
+- Identical drinkable, splash or lingering potions stack to **16**. Ordinary water bottles stack to **99**. Names, effects and other components must match. Each use consumes one potion. Drinking returns one glass bottle.
+- The gold gauge shows saved charges. Each remaining brewing step costs one charge. One blaze powder supplies **20 charges**. A recipe such as Strength can require powder both as fuel and as an ingredient.
+- Loose blaze powder fills the fuel slot first. You can move it into ordinary storage. Place blaze rods there to turn each whole rod into two powder while space allows. Leaving a brewing class returns stored powder to inventory. For overflow, make room and use `/d1 recover` in the same inventory context.
 
 ## Max-health potions
 
-Your **Positive Potions** level selects one named max-health potion in the inventory Potions list. It costs exactly the same ingredients and fuel as standard Splash Healing at every rank. Starting from water: nether wart, glistering melon slice, gunpowder, and three brewing charges; supported intermediate bottles skip completed steps. Only your highest unlocked rank is craftable. Existing lower-rank bottles remain usable.
+Your **Positive Potions** level selects one named max-health potion in the inventory Potions list. It costs exactly the same ingredients and fuel as standard Splash Healing at every rank. Starting from water, use nether wart, a glistering melon slice, gunpowder and three brewing charges. Supported intermediate bottles skip completed steps. Only your highest unlocked rank is craftable. Existing lower-rank bottles remain usable.
 
 | Positive Potions level | Potion | Extra max health |
 |---|---|---|
@@ -35,9 +50,9 @@ Your **Positive Potions** level selects one named max-health potion in the inven
 
 A splash grants the full **45 minutes** to the caster and same-party players, mercenaries and allied wolves within **10 blocks of impact** in the active dungeon. It raises maximum health without healing. A stronger rank replaces a weaker rank; equal or weaker potions cannot stack, refresh the timer or earn support progress. Expiry removes the extra maximum and clamps current health if necessary. Buff time follows normal Minecraft effect ticking. An unlocked rank is announced to dungeoneers in that instance.
 
-Theurgist players keep the beneficial potion catalog, including normal/strong variants and the existing mixed-effect drinkable Turtle Master. The extra class potion bonus is zero through Positive Potions24 and starts at25, using the existing configurable slope/cap. The named percentage table applies only to max health.
+Theurgists can brew beneficial potions and the drinkable form of Turtle Master. The extra class potion bonus begins at Positive Potions level 25 and follows the server’s configured limits. The percentages above apply only to max health.
 
-Theurgist mercenaries brew and throw only **Healing and max health**. Their quality and cooldown bonuses start at Positive Potions25. Below25 they use standard Healing; at25 the existing chance of stronger Healing begins. A max-health throw uses the mercenary's current rank. Old supplies remain stored, but unsupported potions cannot be used or block the useful-stock cap. Resurrection retains its existing progression and cooldown.
+Theurgist mercenaries brew and throw only **Healing and max health**. Their quality and cooldown bonuses begin at Positive Potions level 25. Below that level they throw standard Healing. From level 25 onward they have a chance to throw stronger Healing. A max-health throw uses the mercenary's current rank. Old supplies remain stored, but unsupported potions cannot be used or block the useful-stock cap. Resurrection retains its existing progression and cooldown.
 
 ## Shared rules and controls
 

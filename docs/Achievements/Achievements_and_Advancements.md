@@ -1,9 +1,4 @@
-# Achievements and Advancements - 1.5.1
-
-Cosmic Dungeon uses generated advancements and server-side gameplay services.
-The visible catalog follows the repository's lore Docs and the Dungeon Crawl Master Sheet:
-30 named achievements plus six Bloom records. Every displayed entry has a description
-and an item icon tied to its subject.
+# Achievements and advancements
 
 ## Advancement gallery
 
@@ -16,7 +11,23 @@ Secret advancements remain hidden until earned.
 
 ## Dungeon 1 tutorial
 
-The **Cosmic Dungeon Tutorial** chapter displays each objective and its description from the start. Meet Tamsin, break a Cosmic Spawner, collect a spectral Bloom, then collect a Lesser Bloom. Your first personal pickup and valid flag plant each earn individual credit. The result of Watson’s hand-in leads to **Dungeon Success!** or **Dungeon Failed!**. Either route rejoins the path. **Merchant Endeavors** records a completed villager trade inside an active run. The tutorial hints setting controls only the on-screen arrows and text.
+The **Cosmic Dungeon Tutorial** chapter shows objectives and descriptions before you earn them. The Bloom pickups and first flag are personal milestones. The six discovery records track team progress separately.
+
+| Milestone | How to earn it |
+|---|---|
+| Tamsin has a secret… | Speak with [Tamsin Vane](../NPCs/Tamsin_Vane.md) and accept her agreement. |
+| One of Six | Personally pick up a spectral Bloom. |
+| One of Many | Pick up a Lesser Bloom after earning One of Six. |
+| I was supposed to do that | Plant your class flag on your assigned wool pad. |
+| Dungeon Success! or Dungeon Failed! | Complete [Watson’s hand-in](../Progression/Dungeon_Flow_and_Locks.md#check-the-hand-in). The first success grants 1,000 Trace and the first failed hand-in grants 10. A forfeit pays neither. |
+| Merchant Endeavors | Complete a villager trade inside an active dungeon. |
+
+The tutorial setting controls arrows and hint text. Turning hints off leaves achievement credit enabled. Breaking a spawner is no longer a tutorial step.
+
+## Inventory and difficulty milestones
+
+- Equip a hat in the skull-marked Survival inventory slot to earn **Anonymity**. Your equipped helmet keeps its protection and enchantments.
+- Completing Dungeon 1 earns the selected difficulty and every lower tier. For example, completing **Insane** also awards **Hard** and **Easy**.
 
 ## Lore catalog
 
@@ -33,8 +44,7 @@ coverage and current validation limits.
 
 ## First Trace onboarding achievement
 
-First Trace introduces Trace and deposits 5 Trace on first login when the player
-does not already have the advancement. Trace is currency formed from fragments of
+First Trace pays five Trace by default on the first eligible login. Trace is currency formed from fragments of
 severed divine attunement. The existing advancement path `achievements/im_rich`
 and its progress criterion remain unchanged for saved-player compatibility.
 
@@ -71,9 +81,7 @@ Tutorial proximity hints use a run-scoped server update.
 
 ## Operator workflow
 
-Developer diagnostics are documented under
-[Commands: Achievement](../commands/In_Game_Commands.md#achievement-15-advancement-foundation).
-Flag pad authoring is documented under [D1 NPC placement](../commands/In_Game_Commands.md#d1-npc-placement-developer-authoring).
+See the [command reference](../commands/In_Game_Commands.md) for Developer diagnostics and [Watson site setup](../Progression/Dungeon_Flow_and_Locks.md#set-up-the-route) for flag pad placement.
 
 ## Related topics
 

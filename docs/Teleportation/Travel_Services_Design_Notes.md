@@ -1,20 +1,23 @@
-# Travel Services Design Notes
+# Travel services
 
-## Current implemented travel systems
+| Goal | Use | Conditions |
+| --- | --- | --- |
+| Regroup with another player | [Potion of Companionship](../Potions/Potion_of_Companionship_teleportation.md) | Both players must be eligible to travel inside the same active run. |
+| Visit the Village and resume the run | [Farrow's Chop](Farrows_Chop.md) | Requires Village access, an owned Raw Chop and a lit campfire in the active Dungeon 1 instance. |
+| Follow a route built into a dungeon | [Cosmic Rift](../Rifts/Rift_System_Guide.md) | The server checks membership, destination and the portal's reset setting. |
+| Travel to a claimed Inn bed | `/home` | Requires a permanent Inn bond and a valid bed outside an active run. |
 
-- Potion of Companionship supports dungeon-party target teleportation with server-side validation and cooldown.
-- Rift systems are documented separately as the implemented rift/RD travel mechanics.
+## Beluzon and the Village Inn
 
-## Future planning
+After unlocking Village access, speak to Beluzon and select **Establish bond**. The default one-time cost is 15 Trace. Confirm within 30 seconds and eight blocks of Beluzon under the default settings. Right-click an approved Inn bed to register your home.
 
-Broader travel-service notes are future expansion planning unless source code explicitly implements them. Do not present future NPC travel vendors, faction travel perks, or hub route services as live player mechanics in the in-game help menu.
+Use `/home` while alive, dismounted and outside an active dungeon run. A safe space beside the bed must be available. The Inn also provides a fallback respawn if your normal spawn point is missing or invalid.
 
-## Related docs
+## Developer setup
 
-- [Potion of Companionship Teleportation](../Potions/Potion_of_Companionship_teleportation.md)
-- [Rift System Guide](../Rifts/Rift_System_Guide.md)
+- Stand outside dungeon worlds and use `/inn region <x1> <y1> <z1> <x2> <y2> <z2>` to define the Inn. Both corners must be loaded. The volume limit is one million blocks.
+- Keep both halves of each approved bed inside the Inn. Beluzon needs a native Creaking with the `cosmicdungeon:d1/save_teleport_npc` profile inside the Inn.
+- Use `/rd info main_village` to inspect links to the Village. Stand at a safe arrival point and use `/rd move main_village` to change it. Startup creates this destination at the Overworld spawn only when missing.
+- Set the bond price in `all_vendors_prices.config`. The server's `CosmicDungeon.config` controls `bondQuoteSeconds` and `bondInteractionRange`.
 
-
-## Farrow's Chop return-home destination
-
-Cooking Raw Farrow's Chop inside an active dungeon uses the normal rift destination `main_village` for the trip out and binds the cooked item to the owner's exact instance location. Eating the bound chop performs the validated return trip. The Village destination is auto-created only if missing, stored in existing rift destination saved data, and never overwrites developer edits. Use `/rd info main_village` to inspect it and `/rd move main_village` to update it in-game.
+Other proposed vendor routes and faction travel perks remain planning ideas.

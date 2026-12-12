@@ -1,43 +1,22 @@
-# Class Restrictions & Inventory (Developer) — 1.5
+# Class restrictions and inventory
 
 ## Class system behavior
 
-Class service stores per-player class identity and applies class-based item restrictions.
-
-- Class IDs include bogatyr, deadeye, dragoon, judicator, metalmancer, pyroclast, theurgist, venefex.
-- Class-attuned equipment and intrinsic class-bound utility items are enforced through the central class item access policy.
-- Extra inventory and satchel systems provide Metalmancer storage behaviors; the Satchel of Samples is intrinsically class-bound to Metalmancer without dungeon, tier, or Trace metadata.
-
-## Developer-facing implications
-
-- Class-locked chests are bound to a specific class key and reject mismatched players.
-- Stack attunement metadata takes priority over intrinsic item binding when both are present; dungeon, tier, and Trace metadata remain separate from use permission.
-- Extra inventory UI/menu interactions should be included in class QA scenarios.
-
-## Related systems
-
-- Class selector block configuration.
-- Dungeoneer commands and rank permissions.
-- Metalmancer-specific commands and actions.
+[Six classes](Help_Menu_Classes.md) are selectable in Dungeon 1. The server retains the `metalmancer` and `deadeye` IDs for compatibility. Their presence in a save or registry does not unlock them.
 
 ## Class-attuned equipment
 
-Developer-authored class gear stores class, dungeon, tier, and Trace value metadata on the item stack. The stored class controls who can use or wear guarded equipment; dungeon, tier, and Trace value remain progression/economy metadata and do not change access permission. Class-attuned banners are excluded from guarded-equipment restrictions so D1 Plant Flags banners remain placeable.
+The stored class determines access to guarded equipment. Explicit stack attunement takes precedence over intrinsic item rules. Dungeon, tier and Trace labels describe progression or value. The Satchel of Samples has an intrinsic Metalmancer restriction even without those labels. Players can still place class banners for Plant Flags.
 
-## Related systems
-
-- [Economy & Currency](../Economy/Economy_and_Currency.md) for Trace value context.
-- [Vendor](../Vendor.md) for sell-value behavior.
-- [Achievements & Advancements](../Achievements/Achievements_and_Advancements.md) for Plant Flags banner tracking.
-
-## Changelog
-
-- **1.5:** Added class-item attunement metadata, dynamic class tooltips, server-side equipment restrictions, Metalmancer policy unification, Plant Flags banner carve-out, and class-attuned vendor sell values.
-
+Class access and item ownership are separate. Eligible acquisition binds attuned equipment to its owner. Dropping it does not transfer ownership. [Trading](../Trading/Trading_Guide.md) permits potions, even ones the receiving class cannot craft, but rejects explicitly class-attuned non-potions. See [vendor rules](../Vendor.md) and [currency](../Economy/Economy_and_Currency.md) for valuation.
 
 ## Dragoon anvil access
 
-Dragoon is the server-authoritative vanilla anvil/repair-support class. `AccessPolicy.allowClassGatedVanillaUse` allows Dragoons to use anvils, denies non-Dragoons with a clear message, and preserves developer bypass. Theurgist brewing stand access remains a separate restriction and is unchanged. The custom Dragoon Repair Affinity UI is live as a player-to-player Dragoon service; see [Dragoon Repair System](Dragoon_Repair_System.md).
+Dragoons can use placed anvils and the personal **Skills → Anvil** action. [Repair Affinity](Dragoon_Repair_Affinity.md) is a separate shared menu. Brewing stands remain Theurgist-only for ordinary players. Developer bypass on placed blocks does not grant the portable anvil action.
+
+## Cosmetic hat slot
+
+The skull-marked slot sits between the character preview and effects in both standard and expanded Survival inventories. A block worn here changes appearance. The helmet still supplies armor and enchantments and takes normal wear. Equipping the first hat earns **Anonymity**. Creative retains its own layout.
 
 ## Personal slot chests
 
@@ -58,13 +37,14 @@ entities or extra polling.
 Chest items, names, quantities and item components remain authored as-is. Optional
 CosmicSlotOwner metadata is separate from inventory data; only that metadata is synchronized
 for labels. Existing unbound/template chests retain their previous class/developer rules.
-Already-started runs from before this update need a new run to receive these assignments;
-the update does not guess retroactive ownership or modify source schematic files.
+A previously unbound chest gains no retroactive owner. Start a new run to bind the new copies.
 
 See the [task and validation notes](../ai/tasks/slot-chest-ownership-20260926.md).
 
 ## Client player replacement
 
-Dungeon dimension travel and respawn replace the client player. The client requests the existing authoritative class snapshot after replacement, restoring class artwork and class actions without copying stale client NBT. Normal and Extra inventories retain native slots; Creative remains the native fallback. Theurgist/Venefex inventories show one opaque scrollable list with separate legal potion variants; previews cannot authorize a transaction.
+After travel or respawn replaces the client player, the client requests the server’s class snapshot. Standard and expanded inventories keep their native slots. Theurgists and Venefex see their legal potion variants in a single scrollable list alongside Skills.
 
-Group ingredient choices are editable only in pre-game assembly/readiness. Accepted adventure start freezes YES/NO through the queue and run; active inventory retains read-only sharing/usage information without contribution-change controls. A frozen YES still requires a currently eligible donor for each transaction.
+Players can update ingredient sharing during party assembly and readiness. Entry locks the choice for the queue and run. The server checks each donor’s eligibility at crafting time. The inventory shows sharing status and usage while the run is active.
+
+See [class selection and entry](Class_Selector_System.md) and [achievements](../Achievements/Achievements_and_Advancements.md).

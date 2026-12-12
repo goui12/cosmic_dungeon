@@ -1,33 +1,43 @@
 # Dragoon Repair Affinity
 
-Both Skills actions are available to a new Dragoon. **Anvil** (`/repair anvil`) is a portable personal anvil with normal XP and material costs. **Repair Affinity** (`/repair nearby`) shows eligible customers in chat. Click a name to invite that customer. The server checks the distance again on invitation and acceptance.
+For your own equipment, open **Inventory → Skills → Anvil** or use `/repair anvil`. To repair another player’s equipment, choose **Repair Affinity** or use `/repair nearby`. Both actions are available from the start.
 
 ## Live behavior
 
-- A Dragoon starts with `/repair <player>`; the target uses `/repair accept <player>` or `/repair deny <player>`.
-- Invites expire after 30 seconds.
-- Both players must stay online, alive, non-spectators, in the same dimension, within the server’s repairLinkRange (three blocks by default), and in the interface.
-- The customer owns the damaged item slot. The Dragoon can inspect requirements but cannot take or move the customer's item.
-- The customer places the damaged repairable item into the shared repair interface and may offer an optional labor fee using account currency. No physical currency item/payment slot is used in the implemented UI.
-- The Dragoon supplies the required repair material from inventory; the customer does not place repair materials into the interface.
-- The customer confirms readiness, then the Dragoon confirms the repair. On success only, required materials are consumed from the Dragoon, the customer's item durability is restored according to the selected repair units, and the account-currency labor fee transfers through the currency account service.
-- On cancel, close, range break, death, logout, or failed validation, no repair materials or currency fee are consumed/transferred, and the repair item is returned to the customer according to current ownership rules.
-- Repair amount uses 25% max-durability units. This reconciles older 1-3 severity notes with a 1-4 unit model so a fully damaged item can be fully repaired.
+1. **Dragoon** — Click an eligible customer in chat or use `/repair <player>`. The explicit form `/repair invite <player>` also works.
+2. **Customer** — Accept or decline within 30 seconds using the chat buttons, `/repair accept <dragoon>` or `/repair deny <dragoon>`.
+3. **Customer** — Place one damaged item in the repair slot. Choose **Light** (25%), **Standard** (50%), **Heavy** (75%) or **Full** (100%). Use the Mark and Trace buttons to offer an optional labor fee. Only you can move the item. The Dragoon supplies the repair materials from their inventory.
+4. **Both players** — Review the amount, materials and fee. When both select **Ready**, the server reserves the materials and fee. The Dragoon must start the repair within 30 seconds by default.
+5. **Dragoon** — Click **Repair**. Each quarter of maximum durability takes two seconds by default. The customer retains the item. The server settles the fee and consumes the materials on successful completion.
+
+Stay alive, in the same dimension, within **three blocks** by default and out of spectator mode. Keep the repair screen open through completion. Neither participant can trade during the service.
 
 ## Supported repairs
 
-- Leather armor: Leather Patch.
-- Gold armor/tools/weapons: Gold Ingot.
-- Chainmail armor: Chain Link.
-- Iron armor/tools/weapons: Iron Ingot.
-- Diamond armor/tools/weapons: Diamond.
-- Netherite armor/tools/weapons: Netherite Repair Fragment.
-- Copper gear is not tagged or registered by this source version, so it is not silently added.
+The table applies to shared repairs. The supported armor slots are helmet, chestplate, leggings and boots. Supported tiered weapons and tools are swords, axes, pickaxes and shovels.
 
-Unsupported special items, including bows, crossbows, tridents, elytra, fishing rods, and unlisted modded items, show a friendly unsupported message.
+| Equipment | Material per 25% of maximum durability |
+|---|---|
+| Wooden | Oak planks |
+| Stone | Cobblestone |
+| Leather armor | Leather |
+| Gold | Gold ingot |
+| Copper | Copper ingot |
+| Chainmail or iron | Iron ingot |
+| Diamond | Diamond |
+| Netherite | Netherite ingot |
+| Shield | Spruce planks |
+| Mace | Mace Repair Kit |
+| Bow, crossbow or trident | One matching Repair Kit covers the entire repair |
 
-## Not part of this system
+Bow, crossbow and trident repairs always use all four increments for one kit. A mace uses one kit per selected increment. For other equipment, select one to four increments. Repairs stop at maximum durability.
 
-- Direct Elias shop repair service fallback is not implemented here.
-- D2 Deadeye exceptions are not implemented here.
-- Repair session state is in memory only and does not change world saved-data formats.
+Ordinary unmarked raw materials can qualify. Weapon kits must carry the matching repair marker. A spare weapon or a renamed item cannot substitute for a kit. Components must be undamaged, unenchanted and free of protected item identity. Hoes, elytra, fishing rods, unbreakable equipment and unlisted modded items are unsupported.
+
+## Cancellation and recovery
+
+Use `/repair cancel` to end an active repair. Closing the menu, moving out of range, dying or disconnecting interrupts the session. Automatic cleanup stays quiet when no repair is active.
+
+A canceled repair releases the reservation. If an item is still due, make room in your inventory, close other menus, empty your cursor and use `/repair claim`. The server checks the saved transaction before returning items.
+
+See [Dragoon repair options](Dragoon_Repair_System.md) for portable anvils, passive armor repairs, shop service and server settings.

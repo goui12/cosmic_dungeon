@@ -1,53 +1,22 @@
-# Eon Penrose — Brewing Store
+# Eon Penrose — brewing store
 
-Eon Penrose runs the Dungeon 1 Brewing Store profile `cosmicdungeon:d1/brewing_store`.
-
-## Access
-
-- Vendor type: `brewing_store`.
-- Requires Dungeon 1 village access.
-- Keeps the existing Dungeon 1 NPC unlock gate from the live profile: `requiredNpcSystem: D1`, `requiredNpcTier: 3`.
-- Purchases are server-authoritative. Class-locked rows may appear locked in the GUI, and the server rechecks the class gate when a buy request arrives.
+Eon runs the [Dungeon 1 brewing store](../../src/main/resources/data/cosmicdungeon/vendor_profiles/d1/brewing_store.json) (`cosmicdungeon:d1/brewing_store`). Opening it requires Village access and Dungeon 1 NPC tier 3. Purchases require at least Cordial [NPC standing](../Factions/NPC_Vendor_Faction.md).
 
 ## Live Dungeon 1 stock
 
-All live offers sell one item per click. Vendor-result `maxStackSize` is live in the D1 profile: ingredients, bottles, and potions use max stack 20; Brewing Stand and Cauldron use max stack 1. Prices below are per item.
+| Who can buy | Stock |
+| --- | --- |
+| All eligible customers | Ingredients, glass bottles, Night Vision and Fire Resistance |
+| Theurgist or Judicator | Drinkable and splash Healing |
+| Theurgist only | Brewing stand, cauldron, Healing II, Regeneration and lingering Healing |
 
-### Ingredients
+Each click buys one item. You can buy up to 20 of each ingredient, bottle or potion offer per Overworld day. The brewing stand and cauldron each have a daily limit of one. **A purchase limit of 20 still means matching potions stack to 16.** Each player has separate stock.
 
-| Item | Cost | Class gate |
-| --- | ---: | --- |
-| Nether Wart | 2 Marks | General |
-| Sugar | 1 Trace | General |
-| Spider Eye | 8 Trace | General |
-| Fermented Spider Eye | 9 Trace | General |
-| Magma Cream | 7 Trace | General |
-| Glistering Melon Slice | 2 Marks | General |
-| Blaze Powder | 5 Trace | General |
-
-### Brewing Equipment
-
-| Item | Cost | Class gate |
-| --- | ---: | --- |
-| Glass Bottle | 5 Trace | General |
-| Brewing Stand | 8 Marks | Theurgist only |
-| Cauldron | 5 Marks | Theurgist only |
-
-### Potions
-
-| Item | Cost | Class gate |
-| --- | ---: | --- |
-| Potion of Night Vision | 3 Marks | General |
-| Potion of Fire Resistance | 4 Marks | General |
-| Potion of Healing | 2 Marks | Theurgist or Judicator |
-| Potion of Healing II | 4 Marks | Theurgist only |
-| Potion of Regeneration | 4 Marks | Theurgist only |
-| Splash Potion of Healing | 3 Marks | Theurgist or Judicator |
-| Lingering Potion of Healing | 5 Marks | Theurgist only |
+See [Eon’s base prices and the complete ingredient list](../Economy/Pricing_Master_List.md#eon-penrose-brewing-store-pricing). The server adjusts the listed price for your standing and rechecks your class when you buy.
 
 ## Dungeon 2 planned stock, not live in D1
 
-These offers are planning notes only until a real Dungeon 2 progression gate exists and is enforced server-authoritatively. They must not be placed into the live D1 profile by accident.
+These historical proposals have no effect on the current shop, prices or inventory limits.
 
 | Planned item | Intended max stack | Planned cost |
 | --- | ---: | ---: |

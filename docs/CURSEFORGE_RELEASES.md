@@ -3,6 +3,10 @@
 Main project: https://www.curseforge.com/minecraft/mc-mods/cosmic-dungeon (1326805).
 Manage projects: https://authors.curseforge.com/.
 
+[Current update notes](releases/1.9.0.md) · [Old Update Notes](releases/old-update-notes/README.md) · [Installation](../README.md#install) · [Upgrade checklist](README.md#before-opening-an-older-world)
+
+The publisher reads `docs/releases/<version>.md` at the tagged commit. Keep the current notes at that path. When archiving completed work, move earlier notes and their fragments together, update the indexes and check relative links. A documentation correction on `main` leaves the release tag, binaries and CurseForge submissions intact. The GitHub release description is a separate copy.
+
 ## Versions and release triggers
 
 `gradle.properties` is authoritative. Use `major.minor.patch-alpha.N`,
@@ -202,23 +206,15 @@ The publisher validates requested names and keeps additional files version-free 
 they inherit their parent. API failures report bounded, credential-redacted error
 fields and still retain pending receipts until their outcome is reconciled.
 
-The initial v1.5.2-beta.1 CI artifacts remain immutable. Its rejected upload was
-reconciled against the owner console before a corrected manual publisher resumed
-those same hashes. A tooling-only correction does not retag or rebuild that release.
 Official contract: https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-api
 
 Dependency relation projectID values must be JSON integers: the live API rejects quoted
-IDs with HTTP400/API1002 despite the documentation example. The first beta main file is
-9063474, companion file 9063592, and legacy archive 9063594. Upload acceptance is recorded;
-companion project moderation and licensed-client app update testing remain separate gates.
+IDs with HTTP400/API1002 despite the documentation example.
 
 The receipt records the companion ID/slug actually sent with a successful main upload.
 A reused older main without that evidence retains its archive fallback even after a
 companion is enabled; a retry never claims it added metadata to an already uploaded file.
 
-## Exact completed-set beta versions
+## Earlier publisher records
 
-The publisher accepts both major.minor.patch-beta and numbered -beta.N versions.
-Batch 10 uses the explicitly requested 1.6.0-beta. Both jars and the tag must match
-that exact string; Beta tags still require merged main ancestry. Alpha builds retain
--alpha.N; the next distributed alpha increments the patch (1.6.1-alpha.1).
+The publisher supports both `major.minor.patch-beta` and numbered `-beta.N` versions. Use matching versions in the release notes, tag and JARs. See [previous upload and versioning decisions](releases/old-update-notes/guide-history.md#publisher-history) for the first upload recovery and older beta naming.

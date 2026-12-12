@@ -1,46 +1,9 @@
-# Deadeye Help Guide
+# Deadeye
 
-## Class ID
+Deadeye is unavailable in Dungeon 1. It has no selectable button, active skill page or unlock in the current adventure. See the [six available classes](Help_Menu_Classes.md) to choose a playable role.
 
-- `deadeye`
+## Compatibility notes
 
-## Availability
+The registry retains `deadeye` for class identity, equipment attunement and class-locked chest checks. Existing references to that ID do not enable selection.
 
-- The `deadeye` registry ID remains for compatibility, but this class is unavailable in the current Dungeon 1 selector and player H directory.
-- The notes below describe retained or incomplete code, not playable abilities or an unlock promise. Choose an [enabled class](../PLAYER_GUIDE.md#getting-started-and-finding-help).
-
-## Archived implementation notes - unavailable class
-
-TBD.
-
-## Abilities
-
-- TBD.
-
-## Benefits
-
-- Access to Deadeye-attuned equipment, when such equipment is authored.
-- Access to Deadeye class-locked chests.
-- Vital Exchange achievement hooks currently reference a Deadeye receiver when expected healing/support items are provided.
-
-## Incentives
-
-- TBD.
-
-## Team roles
-
-- TBD.
-
-## Class restrictions and access
-
-- Can use/wear equipment attuned to `deadeye`.
-- Can open Deadeye class-locked chests.
-- Other class-specific restrictions: TBD.
-
-## Known gaps / TBD
-
-- Define ability list.
-- Define intended party role.
-- Define player-facing incentives.
-- Confirm when selector availability should be enabled.
-- Define relationship between Deadeye and Vital Exchange support achievements.
+The Vital Exchange achievement code retains a Deadeye recipient check. Its list of eligible transfers is empty in Dungeon 1. Trading or giving an ordinary healing arrow cannot unlock those tiers.

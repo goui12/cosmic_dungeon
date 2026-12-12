@@ -1,18 +1,22 @@
-# Faction General Notes
+# Faction standing
 
-## Current implemented behavior
+Each player has two independent standing scores. Use `/faction list <your_name>` to see both, or `/faction get <your_name> cosmicdungeon:npc_vendor` to check shop standing. Developers and the console can inspect other players and use `/faction set` or `/faction add`.
 
-Cosmic Dungeon currently has server-side player faction data, tier definitions, and faction command support. The implemented source defines faction progression concepts and the active JHW faction path used by progression/vendor access checks.
+| Faction | Starting value | Range | What to check |
+| --- | ---: | ---: | --- |
+| `cosmicdungeon:npc_vendor` | 0 | −100 to 100 | [Shop access and retail prices](NPC_Vendor_Faction.md) |
+| `cosmicdungeon:jhw` | 80 | 0 to 500 | Watson standing and any profile that explicitly requires it |
 
-## Player-facing principle
+## Watson standing
 
-Factions should be documented as relationships and unlock tracks that may affect access to content when a system explicitly checks them. Do not assume every NPC, vendor price, teleport service, or class interaction changes with faction unless that support exists in source or profile data.
+| Tier | Score |
+| --- | ---: |
+| Hostile | 0–59 |
+| Suspicious | 60–139 |
+| Indifferent | 140–219 |
+| Cordial | 220–299 |
+| Favorable | 300–379 |
+| Warmly | 380–459 |
+| Ally | 460–500 |
 
-## Design-note integration
-
-Faction design notes should inform concise help-menu copy only after the behavior is implemented. Markdown may track future faction tiers, NPC reactions, vendor disposition, and faction-specific services as design direction, but those sections must remain clearly marked as design/future.
-
-## Related docs
-
-- [Progression, Factions and Unlocks](../Progression/Progression_Factions_and_Unlocks.md)
-- [NPC/Vendor Faction Notes](NPC_Vendor_Faction.md)
+Village access, dungeon NPC unlock tiers and faction scores are separate checks. A high Watson score alone cannot unlock a shop. See [progression and unlocks](../Progression/Progression_Factions_and_Unlocks.md) and [faction definitions](../../src/main/java/net/goui/cosmicdungeon/faction/FactionDefinitions.java).

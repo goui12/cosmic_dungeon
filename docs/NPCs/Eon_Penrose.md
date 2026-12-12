@@ -2,9 +2,7 @@
 
 ## Player-facing role
 
-Eon Penrose provides brewing ingredients, equipment, and potion sales, for players in the Village.
-
-For vendor stock and pricing, see the relevant vendor documentation instead of this lore page.
+Eon Penrose [sells brewing ingredients, equipment and potions](../Vendors/Eon_Penrose.md) in the Village.
 
 ## Backstory
 

@@ -1,31 +1,23 @@
-# Door & Key Systems (Developer) — 1.5
+# Doors and keys
 
-## System behavior
+Aim at either half of a vanilla door within five blocks. Both halves share the lock and counter stored at the lower block.
 
-Door locking is runtime state on vanilla doors, backed by lock/passage tracking data.
+## Set up a locked door
 
-- Door lock IDs map keys to specific doors.
-- Door passage counts and pass limits are tracked.
-- Redstone blocking logic can prevent bypass behavior on locked doors.
+1. Run `/door lock` to lock the door and receive a matching Door Key. If the door is already locked, the command reports its lock ID.
+2. Use `/door info` on the door and `/door key info` with the key in either hand to compare the IDs. Click **Copy** to share the ID with another builder.
+3. To make a spare, hold the bound key in your main hand and run `/door key duplicate`.
+4. Test the door as a Dungeoneer. An allowed interaction with the matching key in the clicking hand or offhand consumes one key and removes the lock. Normal door behavior resumes. Closing the door does not restore the lock.
 
-## Developer interactions
+Locked doors have a redstone guard that forces both halves closed and unpowered on neighboring updates. The [region rules](../regions/Region_Protection_Guide.md) also check both halves. A denied interaction preserves the lock and key. Check the `doors` flag on both sides of a region boundary before replacing a key.
 
-- Look-target workflow is required for most door commands (within 5 blocks).
-- Key duplication only works for bound keys held in main hand.
-- Door info/key info tools provide copy-ready lock metadata for build teams.
+## Count passages and close a door
 
-## Command subset
+| Command | Effect |
+| --- | --- |
+| `/door count` | Read the current count. Takes no number. |
+| `/door reset_count` | Reset the counter while keeping the limit. |
+| `/door pass_limit 3` | Close the door when the count reaches three. If the count is already three or higher, the door closes immediately. |
+| `/door pass_limit 0` | Clear the limit without changing the count. |
 
-- `/door lock`
-- `/door info`
-- `/door count <n>`
-- `/door pass_limit <n>`
-- `/door reset_count`
-- `/door key info`
-- `/door key duplicate`
-
-## Expected restrictions
-
-- Non-door targets are rejected.
-- Only vanilla doors are lockable by lock command.
-- Unbound keys cannot be inspected/duplicated for lock workflows.
+Use Developer access to set a limit or reset the count. The tracker counts players in the open doorway, with a 12-tick delay before counting the same player there again. Lingering in the doorway can count twice. A limit closes the door but leaves it unlocked. Reset the counter between rehearsals.
