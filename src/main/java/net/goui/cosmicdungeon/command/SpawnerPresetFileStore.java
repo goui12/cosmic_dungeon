@@ -90,20 +90,31 @@ public final class SpawnerPresetFileStore {
         else root.remove("spawnerPresetNbt");
         return root;
     }
+    private static int number(JsonObject root, String key, int fallback) {
+        if (!root.has(key)) return fallback;
+        if (root.get(key).isJsonPrimitive() && root.getAsJsonPrimitive(key).isNumber()) {
+            try { return root.getAsJsonPrimitive(key).getAsBigDecimal().intValueExact(); }
+            catch (ArithmeticException | NumberFormatException ignored) {}
+        }
+        throw new IllegalArgumentException("Expected a whole number for " + key);
+    }
+
     public static LoadedPreset decode(JsonObject root){
         try{
             if(root.has("format")&&!root.get("format").getAsString().equals("cosmicdungeon_spawner_preset"))throw new IllegalArgumentException("Not a Cosmic Spawner preset.");
-            int version=root.has("formatVersion")?root.get("formatVersion").getAsInt():1;
+            int version=number(root, "formatVersion", 1);
             if(version<1||version>FORMAT_VERSION)throw new IllegalArgumentException("Unsupported preset format version.");
             var config=new CompoundTag();boolean complete=version==4;
             if(complete&&!root.has("blockEntitySnbt"))throw new IllegalArgumentException("Format4 needs its complete configuration.");
             if(complete)config=TagParser.parseCompoundFully(root.get("blockEntitySnbt").getAsString());
             else{
                 config.putString("SpawnerEntityId",root.has("entityTypeId")?root.get("entityTypeId").getAsString():"minecraft:pig");
+                if (root.has("bossOneShot") && !root.getAsJsonPrimitive("bossOneShot").isBoolean())
+                    throw new IllegalArgumentException("Expected a boolean for bossOneShot.");
                 config.putBoolean("BossOneShot",root.has("bossOneShot")&&root.get("bossOneShot").getAsBoolean());
-                config.putInt("SpawnerMobCap",root.has("spawnerMobCap")?root.get("spawnerMobCap").getAsInt():0);
-                int min=root.has("minSpawnDelay")?root.get("minSpawnDelay").getAsInt():200;
-                config.putInt("MinSpawnDelay",min);config.putInt("MaxSpawnDelay",root.has("maxSpawnDelay")?root.get("maxSpawnDelay").getAsInt():min);
+                config.putInt("SpawnerMobCap",number(root, "spawnerMobCap", 0));
+                int min=number(root, "minSpawnDelay", 200);
+                config.putInt("MinSpawnDelay",min);config.putInt("MaxSpawnDelay",number(root, "maxSpawnDelay", min));
                 if (root.has("mobScale")) {
                     var scale = root.getAsJsonPrimitive("mobScale");
                     if (!scale.isNumber()) throw new IllegalArgumentException(SpawnerMobScale.ERROR);
@@ -130,9 +141,8 @@ public final class SpawnerPresetFileStore {
         if (!SpawnerMobScale.valid(SpawnerMobScale.read(config))) throw new IllegalArgumentException(SpawnerMobScale.ERROR);
         int min=config.getIntOr("MinSpawnDelay",200),max=config.getIntOr("MaxSpawnDelay",800),cap=config.getIntOr("SpawnerMobCap",0);
         if(min<1||max<min||max>32767||cap<0||cap>32767)throw new IllegalArgumentException("Invalid preset spawn limits.");
-        if(config.getIntOr("CosmicSpawnerDataVersion",0)>CosmicSpawnerBlockEntity.CURRENT_DATA_VERSION||
-                config.getCompoundOrEmpty("SpawnerPreset").getIntOr("presetVersion",0)>CosmicSpawnerPreset.PRESET_VERSION)
-            throw new IllegalArgumentException("Newer preset configuration is read-only.");
+        String problem = SpawnerSaveShape.problem(config);
+        if (!problem.isEmpty()) throw new IllegalArgumentException("Unsupported or malformed " + problem + " is read-only.");
         for(String key:List.of("SpawnCount","MaxNearbyEntities","RequiredPlayerRange","SpawnRange"))
             if(config.contains(key)&&(config.getIntOr(key,-1)<0||config.getIntOr(key,0)>32767))throw new IllegalArgumentException("Invalid native spawn limit: "+key);
         if(config.toString().length()>65536)throw new IllegalArgumentException("Preset configuration exceeds editor limit.");
@@ -141,7 +151,7 @@ public final class SpawnerPresetFileStore {
         Path path=presetPath(server,name);directory(path.getParent());regular(path);
         String json=Files.readString(path,StandardCharsets.UTF_8);if(json.length()>MAX_BYTES)throw new IOException("Preset exceeds limit.");
         var root=JsonParser.parseString(json).getAsJsonObject();var result=decode(root);
-        int version=root.has("formatVersion")?root.get("formatVersion").getAsInt():1;
+        int version=number(root, "formatVersion", 1);
         if(version<FORMAT_VERSION)LogUtils.getLogger().info("Cosmic Spawner preset '{}' format{} read compatibly; explicit next save uses{}.",name,version,FORMAT_VERSION);
         return result;
     }

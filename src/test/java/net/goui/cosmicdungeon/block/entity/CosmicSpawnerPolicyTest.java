@@ -180,4 +180,23 @@ class CosmicSpawnerPolicyTest {
         index.alive(firstId,first,false);assertEquals(1,index.alive(tag));
         index.alive(firstId,first,true);assertEquals(2,index.alive(tag));
     }
+
+    @Test void malformedRecordsNeverBecomeDefaultsEvenWhenTheChunkSavesTwice() {
+        for (String key : List.of(CosmicSpawnerBlockEntity.DATA_VERSION_KEY, "SpawnerPreset",
+                "SpawnData", "SpawnPotentials", "Delay", "SpawnerMobCap", "BossOneShot")) {
+            var original = new CompoundTag();
+            original.putString("SpawnerEntityId", "minecraft:silverfish");
+            original.putString(key, "unexpected shape");
+            original.putLongArray("opaque", new long[]{Long.MAX_VALUE, -1});
+            var saved = original.copy();
+            for (int pass = 0; pass < 2; pass++) {
+                var be = spawner();
+                load(be, saved);
+                assertTrue(be.isReadOnly(), key);
+                assertFalse(be.needsDevelopmentUpgrade(), key);
+                saved = be.saveWithoutMetadata(lookup());
+                assertEquals(original, saved, key);
+            }
+        }
+    }
 }

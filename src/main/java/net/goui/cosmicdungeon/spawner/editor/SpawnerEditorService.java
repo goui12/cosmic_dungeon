@@ -93,6 +93,7 @@ public final class SpawnerEditorService {
     }
     public static void applyConfiguration(ServerPlayer player,CosmicSpawnerBlockEntity be,CompoundTag updated){
         if(target(player)!=be)throw new IllegalArgumentException("Look at the same spawner with Developer access.");
+        if (be.isReadOnly()) throw new IllegalArgumentException("Unsupported spawner data is read-only. Check the server log.");
         SpawnerPresetFileStore.validate(updated);entity(player,updated.getStringOr("SpawnerEntityId",""));
         be.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,player.registryAccess(),updated));
         be.setChanged();player.level().sendBlockUpdated(be.getBlockPos(),be.getBlockState(),be.getBlockState(),3);

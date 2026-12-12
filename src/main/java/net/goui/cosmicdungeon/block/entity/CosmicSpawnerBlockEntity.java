@@ -47,6 +47,13 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     private CosmicSpawnerPreset spawnerPreset;
     private int loadedDataVersion = CURRENT_DATA_VERSION;
     private boolean savedDataVersionPresent=true;
+    // Only unsupported records retain an opaque copy. Block identity and attachments belong to Minecraft.
+    private static final java.util.Set<String> ENGINE_FIELDS = java.util.Set.of(
+            "id", "x", "y", "z", "components", "neoforge:attachments", "NeoForgeData", "keepPacked");
+    private String readOnlyField = "";
+    private SpawnerNativeExtras nativeExtras;
+    public boolean isReadOnly() { return !readOnlyField.isEmpty(); }
+    String readOnlyField() { return readOnlyField; }
     private CompoundTag unknownFields = new CompoundTag();
     private static final java.util.Set<String> KNOWN_FIELDS = java.util.Set.of(DATA_VERSION_KEY,
             "SpawnerEntityId","SpawnerPreset","BossOneShot","BossHasSpawned","SpawnerMobCap","CosmicSpawnBlocked",
@@ -380,23 +387,17 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     }
 
     public boolean needsDevelopmentUpgrade(){
-        return loadedDataVersion<CURRENT_DATA_VERSION
-                ||spawnerPreset!=null&&spawnerPreset.needsDevelopmentUpgrade();
+        return !isReadOnly() && (loadedDataVersion<CURRENT_DATA_VERSION
+                ||spawnerPreset!=null&&spawnerPreset.needsDevelopmentUpgrade());
     }
     void upgradeDevelopmentData(){
         if(!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)
                 ||!SpawnerDevelopmentMigration.developmentWorld(serverLevel))return;
-        if(loadedDataVersion<CURRENT_DATA_VERSION){
-            int old=loadedDataVersion;
-            loadedDataVersion=CURRENT_DATA_VERSION;savedDataVersionPresent=true;
-            LOGGER.info("Upgrading Cosmic Spawner block entity at {} in development world {} from data version {} to {}",
-                    worldPosition,level.dimension().location(),old,CURRENT_DATA_VERSION);
-        }
-        if(spawnerPreset!=null&&spawnerPreset.needsDevelopmentUpgrade()){
-            int old=spawnerPreset.savedVersion();spawnerPreset.upgradeDevelopmentData();
-            LOGGER.info("Upgrading Cosmic Spawner preset at {} in development world {} from version {} to {}",
-                    worldPosition,level.dimension().location(),old,CosmicSpawnerPreset.PRESET_VERSION);
-        }
+        if (!needsDevelopmentUpgrade()) return;
+        // Commit the outer version only after the embedded conversion completes.
+        if (spawnerPreset != null) spawnerPreset.upgradeDevelopmentData();
+        loadedDataVersion = CURRENT_DATA_VERSION;
+        savedDataVersionPresent = true;
         setChanged(); // Persist with the main world's normal save; never publishes a dungeon snapshot.
     }
 
@@ -494,18 +495,29 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         this.nextPlacementAttempt = 0;
         int dataVersion = input.getIntOr(DATA_VERSION_KEY, LEGACY_1_5_0_DATA_VERSION);
         this.loadedDataVersion = dataVersion;
-        this.unknownFields = SpawnerTagFields.unknown(input,KNOWN_FIELDS);
+        var stored = SpawnerTagFields.unknown(input, ENGINE_FIELDS);
+        readOnlyField = SpawnerSaveShape.problem(stored);
+        nativeExtras = isReadOnly() ? null : SpawnerNativeExtras.capture(stored, input.lookup());
+        if (!isReadOnly()) KNOWN_FIELDS.forEach(stored::remove);
+        this.unknownFields = stored;
         this.spawnerPreset = null;
         this.savedDataVersionPresent=input.getInt(DATA_VERSION_KEY).isPresent();
 
         this.spawnerEntityId = input.getString("SpawnerEntityId").orElse("none");
 
+        if (isReadOnly()) {
+            // Keep the existing opaque preset API available to inspectors. Never interpret a malformed one.
+            if (stored.getCompoundOrEmpty("SpawnerPreset").getIntOr("presetVersion", 0) > CosmicSpawnerPreset.PRESET_VERSION)
+                input.child("SpawnerPreset").ifPresent(child -> this.spawnerPreset = CosmicSpawnerPreset.load(child));
+            this.bossOneShot = this.bossHasSpawned = false;
+            this.spawnerMobCap = 0;
+            return;
+        }
         input.child("SpawnerPreset").ifPresent(child -> this.spawnerPreset=CosmicSpawnerPreset.load(child,
                 input.child("SpawnData").flatMap(data -> data.child("entity")).flatMap(entity -> entity.read("equipment", CompoundTag.CODEC))
                         .orElseGet(CompoundTag::new)));
 
         // Boss one-shot persisted flags
-// Boss one-shot persisted flags
         this.bossOneShot = input.getBooleanOr("BossOneShot", false);
         this.bossHasSpawned = input.getBooleanOr("BossHasSpawned", false);
         this.spawnerMobCap = Math.max(0, input.getIntOr("SpawnerMobCap", 0));
@@ -525,6 +537,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         super.saveAdditional(output);
 
         SpawnerTagFields.write(unknownFields,output);
+        if (isReadOnly()) return;
         if(savedDataVersionPresent)output.putInt(DATA_VERSION_KEY,loadedDataVersion);
         output.putString("SpawnerEntityId", this.spawnerEntityId);
         if (this.spawnerPreset != null) {
@@ -537,7 +550,8 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         output.putInt("SpawnerMobCap", this.spawnerMobCap);
 
         // Vanilla/BaseSpawner persisted fields (Delay/MinSpawnDelay/MaxSpawnDelay/SpawnCount/etc + SpawnData)
-        this.spawner.save(output);
+        if (nativeExtras == null) this.spawner.save(output);
+        else nativeExtras.save(this.spawner, output);
     }
 
     private void restoreSpawnerFieldsFromSavedNbt(net.minecraft.world.level.storage.ValueInput input) {
@@ -669,7 +683,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     }
 
     void maintainTaggedEntity(Entity entity) {
-        if ("none".equals(spawnerEntityId) || (bossOneShot && bossHasSpawned)
+        if (isReadOnly() || "none".equals(spawnerEntityId) || (bossOneShot && bossHasSpawned)
                 || !entity.getTags().contains(oneShotSpawnTag())) return;
         CosmicSpawnerSpawnDefaults.applyIfNeeded(entity);
         if (spawnerPreset != null && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).equals(spawnerPreset.getEntityTypeId()))
@@ -691,7 +705,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, CosmicSpawnerBlockEntity be) {
-        if ("none".equals(be.spawnerEntityId)) return;
+        if (be.isReadOnly() || "none".equals(be.spawnerEntityId)) return;
 
         if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return;
 
