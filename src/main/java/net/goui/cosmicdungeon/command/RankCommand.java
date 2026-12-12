@@ -99,6 +99,7 @@ public final class RankCommand {
 
                                                         final ServerPlayer online = server.getPlayerList().getPlayer(id);
                                                         if (online != null) {
+                                                            net.goui.cosmicdungeon.region.RegionRecordServer.syncRank(online);
                                                             OpUtil.setOperator(server, online, rankFinal.isDeveloper());
                                                             if (rankFinal.isDeveloper()) {
                                                                 SpawnerLabelServerState.sync(online);

@@ -96,27 +96,15 @@ public final class RegionLookRenderEvents {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
-        if (!RegionLookClient.isEnabled() || !RegionLookClient.isInSameDimensionAsClient()) {
-            return;
-        }
-
+        if (!RegionRecorder.authorized()) return;
         Minecraft mc = Minecraft.getInstance();
-        Level level = mc.level;
-        if (level == null) return;
-
-        var liveRegions = RegionLookClient.getRegionsToRender();
-        if (liveRegions.isEmpty()) return;
-
-        /*
-         * Snapshot the list before rendering.
-         *
-         * All-mode can refresh periodically from the server while the client is running.
-         * Copying avoids rendering directly from the mutable allRegions list.
-         */
-        var regions = new ArrayList<>(liveRegions);
+        var regions = new ArrayList<RegionLookClient.RenderRegion>();
+        if (RegionLookClient.isEnabled() && RegionLookClient.isInSameDimensionAsClient())
+            regions.addAll(RegionLookClient.getRegionsToRender());
+        var preview = RegionRecorder.preview();
+        boolean singleMode = RegionLookClient.isSingleEnabled() && preview == null;
+        if (preview != null) regions.add(preview);
         if (regions.isEmpty()) return;
-
-        boolean singleMode = RegionLookClient.isSingleEnabled();
 
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();

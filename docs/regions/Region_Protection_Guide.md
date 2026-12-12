@@ -44,6 +44,14 @@ New regions choose the smallest fully enclosing region in the same dimension. On
   - Creates from your current wand selection.
   - `copy <source>` copies the source region flag map.
 
+### Record by walking or flying
+
+1. Type `/region record SpiderRoom start` while standing inside the intended region.
+2. Visit the furthest points of the region. Watch the outline and dimensions. Returning to the start keeps the outer limits.
+3. Type `/region record SpiderRoom stop` to save or `/region record SpiderRoom cancel` to discard.
+
+Use the same case-sensitive name each time. Use 1–64 letters, digits, periods, underscores, plus signs or hyphens. Feet coordinates count both endpoints. Standing still gives 1 × 2 × 1. Travelling nine blocks north, nine east and nine up gives 10 × 10 × 10. Teleporting, changing worlds, disconnecting, dying or losing access cancels recording. A delayed movement update alone keeps it active.
+
 ### Visualization
 - `/region look <name>`
   - Toggle rendering for one named region.

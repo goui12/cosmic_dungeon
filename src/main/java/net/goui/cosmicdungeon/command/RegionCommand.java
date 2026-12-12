@@ -49,6 +49,16 @@ public final class RegionCommand {
                     return p != null && AccessPolicy.isDeveloper(p);
                 });
 
+        // Advertise the syntax in the Developer command tree even before client access sync.
+        // The matching client executes these locally. A raw command can never create a region.
+        var recording = Commands.argument("regionName", StringArgumentType.word());
+        for (String action : List.of("start", "stop", "cancel")) {
+            recording.then(Commands.literal(action).executes(ctx -> {
+                ctx.getSource().sendFailure(Component.literal("Region recording requires an active Developer client."));
+                return 0;
+            }));
+        }
+        root.then(Commands.literal("record").then(recording));
         root.then(buildWandCommand());
         root.then(buildNewCommand());
         root.then(buildCreateCommand());

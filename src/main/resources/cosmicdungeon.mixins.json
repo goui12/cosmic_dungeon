@@ -88,6 +88,7 @@
     "DeathCurrencyEntityMixin",
     "InnHeartMixin",
     "InnFluidMixin",
+    "RegionTeleportMixin",
     "InnFireMixin",
     "RegionMobTargetsMixin",
     "RegionInfestationMixin",

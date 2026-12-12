@@ -31,7 +31,7 @@ public final class ModNetwork {
     private ModNetwork() {}
 
     public static void registerPayloadHandlers(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("45");
+        final PayloadRegistrar registrar = event.registrar("46");
         registrar.playToClient(DeveloperViewPayload.TYPE, DeveloperViewPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onDeveloperView", payload)));
         registrar.playToClient(QuestAcceptedPayload.TYPE, QuestAcceptedPayload.CODEC,
@@ -539,6 +539,14 @@ public final class ModNetwork {
         registrar.playToServer(DragoonRepairPayloads.C2S_Repair.TYPE, DragoonRepairPayloads.C2S_Repair.STREAM_CODEC, (payload, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) { var s0=net.goui.cosmicdungeon.playerclass.dragoon.repair.DragoonRepairSessionData.get(sp); if (s0!=null) s0.repair(sp); } });
         registrar.playToServer(DragoonRepairPayloads.C2S_Cancel.TYPE, DragoonRepairPayloads.C2S_Cancel.STREAM_CODEC, (payload, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) net.goui.cosmicdungeon.playerclass.dragoon.repair.DragoonRepairSessionData.cancel(sp, "Cancelled"); });
         registrar.playToClient(DragoonRepairPayloads.S2C_State.TYPE, DragoonRepairPayloads.S2C_State.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onDragoonRepairState", payload)));
+
+        registrar.playToClient(RegionRecordingPayloads.Access.TYPE, RegionRecordingPayloads.Access.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onRegionAccess", payload)));
+        registrar.playToServer(RegionRecordingPayloads.Submit.TYPE, RegionRecordingPayloads.Submit.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    if (ctx.player() instanceof ServerPlayer player)
+                        net.goui.cosmicdungeon.region.RegionRecordServer.submit(player, payload);
+                }));
 
         /* ===================== REGION LOOK ===================== */
 

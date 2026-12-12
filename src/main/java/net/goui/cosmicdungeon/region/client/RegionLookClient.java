@@ -31,6 +31,12 @@ public final class RegionLookClient {
     private static final List<RenderRegion> allRegions = new ArrayList<>();
     private static ResourceKey<Level> allDimension = Level.OVERWORLD;
 
+    static void clear() {
+        singleEnabled = allEnabled = false;
+        singleRegion = null;
+        allRegions.clear();
+    }
+
     public static boolean isEnabled() {
         return singleEnabled || allEnabled;
     }
