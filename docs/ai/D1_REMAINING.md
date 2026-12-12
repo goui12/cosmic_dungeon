@@ -6,7 +6,9 @@ Batch 2 covers [independent origins and conflicting legacy tags](../releases/fra
 
 Batch 3 covers [caps, boss lifecycle and loot](../releases/fragments/cd19-03-boss-lifecycle.md). Live play checks include saving a template with a mounted test boss and replaying the dungeon.
 
-After this batch, 14 Alphas remain. Batches 4–6 cover editing and keys, effects, and previews. Batches 7–9 cover region rules, recording and rendering. Batches 10–13 cover hats, Dragoon repairs, assets and minimap. Batches 14–17 cover stacking, recipes, combat and integration. Batch 18 audits all of them, requires licensed acceptance on the unpublished candidate, then releases 1.9.0 and delivers the official files.
+Batch 4 covers [editing feedback and key conflicts](../releases/fragments/cd19-04-spawner-editor.md). Licensed Controls and latency testing remains open.
+
+After this batch, 13 Alphas remain. Batches 5–6 cover effects and previews. Batches 7–9 cover region rules, recording and rendering. Batches 10–13 cover hats, Dragoon repairs, assets and minimap. Batches 14–17 cover stacking, recipes, combat and integration. Batch 18 audits all of them, requires licensed acceptance on the unpublished candidate, then releases 1.9.0 and delivers the official files.
 
 **Testing** — Open an older development world, visit a previously unloaded chunk, save and reopen twice. Check weighted choices, names, gear, delay and loot. Run an instance from an unchanged template. Check a copied unsupported record for a warning and lossless saves.
 

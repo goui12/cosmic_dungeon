@@ -103,12 +103,16 @@ public final class SpawnerEditorService {
         if(s==null||!s.id.equals(request.session())){
             ModNetwork.sendTo(player,new View(request.session(),BlockPos.ZERO,SpawnerEditorDraft.empty(),Status.CLOSED,"Session expired. Reopen /spawner edit."));return;
         }
-        if(request.kind()==Kind.CANCEL){SESSIONS.remove(player);send(player,s,Status.CLOSED,"Changes discarded.");return;}
+        if (request.kind() == Kind.CANCEL || request.kind() == Kind.DISCARD) {
+            SESSIONS.remove(player);
+            send(player, s, Status.CLOSED, request.kind() == Kind.DISCARD ? "Changes discarded." : "");
+            return;
+        }
         try{
             var updated=build(player,s,request.draft(),request.equipment(),request.loot());
             var current=s.be.saveWithoutMetadata(player.registryAccess());
             if(!updated.equals(current))applyConfiguration(player,s.be,updated);
-            SESSIONS.remove(player);send(player,s,Status.APPLIED,"Spawner changes applied.");
+            SESSIONS.remove(player);send(player,s,Status.APPLIED,"Applied to spawner at " + s.be.getBlockPos().toShortString() + ". Preset file unchanged.");
         }catch(IllegalStateException ex){close(player,s,message(ex));}
         catch(IllegalArgumentException ex){send(player,s,Status.INVALID,message(ex));}
     }
@@ -136,7 +140,7 @@ public final class SpawnerEditorService {
                     var loaded=SpawnerPresetFileStore.readPreset(server,request.name());
                     var updated=loaded.applyTo(s.be.saveWithoutMetadata(player.registryAccess()));entity(player,updated.getStringOr("SpawnerEntityId",""));
                     var next=create(player,s.be,updated,s.baseline,true);next.names=SpawnerPresetFileStore.listPresetNames(server);
-                    SESSIONS.put(player,next);send(player,next,Status.OPEN,"Preset loaded into draft. Apply commits; Cancel discards.");return;
+                    SESSIONS.put(player,next);send(player,next,Status.OPEN,"Preset loaded into draft. Apply updates only this spawner.");return;
                 }
                 case SAVE,OVERWRITE -> {
                     var names=SpawnerPresetFileStore.listPresetNames(server);
@@ -149,7 +153,8 @@ public final class SpawnerEditorService {
             }
             s.names=SpawnerPresetFileStore.listPresetNames(server);
             reply(player,s,request,true,switch(request.kind()){
-                case SAVE,OVERWRITE -> "Draft saved to preset file; live spawner unchanged.";
+                case SAVE -> "Created preset '" + request.name() + "'. Spawner unchanged.";
+                case OVERWRITE -> "Overwrote preset '" + request.name() + "'. Spawner unchanged.";
                 case DELETE -> "Preset file deleted; live spawner unchanged.";
                 case BIND -> "Shortcut updated; live spawner unchanged.";
                 default -> "Preset library refreshed.";

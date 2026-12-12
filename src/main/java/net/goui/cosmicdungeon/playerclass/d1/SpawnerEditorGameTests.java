@@ -52,6 +52,11 @@ public final class SpawnerEditorGameTests {
                 f.check(SpawnerEditorService.open(f.player)==1,"Developer opens looked-at spawner");
                 var first=view(f);SpawnerEditorService.request(f.player,new Request(first.session(),Kind.CANCEL,cap(first.draft(),-1)));
                 f.check(before.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Cancel with invalid local text never mutates data");
+                f.check(view(f).message().isEmpty(), "Quiet close does not announce discarded changes");
+                SpawnerEditorService.open(f.player);
+                var dirty = view(f);
+                SpawnerEditorService.request(f.player,new Request(dirty.session(),Kind.DISCARD,cap(dirty.draft(),4)));
+                f.check(view(f).message().equals("Changes discarded."), "A confirmed discard still gives feedback");
                 SpawnerEditorService.open(f.player);first=view(f);
                 SpawnerEditorService.request(f.player,new Request(UUID.randomUUID(),Kind.APPLY,cap(first.draft(),9)));
                 f.check(before.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Forged session cannot mutate target");

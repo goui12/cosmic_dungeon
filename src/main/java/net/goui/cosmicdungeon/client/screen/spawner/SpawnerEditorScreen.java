@@ -138,7 +138,7 @@ public final class SpawnerEditorScreen extends Screen {
         int buttonWidth = Math.min(92, Math.max(44, (layout.contentWidth() - 8) / 2));
         apply = addRenderableWidget(Button.builder(Component.literal("Apply"), b -> apply())
                 .bounds(layout.x() + layout.width() - buttonWidth * 2 - 16, layout.footerY(), buttonWidth, 20).build());
-        apply.setTooltip(Tooltip.create(Component.literal("Validate and apply this draft to the selected spawner. No changes are saved until Apply succeeds.")));
+        apply.setTooltip(Tooltip.create(Component.literal("Update this block and its mobs only. Use Save in Drops / files to write a preset.")));
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose())
                 .bounds(layout.x() + layout.width() - buttonWidth - 10, layout.footerY(), buttonWidth, 20).build())
                 .setTooltip(Tooltip.create(Component.literal("Close without applying. Changed drafts require confirmation.")));
@@ -329,7 +329,7 @@ public final class SpawnerEditorScreen extends Screen {
     private void cancel() {
         if (state.pending() || state.closed()) return;
         try {
-            SpawnerEditorClient.send(new SpawnerEditorPayloads.Request(session(), SpawnerEditorPayloads.Kind.CANCEL, state.draft()));
+            SpawnerEditorClient.send(new SpawnerEditorPayloads.Request(session(), state.dirty() ? SpawnerEditorPayloads.Kind.DISCARD : SpawnerEditorPayloads.Kind.CANCEL, state.draft()));
         } catch (RuntimeException disconnected) {
             // No Apply is outstanding. A disconnected server session expires without committing the draft.
         } finally { finished(); }

@@ -93,6 +93,33 @@ class SpawnerEditorPreservationTest {
         var b=a.copy();b.putInt("Delay",99);assertEquals(SpawnerEditorConfig.comparable(a),SpawnerEditorConfig.comparable(b));
         b.putInt("MinSpawnDelay",50);assertNotEquals(SpawnerEditorConfig.comparable(a),SpawnerEditorConfig.comparable(b));
     }
+    @Test void nativeFallbackNameAndClearingAgreeAcrossEditorAndHoverAfterReload() {
+        var block = be();
+        var source = block.saveWithoutMetadata(lookup());
+        source.putString("SpawnerEntityId", "minecraft:silverfish");
+        var entity = new CompoundTag();
+        entity.putString("id", "minecraft:silverfish");
+        entity.store("CustomName", net.minecraft.network.chat.ComponentSerialization.CODEC, Component.literal("Tot"));
+        var spawn = new CompoundTag();
+        spawn.put("entity", entity);
+        source.put("SpawnData", spawn);
+        load(block, source);
+        assertEquals("Tot", block.getSpawnerDisplayMobName());
+        assertEquals("Tot", SpawnerEditorConfig.read(block, source).name());
+        var named = SpawnerEditorConfig.rename(source, "Tater");
+        load(block, named);
+        assertEquals("Tater", block.effectiveMobName().getString());
+        assertEquals("Tater", SpawnerEditorConfig.read(block, named).name());
+        var cleared = SpawnerEditorConfig.rename(named, "");
+        assertFalse(cleared.getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").contains("CustomName"));
+        // A weighted alternative carrying a native name cannot override a deliberate clear.
+        cleared.put("SpawnData", spawn.copy());
+        load(block, cleared);
+        assertEquals("unnamed", block.getSpawnerDisplayMobName());
+        assertEquals("", SpawnerEditorConfig.read(block, cleared).name());
+        assertNull(block.effectiveMobName());
+    }
+
     @Test void publicUpdateDoesNotDisclosePrivateConfiguration(){
         var b=be();b.setSpawnerPreset(new CosmicSpawnerPreset());b.setSpawnerMobCap(9);b.setBossOneShot(true);
         var publicTag=b.getUpdateTag(lookup());
