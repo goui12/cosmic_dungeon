@@ -27,8 +27,7 @@ public final class CombatPotions {
         var base = contents.potion().orElse(null);
         if (base == null) return false;
         boolean direct = base.is(ModPotions.THROWABLE_HARM);
-        // Custom mixtures retain their original radius, effect strengths and attribution.
-        if (!direct && !contents.is(Potions.POISON) && !contents.is(Potions.LONG_POISON) && !contents.is(Potions.STRONG_POISON))
+        if (!direct && !base.is(Potions.POISON) && !base.is(Potions.LONG_POISON) && !base.is(Potions.STRONG_POISON))
             return false;
         var owner = shot.getOwner();
         // Witches keep their native attacks. Unattributed direct harm must never become a splash.
@@ -37,7 +36,7 @@ public final class CombatPotions {
         var caster = (LivingEntity)owner;
         if (direct) {
             if (hit instanceof EntityHitResult impact && impact.getEntity() instanceof LivingEntity target
-                    && eligible(caster,target)) apply(shot,level,stack,contents,target);
+                    && eligible(caster,target)) apply(shot,level,stack,contents.getAllEffects(),target,1.0);
             return true;
         }
         var origin = hit.getLocation();
@@ -47,7 +46,16 @@ public final class CombatPotions {
             if (origin.distanceToSqr(target.position()) > RANGE*RANGE || !eligible(caster,target)) continue;
             if (level.clip(new ClipContext(start,target.getEyePosition(),ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE,shot)).getType()!=HitResult.Type.MISS) continue;
-            apply(shot,level,stack,contents,target);
+            apply(shot, level, stack, base.value().getEffects(), target, 1.0);
+            // Extra effects still use the native splash bounds and falloff, behind the same safety checks.
+            if (!contents.customEffects().isEmpty()) {
+                var box = shot.getBoundingBox().move(origin.subtract(shot.position()));
+                if (!box.inflate(4, 2, 4).intersects(target.getBoundingBox())) continue;
+                float margin = net.minecraft.world.entity.projectile.ProjectileUtil.computeMargin(shot);
+                double distance = box.distanceToSqr(target.getBoundingBox().inflate(margin));
+                if (distance < 16)
+                    apply(shot,level,stack,contents.customEffects(),target,1.0 - Math.sqrt(distance) / 4.0);
+            }
         }
         return true;
     }
@@ -57,18 +65,19 @@ public final class CombatPotions {
     }
 
     private static void apply(ThrownSplashPotion shot, ServerLevel level, ItemStack stack,
-                              PotionContents contents, LivingEntity target) {
+                              Iterable<MobEffectInstance> effects, LivingEntity target, double power) {
         var attack = ClassSkills.projectile(shot);
         float scale = stack.getOrDefault(DataComponents.POTION_DURATION_SCALE,1.0f);
-        for (var template : contents.getAllEffects()) {
+        for (var template : effects) {
             var effect = template.getEffect().value();
             if (!TheurgistPotionProtection.allows(shot,target,effect) || !MercenaryPotions.allows(shot,target,effect)) continue;
             if (effect.isInstantenous()) {
                 MercenarySkillEffects.instant(shot,target,effect,() -> SkillPotions.instant(
-                        attack,effect,level,shot,shot.getOwner(),target,template.getAmplifier(),1.0));
+                        attack,effect,level,shot,shot.getOwner(),target,template.getAmplifier(),power));
             } else {
-                var dose = new MobEffectInstance(template.getEffect(),template.mapDuration(t -> Math.round(t*scale)),
+                var dose = new MobEffectInstance(template.getEffect(),template.mapDuration(t -> (int)(t * scale * power + 0.5)),
                         template.getAmplifier(),template.isAmbient(),template.isVisible(),template.showIcon());
+                if (dose.endsWithin(20)) continue;
                 MercenarySkillEffects.timed(shot,target,dose,
                         () -> SkillPotions.timed(attack,target,dose,shot.getEffectSource(),shot));
             }
