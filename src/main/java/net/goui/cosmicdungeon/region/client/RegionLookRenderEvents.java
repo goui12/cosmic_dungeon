@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -44,7 +44,7 @@ public final class RegionLookRenderEvents {
      * - depth test disabled
      */
     private static final RenderPipeline REGION_LOOK_LINES_XRAY_PIPELINE =
-            makeRegionLookLinesXrayPipeline();
+            overlayPipeline(RenderPipelines.LINES, "pipeline/region_look_lines_xray");
 
     private static final RenderType REGION_LOOK_LINES_XRAY = RenderType.create(
             "cosmicdungeon_region_look_lines_xray",
@@ -59,13 +59,15 @@ public final class RegionLookRenderEvents {
                     .createCompositeState(false)
     );
 
-    private static RenderPipeline makeRegionLookLinesXrayPipeline() {
-        RenderPipeline base = RenderPipelines.LINES;
+    private static final RenderType FACES = RenderType.create("cosmicdungeon_region_look_faces", 8192,
+            false, true, overlayPipeline(RenderPipelines.DEBUG_QUADS, "pipeline/region_look_faces"),
+            RenderType.CompositeState.builder().setOutputState(RenderStateShard.ITEM_ENTITY_TARGET).createCompositeState(false));
+
+    private static RenderPipeline overlayPipeline(RenderPipeline base, String path) {
 
         RenderPipeline.Builder builder = RenderPipeline.builder()
                 .withLocation(ResourceLocation.fromNamespaceAndPath(
-                        CosmicDungeonMod.MOD_ID,
-                        "pipeline/region_look_lines_xray"
+                        CosmicDungeonMod.MOD_ID, path
                 ))
                 .withVertexShader(base.getVertexShader())
                 .withFragmentShader(base.getFragmentShader())
@@ -94,97 +96,56 @@ public final class RegionLookRenderEvents {
         return builder.build();
     }
 
+    private record Visible(AABB box, int rgb) {}
+
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
         if (!RegionRecorder.authorized()) return;
-        Minecraft mc = Minecraft.getInstance();
-        var regions = new ArrayList<RegionLookClient.RenderRegion>();
-        if (RegionLookClient.isEnabled() && RegionLookClient.isInSameDimensionAsClient())
-            regions.addAll(RegionLookClient.getRegionsToRender());
         var preview = RegionRecorder.preview();
-        boolean singleMode = RegionLookClient.isSingleEnabled() && preview == null;
-        if (preview != null) regions.add(preview);
+        boolean looking = RegionLookClient.isEnabled() && RegionLookClient.isInSameDimensionAsClient();
+        if (!looking && preview == null) return;
+        var mc = Minecraft.getInstance();
+        var eye = mc.gameRenderer.getMainCamera().getPosition();
+        int radius = 16 * (mc.options.renderDistance().get() + 1);
+        var regions = new ArrayList<Visible>();
+        if (looking) for (var region : RegionLookClient.getRegionsToRender()) {
+            project(regions, region, eye, radius);
+        }
+        if (preview != null) project(regions, preview, eye, radius);
         if (regions.isEmpty()) return;
 
-        PoseStack poseStack = event.getPoseStack();
-        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
-
-        var camPos = mc.gameRenderer.getMainCamera().getPosition();
-
-        poseStack.pushPose();
-        try {
-            poseStack.translate(-camPos.x, -camPos.y, -camPos.z);
-
-            /*
-             * IMPORTANT:
-             *
-             * Do NOT grab both VertexConsumers before drawing.
-             *
-             * In 1.21.x, BufferSource uses shared buffers for many RenderTypes.
-             * Requesting another shared RenderType can end/switch the previous one.
-             * If we keep the old VertexConsumer and write to it after the switch,
-             * BufferBuilder throws:
-             *
-             *   java.lang.IllegalStateException: Not building!
-             *
-             * So we render in two clean batches:
-             * 1. all normal depth-tested lines
-             * 2. all x-ray lines
-             */
-
-            RenderType depthRenderType = RenderType.lines();
-            VertexConsumer depthConsumer = bufferSource.getBuffer(depthRenderType);
-            for (var r : regions) {
-                renderRegionBox(poseStack, depthConsumer, r, singleMode);
-            }
-            bufferSource.endBatch(depthRenderType);
-
-            VertexConsumer xrayConsumer = bufferSource.getBuffer(REGION_LOOK_LINES_XRAY);
-            for (var r : regions) {
-                renderRegionBox(poseStack, xrayConsumer, r, singleMode);
-            }
-            bufferSource.endBatch(REGION_LOOK_LINES_XRAY);
-        } finally {
-            poseStack.popPose();
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        // End each pass before requesting the next shared buffer. Only faces use the slider.
+        int alpha = RegionWalls.alpha(net.goui.cosmicdungeon.client.SpawnerHudClientConfig.REGION_WALL_OPACITY.get());
+        if (alpha != 0) {
+            var faces = buffers.getBuffer(FACES);
+            for (var r : regions) drawFaces(pose, faces, r.box, (alpha << 24) | r.rgb);
+            buffers.endBatch(FACES);
         }
+        var lines = buffers.getBuffer(REGION_LOOK_LINES_XRAY);
+        for (var r : regions) {
+            int color = r.rgb;
+            ShapeRenderer.renderLineBox(pose.last(), lines, r.box,
+                    (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 0.90f);
+        }
+        buffers.endBatch(REGION_LOOK_LINES_XRAY);
     }
 
-    private static void renderRegionBox(
-            PoseStack poseStack,
-            VertexConsumer consumer,
-            RegionLookClient.RenderRegion region,
-            boolean singleMode
-    ) {
-        AABB box = makeBox(region.min(), region.max());
+    private static void project(ArrayList<Visible> out, RegionLookClient.RenderRegion region, Vec3 eye, int radius) {
+        var bounds = makeBox(region.min(), region.max());
+        if (!RegionWalls.nearby(bounds, eye, radius)) return;
+        // Subtract camera position in double precision before converting vertices to floats.
+        out.add(new Visible(bounds.move(-eye.x, -eye.y, -eye.z), stableColorFromName(region.name()) & 0xFFFFFF));
+    }
 
-        float rf;
-        float gf;
-        float bf;
-        float af;
-
-        if (singleMode) {
-            // Keep classic single-region look (black)
-            rf = 0.0F;
-            gf = 0.0F;
-            bf = 0.0F;
-            af = 0.85F;
-
-            // If you want single mode to ALSO be colored by name, replace the 4 lines above with:
-            // int rgb = stableColorFromName(region.name());
-            // rf = ((rgb >> 16) & 0xFF) / 255.0F;
-            // gf = ((rgb >> 8) & 0xFF) / 255.0F;
-            // bf = (rgb & 0xFF) / 255.0F;
-            // af = 0.90F;
-        } else {
-            // All-mode: stable per-region color
-            int rgb = stableColorFromName(region.name());
-            rf = ((rgb >> 16) & 0xFF) / 255.0F;
-            gf = ((rgb >> 8) & 0xFF) / 255.0F;
-            bf = (rgb & 0xFF) / 255.0F;
-            af = 0.85F;
+    private static void drawFaces(PoseStack pose, VertexConsumer consumer, AABB box, int argb) {
+        for (int vertex = 0; vertex < 24; vertex++) {
+            int index = RegionWalls.corner(vertex);
+            consumer.addVertex(pose.last().pose(), (float)((index & 1) == 0 ? box.minX : box.maxX),
+                    (float)((index & 2) == 0 ? box.minY : box.maxY),
+                    (float)((index & 4) == 0 ? box.minZ : box.maxZ)).setColor(argb);
         }
-
-        ShapeRenderer.renderLineBox(poseStack.last(), consumer, box, rf, gf, bf, af);
     }
 
     private static AABB makeBox(net.minecraft.core.BlockPos min, net.minecraft.core.BlockPos max) {

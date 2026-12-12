@@ -57,7 +57,7 @@ Use the same case-sensitive name each time. Use 1–64 letters, digits, periods,
   - Toggle rendering for one named region.
 - `/region look all`
   - Toggle rendering for nearby regions.
-  - Region outlines now render in an x-ray overlay pass so edges remain visible even when buried behind solid blocks, while still using normal nearby/render-distance filtering for large or far-away regions.
+  - Set **Cosmic Dungeon → Region Look → Wall opacity** to adjust all six tinted faces for either command and the live recording. The setting starts at 15% and saves on this client. At 0% only outlines remain. Faces and outlines show through solid blocks from either side within view distance. They add no collision.
 
 In a runtime dungeon instance, both visualization commands resolve authored template regions
 through the same server-side dimension mapping used by region protection. Bounds are rendered
