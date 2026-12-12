@@ -4,6 +4,8 @@ import java.util.*;
 import net.goui.cosmicdungeon.Config;
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -53,8 +55,10 @@ public final class CosmicSpawnerEntities {
         return true;
     }
 
-    public static void openedInstance(ServerLevel level, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> template) {
-        SpawnerOccupants.opened(level, template.location().toString());
+    public static void openedInstance(ServerLevel level, Map<ResourceKey<Level>, ResourceKey<Level>> mapping) {
+        var dimensions = new HashMap<String,String>();
+        mapping.forEach((source, physical) -> dimensions.put(source.location().toString(), physical.location().toString()));
+        SpawnerOccupants.opened(level, dimensions);
     }
 
     private static boolean sameDimension(Entity entity) {

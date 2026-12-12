@@ -19,7 +19,7 @@ final class SpawnerOccupants extends SavedData {
             "cosmicdungeon_spawner_occupants_v1", SpawnerOccupants::new, CODEC);
 
     private String dimension = "";
-    private String template;
+    private Map<String,String> origins = Map.of();
     private final Map<UUID,String> sources = new HashMap<>();
     private final Map<String,Set<UUID>> members = new HashMap<>();
 
@@ -39,22 +39,23 @@ final class SpawnerOccupants extends SavedData {
         return level.getDataStorage().computeIfAbsent(TYPE).scope(level.dimension().location().toString());
     }
     /** Bind the physical copy before any of its chunks load, including during PREPARING. */
-    static void opened(ServerLevel level, String source) {
-        level.getDataStorage().computeIfAbsent(TYPE).bind(level.dimension().location().toString(), source);
+    static void opened(ServerLevel level, Map<String,String> mapping) {
+        level.getDataStorage().computeIfAbsent(TYPE).bind(level.dimension().location().toString(), mapping);
     }
-    SpawnerOccupants bind(String actual, String source) {
-        template = source;
+    SpawnerOccupants bind(String actual, Map<String,String> mapping) {
+        origins = Map.copyOf(mapping);
         return scope(actual);
     }
     void copiedEntity(net.minecraft.nbt.CompoundTag data) {
-        if (template != null && template.equals(data.getStringOr(CosmicSpawnerEntities.DIMENSION,"")))
-            data.putString(CosmicSpawnerEntities.DIMENSION,dimension);
+        // The mob may have crossed into the template's Nether before the snapshot.
+        var physical = origins.get(data.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        if (physical != null) data.putString(CosmicSpawnerEntities.DIMENSION,physical);
     }
     SpawnerOccupants scope(String actual) {
         // A physical run receives its own *copy* of ordinary slots from the matching snapshot.
         // An unrelated dimension's file can never populate the index.
         if (!actual.equals(dimension)) {
-            if (!dimension.equals(template)) {
+            if (!actual.equals(origins.get(dimension))) {
                 members.clear();
                 sources.clear();
             }

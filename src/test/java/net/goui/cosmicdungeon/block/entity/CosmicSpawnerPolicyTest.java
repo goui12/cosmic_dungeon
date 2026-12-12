@@ -292,7 +292,8 @@ class CosmicSpawnerPolicyTest {
         assertEquals(0, copy.count(a));
         assertEquals(0, copy.count(b));
         String physical = "cosmicdungeon:dungeon_instance_04_run_901";
-        var admitted = SpawnerOccupants.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().bind(physical,world);
+        var mapping = Map.of(world,physical,world+"_nether",physical+"_nether");
+        var admitted = SpawnerOccupants.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().bind(physical,mapping);
         assertEquals(1,admitted.count(a));
         assertEquals(1,admitted.count(b));
         var tag = new CompoundTag();
@@ -301,11 +302,18 @@ class CosmicSpawnerPolicyTest {
         admitted.copiedEntity(clone);
         assertEquals(physical,clone.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
         assertEquals(world,tag.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        var nether = new SpawnerOccupants().bind(physical+"_nether",mapping);
+        var traveler = tag.copy();
+        nether.copiedEntity(traveler);
+        assertEquals(physical,traveler.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        nether.copiedEntity(traveler);
+        assertEquals(physical,traveler.getStringOr(CosmicSpawnerEntities.DIMENSION,""));
+        assertEquals(0,nether.count(a));
         admitted.claim(a,first);
         assertEquals(1,admitted.count(a));
         admitted.release(first);
         var again = SpawnerOccupants.CODEC.parse(NbtOps.INSTANCE,
-                SpawnerOccupants.CODEC.encodeStart(NbtOps.INSTANCE,admitted).getOrThrow()).getOrThrow().bind(physical,world);
+                SpawnerOccupants.CODEC.encodeStart(NbtOps.INSTANCE,admitted).getOrThrow()).getOrThrow().bind(physical,mapping);
         assertEquals(0,again.count(a));
         assertEquals(1,again.count(b));
         assertEquals(1,slots.count(a));
