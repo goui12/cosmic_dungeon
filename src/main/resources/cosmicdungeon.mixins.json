@@ -58,6 +58,7 @@
     "D1CandleMixin",
     "VendorRemainderMixin",
     "RetiredD1StackMixin",
+    "PotionCapacityMixin",
     "ProtectedItemMenuMixin",
     "ProtectedItemDropMixin",
     "ProtectedItemDeathMixin",

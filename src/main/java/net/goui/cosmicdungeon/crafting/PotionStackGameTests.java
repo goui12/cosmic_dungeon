@@ -122,15 +122,31 @@ public final class PotionStackGameTests {
             menu.clicked(-999,AbstractContainerMenu.getQuickcraftMask(2,0),ClickType.QUICK_CRAFT,p);
             f.check(menu.getCarried().isEmpty()&&inventory.getItem(2).getCount()==3&&inventory.getItem(3).getCount()==3
                     &&inventory.getItem(4).getCount()==3,"Native drag divides nine across three slots");
-            menu.setCarried(splash(60));menu.clicked(37,0,ClickType.PICKUP,p);
-            f.check(inventory.getItem(1).getCount()==64&&menu.getCarried().isEmpty(),"Native merge reaches the bounded sixty-four limit");
+            menu.setCarried(splash(12));menu.clicked(37,0,ClickType.PICKUP,p);
+            f.check(inventory.getItem(1).getCount()==16&&menu.getCarried().isEmpty(),"Native merge reaches the bounded sixteen limit");
             menu.setCarried(splash(2));menu.clicked(37,0,ClickType.PICKUP,p);
-            f.check(inventory.getItem(1).getCount()==64&&menu.getCarried().getCount()==2,"Full stack cannot absorb or discard overflow");
+            f.check(inventory.getItem(1).getCount()==16&&menu.getCarried().getCount()==2,"Full stack cannot absorb or discard overflow");
             menu.setCarried(ItemStack.EMPTY);menu.clicked(38,40,ClickType.SWAP,p);
             f.check(inventory.getItem(2).isEmpty()&&p.getOffhandItem().getCount()==3,"Offhand swap preserves stack");
             menu.clicked(39,7,ClickType.SWAP,p);
             f.check(inventory.getItem(3).isEmpty()&&inventory.getItem(7).getCount()==3,"Number-key hotbar swap preserves stack");
 
+            f.clear();
+            var water = PotionContents.createItemStack(Items.POTION,Potions.WATER);
+            var thrownWater = PotionContents.createItemStack(Items.SPLASH_POTION,Potions.WATER);
+            f.check(water.getMaxStackSize()==99 && thrownWater.getMaxStackSize()==16
+                    && PotionContents.createItemStack(Items.LINGERING_POTION,Potions.POISON).getMaxStackSize()==16,
+                    "Only drinkable water bottles have 99 slots");
+            inventory.setItem(0,water.copyWithCount(98));
+            menu.setCarried(water.copyWithCount(2));menu.clicked(36,0,ClickType.PICKUP,p);
+            f.check(inventory.getItem(0).getCount()==99 && menu.getCarried().getCount()==1, "Water stops at 99");
+            menu.clicked(37,0,ClickType.PICKUP,p);
+            menu.clicked(36,1,ClickType.PICKUP,p);
+            f.check(inventory.getItem(0).getCount()==49 && menu.getCarried().getCount()==50, "Water splits without loss");
+            menu.clicked(36,0,ClickType.PICKUP,p);
+            var different = water.copy();
+            different.set(DataComponents.CUSTOM_NAME,Component.literal("Distinct"));
+            f.check(PotionOutputPlacement.cursor(water,different)==null, "Water names stay distinct");
             f.clear();inventory.setItem(9,splash(12));menu.clicked(9,0,ClickType.QUICK_MOVE,p);
             f.check(inventory.getItem(9).isEmpty()&&f.count(Items.SPLASH_POTION)==12
                     &&java.util.stream.IntStream.range(0,9).anyMatch(i->inventory.getItem(i).getCount()==12),
@@ -138,7 +154,7 @@ public final class PotionStackGameTests {
             f.clear();menu.setCarried(splash(11));menu.removed(p);
             f.check(menu.getCarried().isEmpty()&&f.count(Items.SPLASH_POTION)==11,"Normal menu close returns carried stack once");
             for(int slot=0;slot<inventory.getContainerSize();slot++)if(inventory.getItem(slot).is(Items.SPLASH_POTION))
-                f.check(inventory.getItem(slot).getMaxStackSize()==64,"Menu paths retain the native component");
+                f.check(inventory.getItem(slot).getMaxStackSize()==16,"Menu paths retain the native component");
         }
         h.succeed();
     }
@@ -215,13 +231,17 @@ public final class PotionStackGameTests {
         try(var f=new Fixture(h)) {
             var p=f.p;f.clear();p.setItemInHand(InteractionHand.MAIN_HAND,drink(3));
             p.setItemInHand(InteractionHand.MAIN_HAND,p.getMainHandItem().finishUsingItem(f.level,p));
-            f.check(p.getMainHandItem().getCount()==2&&p.getMainHandItem().getMaxStackSize()==64&&f.count(Items.GLASS_BOTTLE)==1,
+            f.check(p.getMainHandItem().getCount()==2&&p.getMainHandItem().getMaxStackSize()==16&&f.count(Items.GLASS_BOTTLE)==1,
                     "One drink consumes one potion and returns one empty bottle while preserving two");
             p.setItemInHand(InteractionHand.MAIN_HAND,p.getMainHandItem().finishUsingItem(f.level,p));
             f.check(p.getMainHandItem().getCount()==1&&f.count(Items.GLASS_BOTTLE)==2,"Second drink creates one additional bottle");
             p.setItemInHand(InteractionHand.MAIN_HAND,p.getMainHandItem().finishUsingItem(f.level,p));
             f.check(p.getMainHandItem().is(Items.GLASS_BOTTLE)&&f.count(Items.GLASS_BOTTLE)==3&&f.count(Items.POTION)==0,
                     "Last drink replaces the held item with exactly one bottle");
+            f.clear();p.setItemInHand(InteractionHand.MAIN_HAND,
+                    PotionContents.createItemStack(Items.POTION,Potions.WATER).copyWithCount(99));
+            p.setItemInHand(InteractionHand.MAIN_HAND,p.getMainHandItem().finishUsingItem(f.level,p));
+            f.check(p.getMainHandItem().getCount()==98 && f.count(Items.GLASS_BOTTLE)==1, "A full water stack returns exactly one bottle");
 
             f.clear();for(int i=0;i<36;i++)p.getInventory().setItem(i,new ItemStack(Items.DIAMOND,64));
             p.setItemInHand(InteractionHand.OFF_HAND,drink(2));int drops=f.drops().size();
@@ -232,9 +252,9 @@ public final class PotionStackGameTests {
             f.check(f.drops().size()==drops+1&&bottles.size()==1&&bottles.getFirst().getItem().getCount()==1,
                     "Full inventory drops exactly one physical remainder bottle");
 
-            f.clear();p.setItemInHand(InteractionHand.MAIN_HAND,splash(3));
+            f.clear();p.setItemInHand(InteractionHand.MAIN_HAND,splash(16));
             p.getMainHandItem().use(f.level,p,InteractionHand.MAIN_HAND);
-            f.check(p.getMainHandItem().getCount()==2&&f.projectiles().size()==1,"Main-hand throw consumes one and spawns one projectile");
+            f.check(p.getMainHandItem().getCount()==15&&f.projectiles().size()==1,"Main-hand throw consumes one and spawns one projectile");
             p.setItemInHand(InteractionHand.OFF_HAND,splash(2));p.getOffhandItem().use(f.level,p,InteractionHand.OFF_HAND);
             f.check(p.getOffhandItem().getCount()==1&&f.projectiles().size()==2,"Offhand throw consumes one and spawns one projectile");
             for(var projectile:f.projectiles())f.check(projectile.getItem().getCount()==1
@@ -247,28 +267,39 @@ public final class PotionStackGameTests {
 
     public static void custody(GameTestHelper h) {
         try(var f=new Fixture(h)) {
-            f.clear();var marked=splash(64);marked.set(DataComponents.CUSTOM_NAME,Component.literal("Saved potion stack"));
+            f.clear();
+            var water = PotionContents.createItemStack(Items.POTION,Potions.WATER).copyWithCount(99);
+            f.p.getInventory().setItem(0,water);
+            f.reload();
+            f.check(ItemStack.matches(water,f.p.getInventory().getItem(0)), "All 99 water bottles survive a player file reload");
+            f.clear();var marked=splash(64);marked.set(DataComponents.MAX_STACK_SIZE,64);marked.set(DataComponents.CUSTOM_NAME,Component.literal("Saved potion stack"));
             CustomData.update(DataComponents.CUSTOM_DATA,marked,t->t.putString("future_component","kept"));
             f.p.getInventory().setItem(0,marked);f.p.setItemInHand(InteractionHand.OFF_HAND,drink(12));
             var before=marked.copy();f.reload();
+            var old = f.p.getInventory().getItem(0).copy();
+            f.check(old.getMaxStackSize()==64, "Old stacks survive with no new headroom");
+            old.shrink(1);
+            f.check(old.getMaxStackSize()==63, "A depleted old stack cannot be topped back up");
+            old.setCount(15);
+            f.check(old.getMaxStackSize()==16, "The normal ceiling takes over after depletion");
             f.check(ItemStack.matches(before,f.p.getInventory().getItem(0))&&f.p.getOffhandItem().getCount()==12
-                    &&f.p.getOffhandItem().getMaxStackSize()==64,"Player file reload retains potion effects, count, cap, name and unknown data");
+                    &&f.p.getOffhandItem().getMaxStackSize()==16,"Player file reload retains potion effects, count, cap, name and unknown data");
             f.check(f.p.getPersistentData().getCompoundOrEmpty(ClassData.ROOT_TAG).getStringOr("future_stack_fixture","").equals("kept"),
                     "Unrelated future saved data survives");
 
             f.clear();for(int i=0;i<36;i++)f.p.getInventory().setItem(i,new ItemStack(Items.DIAMOND,64));
-            f.p.getInventory().setItem(0,splash(63));f.p.setItemInHand(InteractionHand.OFF_HAND,drink(2));
+            f.p.getInventory().setItem(0,splash(15));f.p.setItemInHand(InteractionHand.OFF_HAND,drink(2));
             var dropped=f.p.drop(splash(4),false);f.check(dropped!=null&&dropped.getItem().getCount()==4,"Manual drop keeps all four units");
             dropped.setNoPickUpDelay();dropped.setTarget(null);dropped.playerTouch(f.p);
-            f.check(f.p.getInventory().getItem(0).getCount()==64&&!dropped.isRemoved()&&dropped.getItem().getCount()==3,
+            f.check(f.p.getInventory().getItem(0).getCount()==16&&!dropped.isRemoved()&&dropped.getItem().getCount()==3,
                     "Nearly full inventory picks up exactly one and leaves three physical units");
             dropped.playerTouch(f.p);
-            f.check(dropped.getItem().getCount()==3&&f.p.getInventory().getItem(0).getCount()==64,"Repeated full-inventory pickup cannot duplicate or discard units");
+            f.check(dropped.getItem().getCount()==3&&f.p.getInventory().getItem(0).getCount()==16,"Repeated full-inventory pickup cannot duplicate or discard units");
             f.p.getInventory().setItem(1,ItemStack.EMPTY);dropped.playerTouch(f.p);
             f.check(dropped.isRemoved()&&f.p.getInventory().getItem(1).getCount()==3
                     &&ItemStack.isSameItemSameComponents(f.p.getInventory().getItem(1),splash(1)),
                     "Later room collects the original three units with all components");
-            f.reload();f.check(f.p.getInventory().getItem(0).getCount()==64&&f.p.getInventory().getItem(1).getCount()==3,
+            f.reload();f.check(f.p.getInventory().getItem(0).getCount()==16&&f.p.getInventory().getItem(1).getCount()==3,
                     "Physical pickup result survives another native save and reload");
         }
         h.succeed();

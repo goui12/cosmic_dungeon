@@ -241,7 +241,7 @@ public final class PotionCraftingGameTests {
                     "Second craft uses saved charges without requiring another powder");
             f.check(f.inventory(1).equals(donorBefore),"Own-first leaves consenting donors' identical materials untouched");
             f.reload(0);
-            f.check(f.p(0).getInventory().getItem(0).getCount()==2&&f.p(0).getInventory().getItem(0).getMaxStackSize()==64,
+            f.check(f.p(0).getInventory().getItem(0).getCount()==2&&f.p(0).getInventory().getItem(0).getMaxStackSize()==16,
                     "Repeated crafted outputs merge into one bounded stack and survive the actual owner save/reload");
 
             f.clear();f.potion(0,0,Items.POTION,Potions.AWKWARD);f.item(0,1,Items.GLISTERING_MELON_SLICE,1);f.item(0,2,Items.GUNPOWDER,1);
@@ -279,8 +279,8 @@ public final class PotionCraftingGameTests {
                     "Full crafter inventory rejects a shared recipe before material or fuel charge");
             f.unchanged(guarded,"Full output guard");f.check(f.charges(0)==12,"Full output does not debit remaining fuel");
             var nearlyFull=PotionStacks.crafted(PotionContents.createItemStack(Items.SPLASH_POTION,Potions.HEALING));
-            nearlyFull.setCount(63);f.p(0).getInventory().setItem(0,nearlyFull);
-            f.check(PotionCrafting.craft(f.p(0),f.run,healing)&&f.p(0).getInventory().getItem(0).getCount()==64&&f.charges(0)==9,
+            nearlyFull.setCount(15);f.p(0).getInventory().setItem(0,nearlyFull);
+            f.check(PotionCrafting.craft(f.p(0),f.run,healing)&&f.p(0).getInventory().getItem(0).getCount()==16&&f.charges(0)==9,
                     "One shared craft fills exactly the last compatible stack space");
             f.healing(1,1);guarded=f.images();
             f.check(!PotionCrafting.craft(f.p(0),f.run,healing)&&f.charges(0)==9,
@@ -395,7 +395,7 @@ public final class PotionCraftingGameTests {
             var before=f.images();int charges=f.charges(0);
             f.check(!PotionCrafting.craft(f.p(0),f.run,healing,false)&&f.charges(0)==charges,"Mismatched cursor cannot debit any owner");
             f.unchanged(before,"Mismatched cursor is atomic");
-            var full=PotionStacks.crafted(PotionContents.createItemStack(Items.SPLASH_POTION,Potions.HEALING));full.setCount(64);
+            var full=PotionStacks.crafted(PotionContents.createItemStack(Items.SPLASH_POTION,Potions.HEALING));full.setCount(16);
             f.p(0).inventoryMenu.setCarried(full);
             f.check(!PotionCrafting.craft(f.p(0),f.run,healing,false)&&f.charges(0)==charges,"Full cursor cannot debit ingredients/fuel");
             f.unchanged(before,"Full cursor is atomic");
