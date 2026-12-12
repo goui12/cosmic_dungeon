@@ -288,16 +288,28 @@ public final class PotionCraftingGameTests {
             f.unchanged(guarded,"Full stack never consumes donor ingredients");
 
             f.clear();
+            int priorVenefexFuel = f.charges(1);
             for(int owner=0;owner<2;owner++) {
                 f.classId(owner,owner==0?"theurgist":"venefex");f.potion(owner,0,Items.POTION,Potions.WATER);
                 f.item(owner,1,Items.NETHER_WART,1);f.item(owner,2,Items.TURTLE_HELMET,1);
-                f.check(PotionCrafting.craft(f.p(owner),f.run,"minecraft:turtle_master_drinkable"),"Both approved classes can craft drinkable Turtle Master");
+                if (owner==1) {
+                    var images=f.images();
+                    for (var forbidden : List.of("minecraft:infested_splash","minecraft:turtle_master_drinkable",
+                            "minecraft:strong_turtle_master_drinkable","minecraft:long_turtle_master_drinkable")) {
+                        f.check(!PotionCrafting.craft(f.p(owner), f.run, forbidden), "Venefex recipe excluded on server");
+                        f.check(PotionCrafting.view(f.p(owner), 1).entries().stream().noneMatch(e->e.targetId().equals(forbidden)),
+                                "Venefex recipe excluded from selector");
+                    }
+                    f.unchanged(images, "Denied Venefex crafts keep all materials");
+                    continue;
+                }
+                f.check(PotionCrafting.craft(f.p(owner),f.run,"minecraft:turtle_master_drinkable"),"Theurgist keeps drinkable Turtle Master");
                 f.check(ChopTravelRecovery.inventory(f.p(owner)).stream().anyMatch(s->s.is(Items.POTION)&&s.get(DataComponents.POTION_CONTENTS)!=null
                         &&s.get(DataComponents.POTION_CONTENTS).potion().map(p->p.is(Potions.TURTLE_MASTER)).orElse(false)),
                         "Mixed result is native drinkable Turtle Master");
                 f.check(!PotionCrafting.craft(f.p(owner),f.run,"minecraft:turtle_master_splash"),"Neither class can craft splash Turtle Master");
             }
-            f.check(f.charges(0)==7&&f.charges(1)==15,"Turtle Master charges water-to-Awkward and helmet steps only");
+            f.check(f.charges(0)==7&&f.charges(1)==priorVenefexFuel,"Turtle Master charges water-to-Awkward and helmet steps only");
         }
         h.succeed();
     }

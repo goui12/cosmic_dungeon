@@ -53,7 +53,8 @@ public final class PotionCrafting {
         var stock = stock(player, run, false); var planner = catalog.selection();
         var choice = planner.choose(targetId, stock.own(), fuel.charges());
         if (choice == null) choice = planner.choose(targetId, stock.pooled(), fuel.charges());
-        return new Offer(planner.capacity(targetId, stock.own(), fuel.charges()), planner.capacity(targetId, stock.pooled(), fuel.charges()),
+        var counts = planner.capacities(targetId, stock.own(), stock.pooled(), fuel.charges());
+        return new Offer(counts.own(), counts.shared(),
                 fuel, choice == null ? 0 : choice.fuel().steps(), choice == null ? 0 : choice.fuel().powders());
     }
     private static SharedCrafting.Recipe recipe(ServerPlayer player, long expected, String targetId, boolean cursor) {
@@ -121,12 +122,16 @@ public final class PotionCrafting {
         if (choice != null) {
             String input = PotionRecipeSelection.inputKey(choice.option().route());
             materials.add(material(input, choice.requirements().get(input), ownStock, pooledStock));
-            for (var key : new TreeSet<>(choice.requirements().keySet())) if (!key.equals(input))
+            var order = new LinkedHashSet<String>();
+            for (var ingredient : choice.option().route().ingredients()) order.add(PotionRecipeSelection.itemKey(ingredient));
+            if (choice.fuel().powders() > 0) order.add(PotionRecipeSelection.itemKey(net.minecraft.world.item.Items.BLAZE_POWDER));
+            for (var key : order)
                 materials.add(material(key, choice.requirements().get(key), ownStock, pooledStock));
         }
+        var counts = planner.capacities(target.id(), ownStock, pooledStock, charges);
         return new net.goui.cosmicdungeon.network.PotionCraftPayloads.Entry(target.id(),
                 PotionStacks.crafted(PotionContents.createItemStack(target.container(), target.potion())),
-                planner.capacity(target.id(), ownStock, charges), planner.capacity(target.id(), pooledStock, charges),
+                counts.own(), counts.shared(),
                 choice == null ? 0 : choice.fuel().steps(), choice == null ? 0 : choice.fuel().powders(), materials);
     }
     private static net.goui.cosmicdungeon.network.PotionCraftPayloads.Material material(String key, int needed,
