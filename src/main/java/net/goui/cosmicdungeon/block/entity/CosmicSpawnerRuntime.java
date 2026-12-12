@@ -64,8 +64,12 @@ final class CosmicSpawnerRuntime {
                 data.getEquipment().ifPresent(mob::equip);
             }
             // Apply actual size/equipment before testing the complete entity/passenger bounds.
+            if (!entity.getSelfAndPassengers().allMatch(part ->
+                    CosmicSpawnerEntities.assignFresh(part, owner.oneShotSpawnTag(), level))) {
+                owner.deferPlacement(level.getGameTime());
+                return;
+            }
             entity.getSelfAndPassengers().forEach(part -> {
-                part.addTag(owner.oneShotSpawnTag());
                 CosmicSpawnerSpawnDefaults.applyIfNeeded(part);
                 owner.maintainTaggedEntity(part);
                 if (!part.getPersistentData().contains(CosmicSpawnerEntityIntrinsicDropData.ROOT_KEY))

@@ -1,32 +1,57 @@
 package net.goui.cosmicdungeon.block.entity;
 
-import net.minecraft.nbt.*;
 import java.util.Objects;
+import net.minecraft.nbt.*;
 
-/** Adds provenance to a copy; authored persistent data, equipment and all other NBT survive. */
+/** A copied spawn description is a template. Only the emitting block can supply its origin. */
 public final class CosmicSpawnDataRules {
-    private CosmicSpawnDataRules(){}
+    private CosmicSpawnDataRules() {}
+
     public static boolean canTag(CompoundTag original) {
-        Tag raw=original.get("Tags");
-        if(raw==null)return true;
-        if(!(raw instanceof ListTag list))return false;
-        for(Tag value:list)if(!(value instanceof StringTag))return false;
+        if (original.contains("Tags")) {
+            if (!(original.get("Tags") instanceof ListTag list)) return false;
+            int authored = 0;
+            for (Tag value : list) {
+                if (!(value instanceof StringTag)) return false;
+                if (CosmicSpawnerEntities.position(value.asString().orElse("")) == null) authored++;
+            }
+            // Minecraft bounds entity tags. Do not evict an authored tag to make space.
+            if (authored >= 1024) return false;
+        }
+        if (!original.contains("Passengers")) return true;
+        if (!(original.get("Passengers") instanceof ListTag children)) return false;
+        for (Tag child : children)
+            if (!(child instanceof CompoundTag passenger) || !canTag(passenger)) return false;
         return true;
     }
-    public static CompoundTag tagged(CompoundTag original,String marker,String fallbackEntity) {
-        var copy=original.copy();
-        if(!copy.contains("id")&&fallbackEntity!=null)copy.putString("id",fallbackEntity);
-        Tag raw=copy.get("Tags");
-        if(raw!=null&&!(raw instanceof ListTag))
-            return copy; // Preserve malformed evidence; do not invent qualifying provenance.
-        var tags=raw instanceof ListTag list?list.copy():new ListTag();
-        boolean found=false;
-        for(Tag value:tags) {
-            if(!(value instanceof StringTag))return copy;
-            if(value.asString().orElse("").equals(marker))found=true;
-        }
-        if(!found)tags.add(StringTag.valueOf(Objects.requireNonNull(marker)));
-        copy.put("Tags",tags);
+
+    public static CompoundTag tagged(CompoundTag original, String marker, String fallbackEntity) {
+        var copy = original.copy();
+        if (!canTag(copy)) return copy;
+        if (!copy.contains("id") && fallbackEntity != null) copy.putString("id", fallbackEntity);
+        replaceOrigin(copy, Objects.requireNonNull(marker));
         return copy;
+    }
+
+    /** Only call on detached configurations. Files, current choices and weighted alternatives carry no source address. */
+    public static void detach(CompoundTag config) {
+        detachChoice(config.getCompoundOrEmpty("SpawnData"));
+        for (Tag choice : config.getListOrEmpty("SpawnPotentials"))
+            if (choice instanceof CompoundTag row) detachChoice(row.getCompoundOrEmpty("data"));
+    }
+
+    private static void detachChoice(CompoundTag choice) {
+        var entity = choice.getCompoundOrEmpty("entity");
+        if (canTag(entity)) replaceOrigin(entity, null);
+    }
+
+    private static void replaceOrigin(CompoundTag mob, String marker) {
+        var tags = mob.getListOrEmpty("Tags");
+        tags.removeIf(value -> CosmicSpawnerEntities.position(value.asString().orElse("")) != null);
+        if (marker != null) {
+            tags.add(StringTag.valueOf(marker));
+            mob.put("Tags", tags);
+        }
+        for (Tag child : mob.getListOrEmpty("Passengers")) replaceOrigin((CompoundTag) child, marker);
     }
 }

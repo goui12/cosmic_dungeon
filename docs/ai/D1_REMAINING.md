@@ -2,7 +2,9 @@
 
 Batch 1 covers [spawner save compatibility](../releases/fragments/cd19-01-spawner-compat.md). GitHub and CurseForge Alpha publication requires a verified tag and receipt. No Alpha updates Goggins or the server.
 
-After this batch, 16 Alphas remain. Batches 2–6 cover ownership, bosses and caps, editing and keys, effects, and previews. Batches 7–9 cover region rules, recording and rendering. Batches 10–13 cover hats, Dragoon repairs, assets and minimap. Batches 14–17 cover stacking, recipes, combat and integration. Batch 18 audits all of them, requires licensed acceptance on the unpublished candidate, then releases 1.9.0 and delivers the official files.
+Batch 2 covers [independent origins and conflicting legacy tags](../releases/fragments/cd19-02-spawner-ownership.md). Manual Tater/Tot, WorldEdit and ten-copy checks remain in testing.
+
+After this batch, 15 Alphas remain. Batches 3–6 cover bosses and caps, editing and keys, effects, and previews. Batches 7–9 cover region rules, recording and rendering. Batches 10–13 cover hats, Dragoon repairs, assets and minimap. Batches 14–17 cover stacking, recipes, combat and integration. Batch 18 audits all of them, requires licensed acceptance on the unpublished candidate, then releases 1.9.0 and delivers the official files.
 
 **Testing** — Open an older development world, visit a previously unloaded chunk, save and reopen twice. Check weighted choices, names, gear, delay and loot. Run an instance from an unchanged template. Check a copied unsupported record for a warning and lossless saves.
 
