@@ -150,6 +150,11 @@ public final class CosmicSpawnerGameTests {
                     f.check(!regions.allows(exposed, f.level, flag) && regions.allows(wall, f.level, flag),
                             "Only affected cells use the environmental default for " + flag);
                 }
+                var inward = new BlockEvent.FluidPlaceBlockEvent(f.level, exposed, wall, Blocks.FIRE.defaultBlockState());
+                var outward = new BlockEvent.FluidPlaceBlockEvent(f.level, wall, exposed, Blocks.FIRE.defaultBlockState());
+                NeoForge.EVENT_BUS.post(inward);
+                NeoForge.EVENT_BUS.post(outward);
+                f.check(inward.isCanceled() && !outward.isCanceled(), "Lava ignition uses the destination region");
                 var affected = new java.util.ArrayList<>(List.of(exposed, wall));
                 var terrain = new net.minecraft.world.level.ServerExplosion(f.level, null, null, null, shot.position(), 3,
                         false, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);

@@ -60,6 +60,12 @@ public final class RegionEnvironment {
                 && !allows(level, event.getPos(), "mobgrief")) event.setCanceled(true);
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void lava(BlockEvent.FluidPlaceBlockEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && event.getNewState().is(net.minecraft.tags.BlockTags.FIRE)
+                && !allows(level, event.getPos(), "spread")) event.setCanceled(true);
+    }
+
     @SubscribeEvent public static void trample(BlockEvent.FarmlandTrampleEvent event) {
         if (event.getEntity() instanceof Mob && !(event.getEntity() instanceof net.minecraft.world.entity.monster.EnderMan) && event.getLevel() instanceof ServerLevel level
                 && !allows(level, event.getPos(), "mobgrief")) event.setCanceled(true);
