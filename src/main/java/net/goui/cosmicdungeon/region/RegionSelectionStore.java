@@ -24,6 +24,11 @@ public final class RegionSelectionStore {
     }
 
     public static Result setPos1(Player player, ResourceKey<Level> dimension, BlockPos pos) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)
+                || !net.goui.cosmicdungeon.auth.AccessPolicy.isDeveloper(sp)) {
+            clear(player);
+            return Result.fail("Region tools require Developer rank.");
+        }
         final String dimId = dimension.location().toString();
 
         Selection sel = SELECTIONS.computeIfAbsent(player.getUUID(), id -> new Selection(dimId, null, null));
@@ -40,6 +45,11 @@ public final class RegionSelectionStore {
     }
 
     public static Result setPos2(Player player, ResourceKey<Level> dimension, BlockPos pos) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)
+                || !net.goui.cosmicdungeon.auth.AccessPolicy.isDeveloper(sp)) {
+            clear(player);
+            return Result.fail("Region tools require Developer rank.");
+        }
         final String dimId = dimension.location().toString();
 
         Selection sel = SELECTIONS.computeIfAbsent(player.getUUID(), id -> new Selection(dimId, null, null));

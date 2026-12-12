@@ -33,7 +33,7 @@ public final class RegionCommand {
     private RegionCommand() {}
 
     private static final String[] KNOWN_FLAGS = new String[] {
-            "place", "break", "interact", "explode", "mobgrief", "spread", "burn"
+            "place", "break", "interact", "containers", "doors", "redstone", "spawners", "explode", "mobgrief", "spread", "burn"
     };
 
     private static final String[] PLACE_EXCEPTIONS = new String[] { "torch", "ladder", "water" };
@@ -46,8 +46,7 @@ public final class RegionCommand {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("region")
                 .requires(src -> {
                     ServerPlayer p = src.getPlayer();
-                    if (p == null) return true; // console allowed (canonical)
-                    return AccessPolicy.isDeveloper(p);
+                    return p != null && AccessPolicy.isDeveloper(p);
                 });
 
         root.then(buildWandCommand());
@@ -164,14 +163,20 @@ public final class RegionCommand {
                         return 0;
                     }
 
-                    ctx.getSource().sendSuccess(
-                            () -> Component.literal("Regions at your position (" + regions.size() + "):").withStyle(ChatFormatting.GRAY),
-                            false
-                    );
-                    for (RegionRegistryData.Region r : regions) {
-                        sendRegionInfo(ctx.getSource(), r);
+                    var winner = data.effectiveRegionFromList(regions);
+                    player.sendSystemMessage(Component.literal("Effective region  " + winner.name()
+                            + "  (" + regions.size() + " matches)").withStyle(ChatFormatting.GOLD));
+                    for (String scope : java.util.List.of("place", "break")) {
+                        for (String ex : "place".equals(scope) ? PLACE_EXCEPTIONS : BREAK_EXCEPTIONS) {
+                            var resolved = data.resolveExceptionBool(winner, exceptionFlagKey(scope, ex), "torch".equals(ex));
+                            String source = resolved.fromRegion() == null ? "default" : resolved.fromRegion();
+                            String result = resolved.source() == RegionRegistryData.ValueSource.DEFAULT && !resolved.value()
+                                    ? "general rule" : resolved.value() ? "allow" : "deny";
+                            player.sendSystemMessage(Component.literal(scope + " " + ex + "  " + result + "  (" + source + ")")
+                                    .withStyle(ChatFormatting.GRAY));
+                        }
                     }
-                    return 1;
+                    return uiFlagListForRegion(ctx.getSource(), data, winner, "/region here", true);
                 });
     }
 
@@ -553,25 +558,14 @@ public final class RegionCommand {
 
         RegionRegistryData data = RegionRegistryData.get(level);
 
-        boolean ok = data.create(name, selDim, p1.get(), p2.get());
-        if (!ok) {
-            if (data.exists(name)) {
-                src.sendFailure(Component.literal("Region already exists: " + name).withStyle(ChatFormatting.RED));
-            } else {
-                src.sendFailure(Component.literal("Failed to create region: " + name).withStyle(ChatFormatting.RED));
-            }
+        String copiedFrom = rawCopySource == null ? null : normalizeName(rawCopySource);
+        if (copiedFrom != null && !data.exists(copiedFrom)) {
+            src.sendFailure(Component.literal("Unknown copy source " + copiedFrom + ". No region created."));
             return 0;
         }
-
-        String copiedFrom = null;
-        if (rawCopySource != null && !rawCopySource.isBlank()) {
-            copiedFrom = normalizeName(rawCopySource);
-            if (!data.exists(copiedFrom)) {
-                src.sendFailure(Component.literal("Source region not found for copy: " + copiedFrom).withStyle(ChatFormatting.RED));
-                src.sendFailure(Component.literal("Region '" + name + "' was still created without copied flags.").withStyle(ChatFormatting.YELLOW));
-            } else if (!data.copyFlags(name, copiedFrom)) {
-                src.sendFailure(Component.literal("Failed to copy flags from '" + copiedFrom + "'.").withStyle(ChatFormatting.RED));
-            }
+        if (!data.createWithFlags(name, selDim, p1.get(), p2.get(), copiedFrom)) {
+            src.sendFailure(Component.literal(data.exists(name) ? "Region already exists " + name : "Failed to create region " + name));
+            return 0;
         }
 
         String parent = data.getParentName(name);
@@ -687,7 +681,7 @@ public final class RegionCommand {
         }
 
         for (String key : KNOWN_FLAGS) {
-            RegionRegistryData.ResolvedBool resolved = data.resolveFlagBool(r, key, false);
+            RegionRegistryData.ResolvedBool resolved = data.rule(r, key);
 
             boolean allowSelected = resolved.value();
             boolean denySelected = !allowSelected;
@@ -711,6 +705,8 @@ public final class RegionCommand {
 
             line = line.append(Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY))
                     .append(sourcePill(resolved.source()));
+            if (resolved.fromRegion() != null)
+                line.append(Component.literal(" " + resolved.fromRegion()).withStyle(ChatFormatting.GRAY));
 
             if (resolved.source() == RegionRegistryData.ValueSource.OVERRIDDEN) {
                 line = line.append(Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY))
@@ -790,6 +786,8 @@ public final class RegionCommand {
                     .append(clickPill("[DENY]", denySelected ? ChatFormatting.RED : ChatFormatting.GRAY, denyCmd))
                     .append(Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY))
                     .append(sourcePill(resolved.source()));
+            if (resolved.fromRegion() != null)
+                line.append(Component.literal(" " + resolved.fromRegion()).withStyle(ChatFormatting.GRAY));
 
             if (resolved.source() == RegionRegistryData.ValueSource.OVERRIDDEN) {
                 line = line.append(Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY))
@@ -950,7 +948,7 @@ public final class RegionCommand {
     private static boolean isKnownFlag(String key) {
         if (key == null) return false;
         return switch (key) {
-            case "place", "break", "interact", "explode", "mobgrief", "spread", "burn" -> true;
+            case "place", "break", "interact", "containers", "doors", "redstone", "spawners", "explode", "mobgrief", "spread", "burn" -> true;
             case "build" -> true; // legacy support
             default -> false;
         };

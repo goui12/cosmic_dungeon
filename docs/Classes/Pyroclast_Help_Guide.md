@@ -8,7 +8,7 @@ Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderb
 
 Authored D1 Cinderbite and Cindermaul retain their supported abilities. Their enhanced explosions affect eligible enemies, respect obstruction, and do not damage terrain. Actual damage follows the server configuration. Sword, bow, and crossbow skills progress passively. Renaming an ordinary item does not grant a class ability.
 
-Boss-mode Cosmic Spawners survive Pyroclast fireworks, including rockets fired by hires. Exposed ordinary Cosmic Spawners can still break.
+Boss-mode Cosmic Spawners survive Pyroclast fireworks, including rockets fired by hires. Exposed ordinary Cosmic Spawners can still break in areas with protected terrain. A region can separately forbid spawner destruction, including rockets fired by hires.
 
 ## Shared rules and controls
 
@@ -16,4 +16,4 @@ See the [current player guide](../PLAYER_GUIDE.md) for party sharing, crafting/f
 
 Hired mercenaries follow the shared [participation and healing rules](Signature_Skills_and_Controls.md#mercenary-participation-and-healing). At 30 unassisted kills from one spawner they warn, and at 40 refuse its enemies until a player walks and joins that fight or a party player dies. This includes owned wolves and secondary attacks.
 
-Breaking an exposed ordinary Cosmic Spawner with your rocket or a hired Pyroclast’s rocket still counts toward destruction credit. The block drops no experience bottles or spawner item. Boss spawners resist these explosions.
+When the region permits it, breaking an exposed ordinary Cosmic Spawner with your rocket or a hired Pyroclast’s rocket counts toward destruction credit. The block drops no experience bottles or spawner item. Boss spawners resist these explosions.

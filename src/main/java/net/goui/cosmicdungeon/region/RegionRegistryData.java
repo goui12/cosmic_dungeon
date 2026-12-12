@@ -128,11 +128,17 @@ public final class RegionRegistryData extends SavedData {
         String parent = pickDefaultParentForNewRegion(dimensionId, min, max);
 
         Map<String, String> initialFlags = new HashMap<>();
-        initialFlags.put("interact", "true"); // default: /region flag interact allow on new regions
+        if (parent == null) initialFlags.put("interact", "true");
 
         regionsByName.put(name, new Region(name, dimensionId, min, max, initialFlags, parent, order));
         this.setDirty();
         return true;
+    }
+
+    public boolean createWithFlags(String name, String dimensionId, BlockPos a, BlockPos b, @Nullable String source) {
+        if (source != null && !exists(source)) return false;
+        if (!create(name, dimensionId, a, b)) return false;
+        return source == null || copyFlags(name, source);
     }
 
     public boolean delete(String name) {
@@ -217,38 +223,34 @@ public final class RegionRegistryData extends SavedData {
     }
 
     private String pickDefaultParentForNewRegion(String dimId, BlockPos newMin, BlockPos newMax) {
-        Region best = null;
-
-        for (Region existing : regionsByName.values()) {
-            if (!dimId.equals(existing.dimensionId())) continue;
-            if (!overlaps(existing.min(), existing.max(), newMin, newMax)) continue;
-
-            if (best == null || existing.createdOrder() < best.createdOrder()) {
-                best = existing;
-            }
-        }
-
-        return best == null ? null : best.name();
+        return regionsByName.values().stream()
+                .filter(r -> dimId.equals(r.dimensionId()) && contains(r, newMin) && contains(r, newMax))
+                .min(Comparator.comparingLong(RegionRegistryData::volume)
+                        .thenComparing(Comparator.comparingLong(Region::createdOrder).reversed())
+                        .thenComparing(Region::name))
+                .map(Region::name).orElse(null);
     }
 
-    private static boolean overlaps(BlockPos aMinP, BlockPos aMaxP, BlockPos bMinP, BlockPos bMaxP) {
-        int aMinX = Math.min(aMinP.getX(), aMaxP.getX());
-        int aMaxX = Math.max(aMinP.getX(), aMaxP.getX());
-        int aMinY = Math.min(aMinP.getY(), aMaxP.getY());
-        int aMaxY = Math.max(aMinP.getY(), aMaxP.getY());
-        int aMinZ = Math.min(aMinP.getZ(), aMaxP.getZ());
-        int aMaxZ = Math.max(aMinP.getZ(), aMaxP.getZ());
+    /** Defaults are resolved at use time so older region files keep explicit values. */
+    public ResolvedBool rule(Region region, String key) {
+        return resolveFlagBool(region, key, switch (key) {
+            case "containers", "doors", "redstone", "spawners" -> true;
+            default -> false;
+        });
+    }
 
-        int bMinX = Math.min(bMinP.getX(), bMaxP.getX());
-        int bMaxX = Math.max(bMinP.getX(), bMaxP.getX());
-        int bMinY = Math.min(bMinP.getY(), bMaxP.getY());
-        int bMaxY = Math.max(bMinP.getY(), bMaxP.getY());
-        int bMinZ = Math.min(bMinP.getZ(), bMaxP.getZ());
-        int bMaxZ = Math.max(bMinP.getZ(), bMaxP.getZ());
+    public boolean allows(BlockPos pos, ServerLevel level, String key) {
+        var matches = regionsAt(level, pos);
+        return matches.isEmpty() || rule(effectiveRegionFromList(matches), key).value();
+    }
 
-        return aMaxX >= bMinX && bMaxX >= aMinX
-                && aMaxY >= bMinY && bMaxY >= aMinY
-                && aMaxZ >= bMinZ && bMaxZ >= aMinZ;
+    /** An explicit exception wins over a general grant and a shared block allowlist. */
+    public boolean blockRule(Region region, String scope, @Nullable String exception, boolean listed) {
+        if (exception != null) {
+            var decision = resolveExceptionBool(region, scope + ".ex." + exception, "torch".equals(exception));
+            if (decision.source() != ValueSource.DEFAULT || decision.value()) return decision.value();
+        }
+        return listed || rule(region, scope).value();
     }
 
     /* -------------------- Query helpers -------------------- */

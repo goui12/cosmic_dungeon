@@ -50,7 +50,7 @@ final class CosmicSpawnerFireworks {
         }
         if (candidates.isEmpty()) return;
         var affected = new ArrayList<>(candidates);
-        NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(level, explosion, new ArrayList<>(), affected));
+        net.goui.cosmicdungeon.protection.RegionEnvironment.postSpawnerDetonation(new ExplosionEvent.Detonate(level, explosion, new ArrayList<>(), affected));
         // Event vetoes are honored; event-added terrain/duplicates cannot expand this ability's allowlist.
         for (BlockPos pos : new LinkedHashSet<>(affected)) {
             if (!candidates.contains(pos) || !level.hasChunkAt(pos) || !level.mayInteract(actor,pos)

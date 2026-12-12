@@ -2,6 +2,10 @@
 package net.goui.cosmicdungeon.region;
 
 import net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots;
+import net.goui.cosmicdungeon.auth.AccessPolicy;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.goui.cosmicdungeon.network.ModNetwork;
 import net.goui.cosmicdungeon.network.payload.RegionLookAllPayload;
 import net.goui.cosmicdungeon.network.payload.RegionLookAllRequestPayload;
@@ -20,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+@net.neoforged.fml.common.EventBusSubscriber(modid = "cosmicdungeon")
 public final class RegionLookServer {
     private RegionLookServer() {}
 
@@ -33,9 +38,29 @@ public final class RegionLookServer {
      */
     private static final Set<UUID> ACTIVE_ALL = ConcurrentHashMap.newKeySet();
 
+    private static void clear(ServerPlayer p, boolean notify) {
+        RegionSelectionStore.clear(p);
+        if (ACTIVE_SINGLE.remove(p.getUUID()) != null && notify)
+            ModNetwork.sendTo(p, new RegionLookPayload(false, "", p.level().dimension(), BlockPos.ZERO, BlockPos.ZERO));
+        if (ACTIVE_ALL.remove(p.getUUID()) && notify)
+            ModNetwork.sendTo(p, new RegionLookAllPayload(false, p.level().dimension(), java.util.List.of()));
+    }
+
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) clear(p, false);
+    }
+    @SubscribeEvent public static void changed(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) clear(p, true);
+    }
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post e) {
+        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 10 == 0
+                && (ACTIVE_ALL.contains(p.getUUID()) || ACTIVE_SINGLE.containsKey(p.getUUID())
+                    || RegionSelectionStore.get(p).isPresent()) && !AccessPolicy.isDeveloper(p)) clear(p, true);
+    }
+
     public static void toggle(ServerPlayer player, String regionNameRaw) {
         if (player == null) return;
-        if (player.level().isClientSide()) return;
+        if (!AccessPolicy.isDeveloper(player)) { clear(player, true); return; }
 
         // Turning on single look should turn off "all"
         ACTIVE_ALL.remove(player.getUUID());
@@ -81,7 +106,7 @@ public final class RegionLookServer {
 
     public static void toggleAll(ServerPlayer player) {
         if (player == null) return;
-        if (player.level().isClientSide()) return;
+        if (!AccessPolicy.isDeveloper(player)) { clear(player, true); return; }
 
         UUID id = player.getUUID();
 
@@ -110,7 +135,7 @@ public final class RegionLookServer {
     /** Called by server payload handler when client wants refresh based on render distance. */
     public static void refreshAllFor(ServerPlayer player, RegionLookAllRequestPayload req) {
         if (player == null) return;
-        if (player.level().isClientSide()) return;
+        if (!AccessPolicy.isDeveloper(player)) { clear(player, true); return; }
 
         UUID id = player.getUUID();
         if (!ACTIVE_ALL.contains(id)) {
@@ -126,7 +151,7 @@ public final class RegionLookServer {
         }
 
         int radius = clamp(req.radiusChunks(), 2, 32);
-        sendAllSnapshot(player, level, req.dimension(), req.centerChunkX(), req.centerChunkZ(), radius);
+        sendAllSnapshot(player, level, req.dimension(), player.chunkPosition().x, player.chunkPosition().z, radius);
     }
 
     private static void sendAllSnapshot(ServerPlayer player, ServerLevel level, ResourceKey<Level> dim,
