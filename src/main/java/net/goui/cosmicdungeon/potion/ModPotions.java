@@ -14,6 +14,11 @@ public final class ModPotions {
     public static final List<DeferredHolder<Potion,Potion>> VITALITY=VitalityPotions.RANKS.stream()
             .map(rank->POTIONS.register(rank.id(),()->new Potion("cosmicdungeon."+rank.id(),
                     new MobEffectInstance(ModMobEffects.VITALITY,VitalityPotions.DURATION,rank.amplifier())))).toList();
+    public static final String THROWABLE_HARM_ID = "cosmicdungeon:throwable_harm_splash";
+    // Instant Damage II is exactly twice the native direct potency of ordinary Harming.
+    public static final DeferredHolder<Potion,Potion> THROWABLE_HARM = POTIONS.register("throwable_harm",
+            () -> new Potion("cosmicdungeon.throwable_harm",
+                    new MobEffectInstance(net.minecraft.world.effect.MobEffects.INSTANT_DAMAGE,1,1)));
     private ModPotions(){}
     public static void register(IEventBus bus){POTIONS.register(bus);}
 }

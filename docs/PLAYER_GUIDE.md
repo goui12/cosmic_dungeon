@@ -42,6 +42,10 @@ Wear one block in the skull-marked **Hat** slot between your character preview a
 
 Inside an active Dungeon 1 run, a **Theurgist** or **Venefex** opens inventory to the always-visible **Potions** list on its right. Theurgists craft beneficial vanilla-brewable splash potions; Venefex craft harmful ones. Theurgists alone can craft mixed-effect **drinkable Turtle Master**. Its splash and lingering forms are not offered. Luck has no vanilla brewing recipe and is not a craft tile. Existing potions remain usable/tradable according to their item rules even when absent from this palette.
 
+**Throwable Potion of Harm** uses the same recipe and fuel as regular Splash Harming. Aim directly at one enemy. A hit has twice the base power of Harming I. A miss has no effect. Harming heals undead enemies.
+
+**Splash Poison** reaches visible enemies up to eight blocks from impact, including above or below you. Walls block it. Allies and neutral bystanders are safe. The rule covers ordinary, extended and strong Poison thrown by players or hires. Custom mixtures keep their original behavior.
+
 Each legal Normal, Strong, and Extended variant has its own labeled row. Scroll with the mouse wheel or drag the scrollbar. Recipes stay visible as disabled previews outside a dungeon. Hover a row for its potion effects and availability explanation:
 
 | Tile | Meaning |

@@ -104,6 +104,8 @@ public final class DungeonInstanceGameTests {
         suite.add(id("cosmic_spawner_mercenary"),net.goui.cosmicdungeon.playerclass.d1.CosmicSpawnerGameTests::mercenary);
         suite.add(id("cosmic_spawner_warning"),net.goui.cosmicdungeon.playerclass.d1.CosmicSpawnerGameTests::warning);
         suite.add(id("dragoon_portable_anvil"), net.goui.cosmicdungeon.playerclass.d1.DragoonAnvilGameTests::repair);
+        suite.add(id("venefex_splash_poison"), net.goui.cosmicdungeon.playerclass.skill.VenefexCombatGameTests::splashPoison);
+        suite.add(id("venefex_throwable_harm"), h -> net.goui.cosmicdungeon.playerclass.skill.VenefexCombatGameTests.throwableHarm(h,net.goui.cosmicdungeon.potion.ModPotions.THROWABLE_HARM_ID));
         suite.add(id("d1_retired_saved_stacks"), net.goui.cosmicdungeon.item.RetiredStackGameTests::legacy);
         suite.add(id("spawner_editor_sessions"),net.goui.cosmicdungeon.playerclass.d1.SpawnerEditorGameTests::sessions);
         suite.add(id("spawner_editor_access"),net.goui.cosmicdungeon.playerclass.d1.SpawnerEditorGameTests::access);

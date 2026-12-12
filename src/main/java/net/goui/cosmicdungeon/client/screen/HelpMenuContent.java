@@ -405,6 +405,8 @@ public final class HelpMenuContent {
 
     public static final Page VENEFEX = page("class.venefex", "Venefex", true, List.of(
             HelpBlock.heading("Poison and Pressure"),
+            HelpBlock.bullet("Throwable Potion of Harm costs the same as Splash Harming. A direct hit has twice its base power. A miss has no effect and undead enemies heal."),
+            HelpBlock.bullet("Splash Poison affects visible enemies within eight blocks of impact. Walls shield targets. Allies are safe."),
             HelpBlock.bullet("Banish Afflictions: Class skill 1 (default Z) removes harmful effects from you and party players, mercenaries and allied wolves within 10 blocks. Beneficial and neutral effects remain. Five-minute cooldown; hired Venefexes cast automatically when useful."),
             HelpBlock.paragraph("A toxicologist shaped by invasive-species decay, the Venefex uses sword, bow, poison and weakening effects to wear enemies down."),
             HelpBlock.bullet("Use Venefex-attuned gear and class chests. Sword/bow progression and relevant arrow-duration benefits are passive."),

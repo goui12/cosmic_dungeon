@@ -52,8 +52,16 @@ public final class PotionPaletteComponent {
         for (String line : PotionPaletteModel.wrap(text, width, mc.font::width))
             lines.add(Component.literal(line).withStyle(color));
     }
-    public static List<Component> details(Entry entry, boolean pending) {
+    private static List<Component> outputTooltip(Entry entry) {
         var lines = new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), entry.output()));
+        if (entry.targetId().equals(net.goui.cosmicdungeon.potion.ModPotions.THROWABLE_HARM_ID))
+            add(lines, "Direct hit only. Twice the base power of Splash Harming. Heals undead.", ChatFormatting.GOLD);
+        if (entry.targetId().matches("minecraft:(long_|strong_)?poison_splash"))
+            add(lines, "Hits visible enemies within 8 blocks of impact.", ChatFormatting.GOLD);
+        return lines;
+    }
+    public static List<Component> details(Entry entry, boolean pending) {
+        var lines = outputTooltip(entry);
         add(lines, PotionPaletteModel.source(entry), ChatFormatting.GRAY);
         add(lines, "Craftable from your inventory: " + entry.own() + ". With the group: " + entry.shared() + ".", ChatFormatting.GRAY);
         for (var cost : entry.materials()) {
@@ -164,10 +172,10 @@ public final class PotionPaletteComponent {
         } else if (star.contains(mx, my)) {
             g.setTooltipForNextFrame(font, Component.literal(favorite ? "Remove from favorites" : "Add to favorites"), mx, my);
         } else if (card.output().contains(mx, my) || name.contains(mx, my)) {
-            g.setTooltipForNextFrame(font, output, mx, my);
+            g.setTooltipForNextFrame(font, outputTooltip(entry), output.getTooltipImage(), output, mx, my);
         } else {
             var tooltip = quoted ? details(entry, state.pending())
-                    : new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), output));
+                    : outputTooltip(entry);
             if (!quoted) add(tooltip, "Crafting availability is shown in an active dungeon.", ChatFormatting.GRAY);
             g.setTooltipForNextFrame(font, tooltip, output.getTooltipImage(), output, mx, my);
         }
