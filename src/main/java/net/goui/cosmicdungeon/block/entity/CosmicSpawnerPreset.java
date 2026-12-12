@@ -385,28 +385,7 @@ public final class CosmicSpawnerPreset {
                 applyIllagerCaptainVariant(mob);
             }
 
-            boolean handEquipmentChanged = false;
-            for (var s : Slot.values()) {
-                if ((equipmentMask & (1 << s.ordinal())) == 0) {
-                    if ((dropMask & (1 << s.ordinal())) != 0) mob.setDropChance(s.equipmentSlot,getDropChance(s));
-                    continue;
-                }
-                ItemStack desired = equipment.get(s);
-                if (illagerCaptainVariant && s == Slot.HEAD && desired.isEmpty()) {
-                    continue;
-                }
-                if (!ItemStack.matches(mob.getItemBySlot(s.equipmentSlot), desired)) {
-                    mob.setItemSlot(s.equipmentSlot, desired.copy());
-                    if (s == Slot.MAINHAND || s == Slot.OFFHAND) {
-                        handEquipmentChanged = true;
-                    }
-                }
-                if ((dropMask & (1 << s.ordinal())) != 0) mob.setDropChance(s.equipmentSlot, getDropChance(s));
-            }
-
-            if (handEquipmentChanged) {
-                reassessWeaponGoalIfPresent(mob);
-            }
+            equip(mob, illagerCaptainVariant);
         }
         if (entityFlags.contains("Silent")) entity.setSilent(entityFlags.getBooleanOr("Silent",false));
         if (entityFlags.contains("Invulnerable")) entity.setInvulnerable(entityFlags.getBooleanOr("Invulnerable",false));
@@ -415,6 +394,38 @@ public final class CosmicSpawnerPreset {
             if (entityFlags.contains("NoAI")) mob.setNoAi(entityFlags.getBooleanOr("NoAI",false));
             if (entityFlags.contains("PersistenceRequired"))
                 ((net.goui.cosmicdungeon.mixin.MobPersistenceAccess)mob).cosmicdungeon$persistence(entityFlags.getBooleanOr("PersistenceRequired",false));
+        }
+    }
+
+    /** Weighted root variants share the authored gear and name but keep their species-specific flags. */
+    public void applyWeightedEquipment(Entity entity, boolean root) {
+        if (!root || futurePayload != null || !(entity instanceof Mob mob)) return;
+        if (customName != null || nameOverride) mob.setCustomName(customName);
+        equip(mob, false);
+    }
+
+    private void equip(Mob mob, boolean captain) {
+        boolean handEquipmentChanged = false;
+        for (var s : Slot.values()) {
+            if ((equipmentMask & (1 << s.ordinal())) == 0) {
+                if ((dropMask & (1 << s.ordinal())) != 0) mob.setDropChance(s.equipmentSlot,getDropChance(s));
+                continue;
+            }
+            ItemStack desired = equipment.get(s);
+            if (captain && s == Slot.HEAD && desired.isEmpty()) {
+                continue;
+            }
+            if (!ItemStack.matches(mob.getItemBySlot(s.equipmentSlot), desired)) {
+                mob.setItemSlot(s.equipmentSlot, desired.copy());
+                if (s == Slot.MAINHAND || s == Slot.OFFHAND) {
+                    handEquipmentChanged = true;
+                }
+            }
+            if ((dropMask & (1 << s.ordinal())) != 0) mob.setDropChance(s.equipmentSlot, getDropChance(s));
+        }
+
+        if (handEquipmentChanged) {
+            reassessWeaponGoalIfPresent(mob);
         }
     }
 

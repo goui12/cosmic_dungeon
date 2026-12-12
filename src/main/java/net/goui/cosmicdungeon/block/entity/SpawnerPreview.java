@@ -51,6 +51,7 @@ final class SpawnerPreview {
             if (preset != null && !preset.isFutureVersion()) {
                 if (preset.overridesEquipment(slot)) stack = preset.getEquipment(slot);
                 if (slot == Slot.HEAD && preset.isIllagerCaptainVariant()
+                        && "minecraft:pillager".equals(tag.getStringOr("SpawnerEntityId", ""))
                         && (!preset.overridesEquipment(slot) || stack.isEmpty()))
                     stack = Raid.getOminousBannerInstance(registries.lookupOrThrow(Registries.BANNER_PATTERN));
             }

@@ -63,6 +63,8 @@ final class CosmicSpawnerRuntime {
             }
             entity.getSelfAndPassengers().forEach(part -> {
                 part.getPersistentData().remove(SpawnerBossGroups.TEST_SOURCE);
+                if (part == entity) part.getPersistentData().putBoolean(CosmicSpawnerBlockEntity.SPAWN_ROOT, true);
+                else part.getPersistentData().remove(CosmicSpawnerBlockEntity.SPAWN_ROOT);
                 CosmicSpawnerSpawnDefaults.applyIfNeeded(part);
                 owner.maintainTaggedEntity(part);
                 if (!part.getPersistentData().contains(CosmicSpawnerEntityIntrinsicDropData.ROOT_KEY))

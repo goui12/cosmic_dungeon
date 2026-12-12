@@ -136,6 +136,14 @@ public final class SpawnerWeaponGameTests {
                 clientBlock.applyPreviewEquipment(display);
                 f.check(display.getMainHandItem().is(Items.BOW) && display.getMainHandItem().hasFoil() == authored.hasFoil(),
                         "Copied bow and glint reach the spinning preview");
+                var variant = CosmicSpawnerPreset.equipmentOverlay();
+                variant.setEntityTypeId(net.minecraft.resources.ResourceLocation.withDefaultNamespace("zombie"));
+                variant.setEquipment(Slot.MAINHAND, authored);
+                display.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                variant.applyWeightedEquipment(display, false);
+                f.check(display.getMainHandItem().isEmpty(), "A weighted passenger keeps its own authored equipment");
+                variant.applyWeightedEquipment(display, true);
+                f.check(ItemStack.matches(display.getMainHandItem(), authored), "A weighted skeleton receives the displayed bow");
                 display.discard();
                 var saved=be.saveWithoutMetadata(f.level.registryAccess());
                 var loaded=new CosmicSpawnerBlockEntity(pos,be.getBlockState());

@@ -682,14 +682,18 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         return CosmicSpawnerEntities.count(sl, oneShotSpawnTag());
     }
 
+    static final String SPAWN_ROOT = "cosmicdungeon:spawn_root";
+
     void maintainTaggedEntity(Entity entity) {
         if (isReadOnly() || "none".equals(spawnerEntityId) || (bossOneShot && bossHasSpawned)
                 || !entity.isAlive() || !oneShotSpawnTag().equals(CosmicSpawnerEntities.soleOwner(entity))) return;
         CosmicSpawnerSpawnDefaults.applyIfNeeded(entity);
         if (spawnerPreset != null && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).equals(spawnerPreset.getEntityTypeId()))
             spawnerPreset.applyToEntity(entity);
-        else if (spawnerPreset != null)
-            spawnerPreset.applyLoot(entity); // The same authored table covers weighted variants and passengers.
+        else if (spawnerPreset != null) {
+            spawnerPreset.applyLoot(entity);
+            spawnerPreset.applyWeightedEquipment(entity, entity.getPersistentData().getBooleanOr(SPAWN_ROOT, false));
+        }
     }
     // ----------------------------
     // Tick hooks
