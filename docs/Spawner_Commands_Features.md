@@ -93,7 +93,9 @@ The first command creates or updates a row with the given item and count. The se
 - Five client keybinds are available under **Cosmic Dungeon** in Controls.
 - Defaults: `NUMPAD 1`..`NUMPAD 5`.
 - Assign each slot with `/spawner keybind <1-5> <preset_name>`.
-- Pressing the matching key loads the assigned preset onto the Cosmic Spawner you are currently looking at (within 5 blocks).
+- A shortcut applies one preset to the block you targeted within five blocks. The server cancels if your aim or dimension changes and reports the coordinates on success.
+- Duplicate preset keys repair on load. Controls rejects a conflicting edit in red, resets the attempted preset to its default and resolves any resulting chain. An unrelated action can share a restored default.
+- Apply edits the targeted spawner. Saving a file or confirming Overwrite changes the library. A deliberate name clear overrides names in native spawn data.
 - `/spawner preset load <preset_name>` is unchanged and still supported.
 
 ## Preset compatibility

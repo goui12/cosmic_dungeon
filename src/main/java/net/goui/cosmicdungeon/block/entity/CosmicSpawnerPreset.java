@@ -115,7 +115,16 @@ public final class CosmicSpawnerPreset {
     public boolean isIllagerCaptainVariant(){return illagerCaptainVariant;}
     public ResourceLocation getDisplayEntityTypeId(){return illagerCaptainVariant ? ILLAGER_CAPTAIN_ID : entityTypeId;}
     public void setIllagerCaptainVariant(){edited("entityType","illagerCaptainVariant");this.entityTypeId=ResourceLocation.withDefaultNamespace("pillager"); this.illagerCaptainVariant=true;}
-    public void setCustomName(Component n){edited("customName");this.customName=n;} public Component getCustomName(){return customName;}
+    public void setCustomName(Component n) {
+        edited("customName", "nameOverride");
+        nameOverride = true;
+        customName = n;
+    }
+    public Component getCustomName() { return customName; }
+    public static Component effectiveName(CosmicSpawnerPreset preset, CompoundTag entity) {
+        if (preset != null && (preset.customName != null || preset.nameOverride)) return preset.customName;
+        return entity.read("CustomName", ComponentSerialization.CODEC).orElse(null);
+    }
     public ItemStack getEquipment(Slot s){return equipment.get(s);} public void setEquipment(Slot s, ItemStack st){edited("eq_"+s.id,"equipmentMask","dropMask");equipment.put(s,st.copy());equipmentMask |= 1 << s.ordinal();dropMask |= 1 << s.ordinal();} public float getDropChance(Slot s){return dropChances.get(s);} public void setDropChance(Slot s,float f){edited("drop_"+s.id,"dropMask");dropChances.put(s,Math.max(0f,Math.min(1f,f)));dropMask |= 1 << s.ordinal();}
     public void setEquipmentLoot(Slot slot, float chance, net.minecraft.core.HolderLookup.Provider registries) {
         var stack = getEquipment(slot);

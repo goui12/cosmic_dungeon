@@ -31,7 +31,7 @@ public final class ModNetwork {
     private ModNetwork() {}
 
     public static void registerPayloadHandlers(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("43");
+        final PayloadRegistrar registrar = event.registrar("44");
         registrar.playToClient(DeveloperViewPayload.TYPE, DeveloperViewPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onDeveloperView", payload)));
         registrar.playToClient(QuestAcceptedPayload.TYPE, QuestAcceptedPayload.CODEC,
@@ -142,7 +142,7 @@ public final class ModNetwork {
                     if (!(ctx.player() instanceof ServerPlayer sp)) return;
                     int slot = payload.slot();
                     if (slot < 1 || slot > 5) return;
-                    SpawnerCommand.loadPresetFromKeybind(sp, slot);
+                    ctx.enqueueWork(() -> SpawnerCommand.loadPresetFromKeybind(sp, slot, payload.dimension(), payload.target()));
                 }
         );
 

@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Small typed edit requests; detailed hover data travels only after fresh server authorization. */
 public final class SpawnerEditorPayloads {
     private SpawnerEditorPayloads() {}
-    public enum Kind { APPLY, CANCEL }
+    public enum Kind { APPLY, CANCEL, DISCARD }
     public enum Status { OPEN, APPLIED, INVALID, CLOSED }
     public enum LibraryKind { LIST, LOAD, SAVE, OVERWRITE, DELETE, BIND, INSPECT }
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> id(String path) {

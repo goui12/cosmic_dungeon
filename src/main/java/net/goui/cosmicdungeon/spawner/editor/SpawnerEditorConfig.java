@@ -13,9 +13,8 @@ public final class SpawnerEditorConfig {
     public static SpawnerEditorDraft read(CosmicSpawnerBlockEntity be,CompoundTag data){
         var preset=be.getSpawnerPreset();var entity=child(child(data,"SpawnData"),"entity");
         var flags=child(child(data,"SpawnerPreset"),"entityFlags");
-        String name=preset!=null&&(preset.getCustomName()!=null||child(data,"SpawnerPreset").getBooleanOr("nameOverride",false))
-                ?(preset.getCustomName()==null?"":preset.getCustomName().getString()):
-                entity.read("CustomName",ComponentSerialization.CODEC).map(Component::getString).orElse("");
+        var value = net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.effectiveName(preset, entity);
+        String name = value == null || value.getString().isBlank() ? "" : value.getString();
         boolean captain=preset!=null&&preset.isIllagerCaptainVariant();
         return new SpawnerEditorDraft(be.getSpawnerEntityId(),name,captain,be.isBossOneShot(),
                 be.getSpawnerMobCap(),be.getSpawnerMinSpawnDelay(),be.getSpawnerMaxSpawnDelay(),
@@ -68,15 +67,7 @@ public final class SpawnerEditorConfig {
             out.putString("SpawnerEntityId",after.entityId());preset.putString("entityType",after.entityId());
             entity.putString("id",after.entityId());
         }
-        if(nameChanged){
-            preset.putBoolean("nameOverride",true);
-            if(after.name().isEmpty()){preset.remove("customName");entity.remove("CustomName");}
-            else{
-                var name=Component.literal(after.name());
-                preset.store("customName",ComponentSerialization.flatRestrictedCodec(8192),name);
-                entity.store("CustomName",ComponentSerialization.CODEC,name);
-            }
-        }
+        if (nameChanged) setName(preset, entity, after.name());
         if(before.captain()!=after.captain()){
             preset.putBoolean("illagerCaptainVariant",after.captain());preset.putBoolean("captainOverride",true);
         }
@@ -91,6 +82,31 @@ public final class SpawnerEditorConfig {
         if(entityChanged||nameChanged){spawn.put("entity",entity);out.put("SpawnData",spawn);}
         out.put("SpawnerPreset",preset);return out;
     }
+    public static CompoundTag rename(CompoundTag source, String name) {
+        if (name.length() > SpawnerEditorDraft.MAX_NAME) throw new IllegalArgumentException("Mob name is too long.");
+        var out = source.copy();
+        var preset = preset(out, out.getStringOr("SpawnerEntityId", "none"));
+        var spawn = child(out, "SpawnData");
+        var entity = child(spawn, "entity");
+        setName(preset, entity, name);
+        spawn.put("entity", entity);
+        out.put("SpawnData", spawn);
+        out.put("SpawnerPreset", preset);
+        return out;
+    }
+
+    private static void setName(CompoundTag preset, CompoundTag entity, String value) {
+        preset.putBoolean("nameOverride", true);
+        if (value.isBlank()) {
+            preset.remove("customName");
+            entity.remove("CustomName");
+        } else {
+            var component = Component.literal(value);
+            preset.store("customName", ComponentSerialization.flatRestrictedCodec(8192), component);
+            entity.store("CustomName", ComponentSerialization.CODEC, component);
+        }
+    }
+
     static CompoundTag preset(CompoundTag out,String entityId){
         var preset=child(out,"SpawnerPreset");
         if(!out.contains("SpawnerPreset")){

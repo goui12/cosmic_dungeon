@@ -260,12 +260,14 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         return this.spawnerPreset != null && !this.spawnerPreset.isFutureVersion() ? this.spawnerPreset.getDisplayEntityTypeId().toString() : spawnerEntityId;
     }
 
+    public @Nullable net.minecraft.network.chat.Component effectiveMobName() {
+        var data = spawner.currentSpawnData;
+        return CosmicSpawnerPreset.effectiveName(spawnerPreset, data == null ? new CompoundTag() : data.getEntityToSpawn());
+    }
+
     public String getSpawnerDisplayMobName() {
-        if (this.spawnerPreset == null || this.spawnerPreset.getCustomName() == null) {
-            return "unnamed";
-        }
-        String name = this.spawnerPreset.getCustomName().getString();
-        return name.isBlank() ? "unnamed" : name;
+        var name = effectiveMobName();
+        return name == null || name.getString().isBlank() ? "unnamed" : name.getString();
     }
 
     public void setSpawnerEntityId(String id) {

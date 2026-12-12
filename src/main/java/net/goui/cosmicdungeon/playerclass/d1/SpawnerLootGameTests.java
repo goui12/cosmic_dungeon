@@ -234,7 +234,12 @@ public final class SpawnerLootGameTests {
                 for(int i=1;i<=5;i++)action(f,v,LibraryKind.BIND,name,v.draft(),i);
                 f.check(SpawnerCommand.presetShortcuts(f.player).equals(Collections.nCopies(5,name)),"All existing five shortcuts bind named preset");
                 be.setSpawnerMobCap(3);
-                f.check(SpawnerCommand.loadPresetFromKeybind(f.player,5)==1&&be.getSpawnerMobCap()==12,"Existing shortcut executes the full saved configuration");
+                var dimension = f.level.dimension().location();
+                f.check(SpawnerCommand.loadPresetFromKeybind(f.player,5,dimension,be.getBlockPos().east()) == 0
+                        && be.getSpawnerMobCap()==3,"A different target at packet arrival must cancel the shortcut");
+                f.check(SpawnerCommand.loadPresetFromKeybind(f.player,5,net.minecraft.world.level.Level.NETHER.location(),be.getBlockPos()) == 0
+                        && be.getSpawnerMobCap()==3,"Cross-dimension shortcuts are rejected");
+                f.check(SpawnerCommand.loadPresetFromKeybind(f.player,5,dimension,be.getBlockPos())==1&&be.getSpawnerMobCap()==12,"Existing shortcut executes the full saved configuration");
                 SpawnerEditorService.open(f.player);v=view(f);
                 action(f,v,LibraryKind.DELETE,name,v.draft(),0);
                 f.check(reply(f).success()&&!SpawnerPresetFileStore.listPresetNames(server).contains(name)&&be.getSpawnerMobCap()==12,"Delete removes file only");

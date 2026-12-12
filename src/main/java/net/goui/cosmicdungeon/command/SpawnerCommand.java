@@ -59,8 +59,8 @@ public final class SpawnerCommand {
                                     if (CosmicSpawnerPreset.ILLAGER_CAPTAIN_ID.equals(rl)) p.setIllagerCaptainVariant();
                                     else p.setEntityTypeId(rl);
                                 }))))
-                .then(Commands.literal("name").executes(c -> helpName(c.getSource())).then(Commands.literal("set").then(Commands.argument("name", StringArgumentType.greedyString()).executes(c -> withPreset(c.getSource(), p -> p.setCustomName(Component.literal(StringArgumentType.getString(c, "name")))))))
-                        .then(Commands.literal("clear").executes(c -> withPreset(c.getSource(), p -> p.setCustomName(null)))))
+                .then(Commands.literal("name").executes(c -> helpName(c.getSource())).then(Commands.literal("set").then(Commands.argument("name", StringArgumentType.greedyString()).executes(c -> renameSpawner(c.getSource(), StringArgumentType.getString(c, "name")))))
+                        .then(Commands.literal("clear").executes(c -> renameSpawner(c.getSource(), ""))))
                 .then(Commands.literal("boss").executes(c -> setBossFlag(c.getSource(), true))
                         .then(Commands.argument("value", BoolArgumentType.bool()).executes(c -> setBossFlag(c.getSource(), BoolArgumentType.getBool(c, "value")))))
                 .then(Commands.literal("scale").then(Commands.argument("factor", DoubleArgumentType.doubleArg(SpawnerMobScale.MIN, SpawnerMobScale.MAX))
@@ -179,7 +179,7 @@ public final class SpawnerCommand {
 
     private static CosmicSpawnerPreset.Slot slot(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c){ return CosmicSpawnerPreset.Slot.fromId(StringArgumentType.getString(c,"slot")); }
     private static int withPreset(CommandSourceStack src, java.util.function.Consumer<CosmicSpawnerPreset> op) { return withPreset(src, op, true, false); }
-    private static int withPreset(CommandSourceStack src, java.util.function.Consumer<CosmicSpawnerPreset> op, boolean confirm, boolean refreshInfo) { try { var be=getTargetSpawnerBE(src,src.getPlayerOrException(),src.getPlayerOrException().level()); if(be==null)return 0; var p=be.getSpawnerPreset(); if(p==null){ p=new CosmicSpawnerPreset(); ResourceLocation rl = ResourceLocation.tryParse(be.getSpawnerEntityId()); if(rl!=null)p.setEntityTypeId(rl);} op.accept(p); be.setSpawnerPreset(p); if (confirm) src.sendSuccess(()->Component.literal("Spawner preset updated."),false); if (refreshInfo) info(src); return 1;} catch(Exception e){ src.sendFailure(Component.literal("Failed: "+e.getMessage())); return 0; } }
+    private static int withPreset(CommandSourceStack src, java.util.function.Consumer<CosmicSpawnerPreset> op, boolean confirm, boolean refreshInfo) { try { var be=getTargetSpawnerBE(src,src.getPlayerOrException(),src.getPlayerOrException().level()); if(be==null)return 0; var p=be.getSpawnerPreset(); if(p==null){ p=new CosmicSpawnerPreset(); ResourceLocation rl = ResourceLocation.tryParse(be.getSpawnerEntityId()); if(rl!=null)p.setEntityTypeId(rl);} op.accept(p); be.setSpawnerPreset(p); if (confirm) src.sendSuccess(()->Component.literal("Updated the spawner at " + be.getBlockPos().toShortString() + ". Preset file unchanged."),false); if (refreshInfo) info(src); return 1;} catch(Exception e){ src.sendFailure(Component.literal("Failed: "+e.getMessage())); return 0; } }
     private static int info(CommandSourceStack src) {
         try {
             var be = getTargetSpawnerBE(src, src.getPlayerOrException(), src.getPlayerOrException().level());
@@ -188,7 +188,7 @@ public final class SpawnerCommand {
             ResourceLocation displayMobId = p != null ? p.getDisplayEntityTypeId() : ResourceLocation.tryParse(be.getSpawnerEntityId());
             src.sendSuccess(() -> Component.literal("=== Cosmic Spawner Info ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
             src.sendSuccess(() -> Component.literal("Mob: ").withStyle(ChatFormatting.YELLOW).append(Component.literal(displayMobId != null ? displayMobId.toString() : be.getSpawnerEntityId()).withStyle(ChatFormatting.WHITE)), false);
-            src.sendSuccess(() -> Component.literal("Mob Name: ").withStyle(ChatFormatting.YELLOW).append(spawnerMobName(p)), false);
+            src.sendSuccess(() -> Component.literal("Mob Name: ").withStyle(ChatFormatting.YELLOW).append(spawnerMobName(be)), false);
             src.sendSuccess(() -> Component.literal("Spawner Coordinates: ").withStyle(ChatFormatting.YELLOW).append(Component.literal(be.getBlockPos().getX()+", "+be.getBlockPos().getY()+", "+be.getBlockPos().getZ()+" <x,y,z>").withStyle(ChatFormatting.AQUA)), false);
 
             if (p != null) {
@@ -242,11 +242,26 @@ public final class SpawnerCommand {
         return Component.literal("[Remove]").withStyle(style -> style.withColor(ChatFormatting.GRAY).withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Remove only this configured intrinsic rule for " + itemId))));
     }
 
-    private static Component spawnerMobName(CosmicSpawnerPreset preset) {
-        if (preset == null) {
-            return Component.literal("unnamed").withStyle(ChatFormatting.DARK_GRAY);
+    private static int renameSpawner(CommandSourceStack src, String name) {
+        var player = src.getPlayer();
+        if (player == null) return 0;
+        var be = getTargetSpawnerBE(src, player, player.level());
+        if (be == null) return 0;
+        try {
+            var edited = net.goui.cosmicdungeon.spawner.editor.SpawnerEditorConfig.rename(
+                    be.saveWithoutMetadata(src.registryAccess()), name);
+            net.goui.cosmicdungeon.spawner.editor.SpawnerEditorService.applyConfiguration(player, be, edited);
+            src.sendSuccess(() -> Component.literal("Mob name at " + be.getBlockPos().toShortString()
+                    + " is now " + be.getSpawnerDisplayMobName() + ". Preset file unchanged."), false);
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            src.sendFailure(Component.literal(ex.getMessage()));
+            return 0;
         }
-        Component customName = preset.getCustomName();
+    }
+
+    private static Component spawnerMobName(CosmicSpawnerBlockEntity be) {
+        Component customName = be.effectiveMobName();
         if (customName == null || customName.getString().isBlank()) {
             return Component.literal("unnamed").withStyle(ChatFormatting.DARK_GRAY);
         }
@@ -360,7 +375,27 @@ public final class SpawnerCommand {
         return true;
     }
     private static int savePreset(CommandSourceStack src, String name){ try { if (!validPresetName(src, name, "/spawner preset save <preset_name>")) return 0; var be=getTargetSpawnerBE(src,src.getPlayerOrException(),src.getPlayerOrException().level()); if(be==null)return 0; SpawnerPresetFileStore.ensureExamplePresets(src.getServer()); SpawnerPresetFileStore.writePreset(src.getServer(), name, be); src.sendSuccess(()->Component.literal("Saved spawner preset '"+name+"' to " + SpawnerPresetFileStore.presetPath(src.getServer(), name)), false); return 1; } catch(Exception e){ src.sendFailure(Component.literal("Failed to save preset: "+e.getMessage())); return 0; } }
-    private static int loadPreset(CommandSourceStack src, String name){ try { if (!validPresetName(src, name, "/spawner preset load <preset_name>")) return 0; var be=getTargetSpawnerBE(src,src.getPlayerOrException(),src.getPlayerOrException().level()); if(be==null)return 0; var loaded=SpawnerPresetFileStore.readPreset(src.getServer(), name); var updated=loaded.applyTo(be.saveWithoutMetadata(src.registryAccess())); net.goui.cosmicdungeon.spawner.editor.SpawnerEditorService.applyConfiguration(src.getPlayerOrException(),be,updated); src.sendSuccess(()->Component.literal("Loaded spawner preset '"+name+"' from " + SpawnerPresetFileStore.presetPath(src.getServer(), name)), false); return 1; } catch(Exception e){ src.sendFailure(Component.literal("Failed to load preset: "+e.getMessage())); return 0; } }
+    private static int loadPreset(CommandSourceStack src, String name) {
+        if (!validPresetName(src, name, "/spawner preset load <preset_name>")) return 0;
+        var player = src.getPlayer();
+        if (player == null) return 0;
+        var be = getTargetSpawnerBE(src, player, player.level());
+        return be == null ? 0 : applyPreset(src, player, be, name);
+    }
+
+    private static int applyPreset(CommandSourceStack src, ServerPlayer player, CosmicSpawnerBlockEntity be, String name) {
+        try {
+            var loaded = SpawnerPresetFileStore.readPreset(src.getServer(), name);
+            var updated = loaded.applyTo(be.saveWithoutMetadata(src.registryAccess()));
+            net.goui.cosmicdungeon.spawner.editor.SpawnerEditorService.applyConfiguration(player, be, updated);
+            src.sendSuccess(() -> Component.literal("Applied '" + name + "' to spawner at "
+                    + be.getBlockPos().toShortString() + ". Preset file unchanged."), false);
+            return 1;
+        } catch (Exception e) {
+            src.sendFailure(Component.literal("Could not load preset: " + e.getMessage()));
+            return 0;
+        }
+    }
     private static int deletePreset(CommandSourceStack src, String name){ try { if (!validPresetName(src, name, "/spawner preset delete <preset_name>")) return 0; boolean deleted=SpawnerPresetFileStore.deletePreset(src.getServer(), name); if(!deleted){ src.sendFailure(Component.literal("Preset not found: "+name)); return 0; } src.sendSuccess(()->Component.literal("Deleted spawner preset '"+name+"'."), false); return 1; } catch(Exception e){ src.sendFailure(Component.literal("Failed to delete preset: "+e.getMessage())); return 0; } }
     private static int reloadPresets(CommandSourceStack src){ try { SpawnerPresetFileStore.ensureExamplePresets(src.getServer()); src.sendSuccess(()->Component.literal("Preset files are loaded on-demand; reload complete. Preset directory: " + SpawnerPresetFileStore.presetDirectory(src.getServer())), false); return 1; } catch(Exception e){ src.sendFailure(Component.literal("Failed to reload presets: "+e.getMessage())); return 0; } }
 
@@ -391,7 +426,16 @@ public final class SpawnerCommand {
         if(name.isEmpty())binds.remove(Integer.toString(slot));else binds.putString(Integer.toString(slot),name);
         root.put(PD_SPAWNER_KEYBINDS,binds);player.getPersistentData().put(PD_ROOT,root);
     }
-    public static int loadPresetFromKeybind(ServerPlayer player, int slot) {
+    public static int loadPresetFromKeybind(ServerPlayer player, int slot, ResourceLocation dimension, BlockPos target) {
+        if (!Authority.isDeveloper(player)) {
+            player.sendSystemMessage(Component.literal("Only Developers can load spawner presets."));
+            return 0;
+        }
+        var aimed = net.goui.cosmicdungeon.spawner.editor.SpawnerEditorService.target(player);
+        if (!player.level().dimension().location().equals(dimension) || aimed == null || !aimed.getBlockPos().equals(target)) {
+            player.sendSystemMessage(Component.literal("Spawner target changed. Aim at the original block and try again."));
+            return 0;
+        }
         if (slot < 1 || slot > 5) {
             player.sendSystemMessage(Component.literal("Invalid spawner keybind slot."));
             return 0;
@@ -404,11 +448,7 @@ public final class SpawnerCommand {
             return 0;
         }
         CommandSourceStack src = player.createCommandSourceStack();
-        if (!Authority.isDeveloper(player)) {
-            player.sendSystemMessage(Component.literal("You do not have permission to use /spawner preset load."));
-            return 0;
-        }
-        return loadPreset(src, presetName);
+        return applyPreset(src, player, aimed, presetName);
     }
 
     private static CompletableFuture<Suggestions> suggestPresetNames(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, SuggestionsBuilder b){
