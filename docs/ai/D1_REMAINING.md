@@ -34,15 +34,16 @@ Batch 16 covers [Venefex potions in combat](../releases/fragments/cd19-16-combat
 
 Batch 17 covers [Integrated 1.9 feature set](../releases/fragments/cd19-17-integration.md).
 
-## Batch 18 · Licensed testing
+## Batch 18 · Official 1.9.0 release
 
 All 17 implementation Alphas have been published. No implementation batches remain.
 The [delivery audit](tasks/CD19_AUDIT.md) links each tested merge, Alpha and receipt.
-Use the [playtest sheet](tasks/CD19_PLAYTEST.md) with the untagged
-[1.9.0 Beta 1 candidate](../releases/1.9.0-beta.1.md).
+The project owner directed publication of [1.9.0](../releases/1.9.0.md) from
+[Beta 1](../releases/1.9.0-beta.1.md). Gameplay is unchanged. Licensed gameplay results
+remain unconfirmed. Use the [playtest sheet](tasks/CD19_PLAYTEST.md) on a backed-up world.
 
-Stable publication and installation await licensed gameplay acceptance. Keep matching core and minimap
-versions on both sides. The Loading Screen is client-only. CosmicVideos stays on its own release track.
+Keep matching core and minimap versions on both sides. The Loading Screen is client-only.
+CosmicVideos stays on its own release track.
 
 ## Earlier series
 
