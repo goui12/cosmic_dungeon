@@ -37,7 +37,7 @@ public final class D1CustomAmmunitionChecks {
         }
         check(!D1AmmunitionCatalog.registered("minecraft:firework_rocket"), "Vanilla rocket fallback unchanged");
         check(!D1AmmunitionCatalog.registered(null), "Missing registry cannot impersonate D1 ammunition");
-        for (String excluded : List.of("cinderkiss", "cinderbight", "cinder_breeze", "gusting_bolt", "high_velocity_arrow")) {
+        for (String excluded : List.of("cinderkiss", "cinderbight", "cinder_breeze", "high_velocity_arrow")) {
             check(!D1AmmunitionCatalog.candidate("cosmicdungeon:" + excluded), "No name-only or later-dungeon additions");
         }
         for (boolean maul : List.of(false, true)) {

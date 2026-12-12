@@ -97,17 +97,12 @@ public class ModCreativeModeTabs {
                                 output.accept(ModItems.VOWKEEPER.get());
                                 output.accept(ModItems.VIELPIERCER.get());
                                 output.accept(ModItems.SCINTILLA_VITALIS.get());     // first and only listing
-                                output.accept(ModItems.GUSTING_BOLT.get());
-                                output.accept(ModItems.SHARD_OF_THE_MAD_STRIDER.get());
-                                output.accept(ModItems.GONFALON_OF_JUDIFICATION.get());
 
                                 // ===== Dungeon 1 — Tier 4 (Netherite) =====
                                 output.accept(ModItems.EDICT_OF_RUIN.get());
                                 output.accept(ModItems.AEGIS_OF_TRUTH.get());
                                 output.accept(ModItems.LUX_VITALIS.get());            // first and only listing
                                 output.accept(ModItems.EBONSIGHT.get());
-                                output.accept(ModItems.FANG_OF_THE_BRUTE.get());
-                                output.accept(ModItems.ENSIGN_OF_THE_JUDICATOR.get());
 
                                 */
                                 // ===== Dungeon 2 — Tier 1 (Chainmail) =====
