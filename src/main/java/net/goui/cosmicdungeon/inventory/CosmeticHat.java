@@ -17,6 +17,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public final class CosmeticHat extends Slot {
     public static final int INVENTORY_INDEX = Inventory.SLOT_SADDLE + 1;
+    // Both personal menus draw the frame and hit-test from this native slot. Center it beside
+    // the effects row, between the avatar preview (ends at x=78) and class controls (x=98).
+    static final int SLOT_X = 80, SLOT_Y = 27;
     private static final ResourceLocation EMPTY_ICON = ResourceLocation.fromNamespaceAndPath(
             CosmicDungeonMod.MOD_ID, "container/slot/hat");
     private static final DeferredRegister<AttachmentType<?>> TYPES =
@@ -27,7 +30,7 @@ public final class CosmeticHat extends Slot {
     private final Player owner;
 
     public CosmeticHat(Inventory inventory) {
-        super(inventory, INVENTORY_INDEX, 77, 8);
+        super(inventory, INVENTORY_INDEX, SLOT_X, SLOT_Y);
         this.owner = inventory.player;
     }
 
