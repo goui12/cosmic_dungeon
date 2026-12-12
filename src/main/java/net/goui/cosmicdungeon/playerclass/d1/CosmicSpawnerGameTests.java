@@ -128,6 +128,15 @@ public final class CosmicSpawnerGameTests {
             var bossData = boss.saveWithoutMetadata(f.level.registryAccess());
             var retuned = f.spawner(0, 2, 2);
             var authored=((CosmicSpawnerBlockEntity)f.level.getBlockEntity(protectedPos)).saveWithoutMetadata(f.level.registryAccess());
+            var regions = net.goui.cosmicdungeon.region.RegionRegistryData.get(f.level);
+            String template = net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots.templateDimensionForPhysical(
+                    f.level.getServer(), f.level.dimension()).location().toString();
+            String key = "test_" + f.id;
+            var denied = f.spawner(-2, 1, 3);
+            f.check(regions.create(key, template, exposed, exposed), "Create protected test cell");
+            f.check(regions.create(key + "_deny", template, denied, denied), "Create explicit spawner veto cell");
+            regions.setFlag(key + "_deny", "spawners", "false");
+            regions.setFlag(key + "_deny", "break", "true");
             var shot=f.rocket(hired?f.merc:f.player);
             Consumer<BlockEvent.BreakEvent> protection=e->{if(e.getLevel()==f.level&&e.getPos().equals(protectedPos))e.setCanceled(true);
                 if(e.getLevel()==f.level&&e.getPos().equals(retuned))
@@ -137,8 +146,20 @@ public final class CosmicSpawnerGameTests {
             }};
             NeoForge.EVENT_BUS.addListener(protection);NeoForge.EVENT_BUS.addListener(filter);
             try {
+                for (String flag : List.of("explode", "spread", "burn", "mobgrief")) {
+                    f.check(!regions.allows(exposed, f.level, flag) && regions.allows(wall, f.level, flag),
+                            "Only affected cells use the environmental default for " + flag);
+                }
+                var affected = new java.util.ArrayList<>(List.of(exposed, wall));
+                var terrain = new net.minecraft.world.level.ServerExplosion(f.level, null, null, null, shot.position(), 3,
+                        false, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+                var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>(List.of(f.player));
+                NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(f.level, terrain, targets, affected));
+                f.check(!affected.contains(exposed) && affected.contains(wall) && targets.contains(f.player),
+                        "Terrain filtering uses the affected cell and leaves entity damage intact");
                 f.check(D1RocketAbilities.explode(shot,f.level),"Admitted Pyroclast detonation is handled");
                 f.check(!f.remains(exposed)&&!f.remains(boundary),"Exposed spawners through inclusive five-block boundary break");
+                f.check(f.remains(denied), "Specific spawner deny wins over general break for Pyroclast");
                 f.check(f.remains(bossPos) && bossData.equals(boss.saveWithoutMetadata(f.level.registryAccess())),
                         "Boss-mode spawner survives with its authored settings");
                 f.check(f.remains(retuned), "Boss mode enabled by a break listener protects the spawner");
@@ -167,11 +188,58 @@ public final class CosmicSpawnerGameTests {
                 var stale=f.rocket(hired?f.merc:f.player);D1RocketAbilities.capture(stale);f.runs.remove(f.id);
                 D1RocketAbilities.explode(stale,f.level);f.check(f.remains(exposed),"Ended run cannot destroy authored spawners");
                 helper.succeed();
-            }finally{NeoForge.EVENT_BUS.unregister(protection);NeoForge.EVENT_BUS.unregister(filter);}
+            }finally{
+                regions.delete(key + "_deny");
+                regions.delete(key);
+                NeoForge.EVENT_BUS.unregister(protection);
+                NeoForge.EVENT_BUS.unregister(filter);
+            }
         }
     }
+    private static void testRegionTools(Fixture f) {
+        var data = net.goui.cosmicdungeon.region.RegionRegistryData.get(f.level);
+        var rank = net.goui.cosmicdungeon.auth.RankStore.get(f.level);
+        var id = f.player.getUUID();
+        var original = rank.getRank(id);
+        String key = "test_permissions_" + id;
+        var pos = f.place(4, 2, 1, Blocks.BARREL.defaultBlockState());
+        String template = net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots.templateDimensionForPhysical(
+                f.level.getServer(), f.level.dimension()).location().toString();
+        f.check(data.create(key, template, pos, pos), "Create interaction test cell");
+        try {
+            rank.setRank(id, net.goui.cosmicdungeon.auth.Rank.DUNGEONEER);
+            f.check(!net.goui.cosmicdungeon.region.RegionSelectionStore.setPos1(f.player, f.level.dimension(), pos).ok(),
+                    "Dungeoneers cannot start a selection");
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.NORTH,pos,false);
+            java.util.function.BooleanSupplier permitted = () -> {
+                var event = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                        f.player, net.minecraft.world.InteractionHand.MAIN_HAND, pos, hit);
+                net.goui.cosmicdungeon.protection.DungeonProtectionEvents.onRightClickBlock(event);
+                return !event.isCanceled();
+            };
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            for (var entry : java.util.Map.<String, net.minecraft.world.level.block.Block>of("containers", Blocks.BARREL, "doors", Blocks.OAK_TRAPDOOR, "redstone", Blocks.LEVER).entrySet()) {
+                f.place(4, 2, 1, entry.getValue().defaultBlockState());
+                f.check(f.level.getBlockState(pos).is(entry.getValue()), "Interaction fixture holds " + entry.getKey());
+                data.setFlag(key, "interact", "false");
+                f.check(permitted.getAsBoolean(), "Specific allow by default for " + entry.getKey());
+                data.setFlag(key, "interact", "true");
+                data.setFlag(key, entry.getKey(), "false");
+                f.check(!permitted.getAsBoolean(), "Deny overrides general interaction for " + entry.getKey());
+                rank.setRank(id, net.goui.cosmicdungeon.auth.Rank.DEVELOPER);
+                f.check(permitted.getAsBoolean(), "Developers bypass interaction restrictions");
+                rank.setRank(id, net.goui.cosmicdungeon.auth.Rank.DUNGEONEER);
+            }
+        } finally {
+            rank.setRank(id, original);
+            data.delete(key);
+        }
+    }
+
     public static void warning(GameTestHelper helper){
         try(var f=new Fixture(helper,Long.MAX_VALUE-133)){
+            f.place(4, 2, 2, Blocks.STONE.defaultBlockState());
+            testRegionTools(f);
             var pos=f.spawner(0,1,2);var other=f.spawner(1,1,2);var state=f.level.getBlockState(pos);
             f.packets.clear();f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,ItemStack.EMPTY);
             state.attack(f.level,pos,f.player);state.attack(f.level,pos,f.player);

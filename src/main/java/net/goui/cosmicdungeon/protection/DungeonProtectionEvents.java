@@ -18,6 +18,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.tags.BlockTags;
+import net.goui.cosmicdungeon.block.ModBlocks;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
@@ -38,27 +40,7 @@ import java.util.List;
 public final class DungeonProtectionEvents {
     private DungeonProtectionEvents() {}
 
-    // ---- Core region flags ----
-    private static final String FLAG_PLACE    = "place";
-    private static final String FLAG_BREAK    = "break";
-    private static final String FLAG_INTERACT = "interact";
-    private static final String FLAG_EXPLODE  = "explode";
-    private static final String FLAG_SPREAD   = "spread";
-    private static final String FLAG_BURN     = "burn";
-
-    // ---- Exception flag key prefixes ----
-    // Stored inside RegionRegistryData as:
-    //   place.ex.<name>
-    //   break.ex.<name>
-    private static final String KEY_PLACE_EX_PREFIX = "place.ex.";
-    private static final String KEY_BREAK_EX_PREFIX = "break.ex.";
-
-    // ---- Exception identifiers ----
-    private static final String EX_TORCH  = "torch";
-    private static final String EX_LADDER = "ladder";
-    private static final String EX_WATER  = "water";
-
-    /* ===================================================================================== */
+    private static final String EX_TORCH = "torch", EX_LADDER = "ladder", EX_WATER = "water";
 
     /**
      * Returns the effective region at a position,
@@ -71,13 +53,17 @@ public final class DungeonProtectionEvents {
         return data.effectiveRegionFromList(regions);
     }
 
-    private static boolean resolveFlag(ServerLevel level, RegionRegistryData.Region region, String key, boolean def) {
-        return RegionRegistryData.get(level).resolveFlagBool(region, key, def).value();
+    private static boolean placement(ServerLevel level, RegionRegistryData.Region region, BlockState state) {
+        String exception = isTorchLike(state) ? EX_TORCH : isLadderLike(state) ? EX_LADDER : isWaterLike(state) ? EX_WATER : null;
+        return RegionRegistryData.get(level).blockRule(region, "place", exception, state.is(ModTags.Blocks.DUNGEONEER_PLACEABLE));
     }
 
-    private static boolean resolveException(ServerLevel level, RegionRegistryData.Region region, String scope, String ex, boolean def) {
-        String flagKey = ("place".equals(scope) ? KEY_PLACE_EX_PREFIX : KEY_BREAK_EX_PREFIX) + ex;
-        return RegionRegistryData.get(level).resolveExceptionBool(region, flagKey, def).value();
+    private static String specificUse(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.FENCE_GATES)) return "doors";
+        if (state.is(BlockTags.BUTTONS) || state.is(Blocks.LEVER)) return "redstone";
+        if (state.is(Blocks.ENDER_CHEST) || state.hasBlockEntity()
+                && level.getBlockEntity(pos) instanceof net.minecraft.world.Container) return "containers";
+        return null;
     }
 
     /**
@@ -242,13 +228,7 @@ public final class DungeonProtectionEvents {
             RegionRegistryData.Region region = effectiveRegion(level, placePos);
             if (region == null) return;
 
-            boolean placeAllowed = resolveFlag(level, region, FLAG_PLACE, false);
-            if (placeAllowed) return;
-
-            if (held.is(Items.WATER_BUCKET)) {
-                boolean waterEx = resolveException(level, region, "place", EX_WATER, false);
-                if (waterEx) return;
-            }
+            if (RegionRegistryData.get(level).blockRule(region, "place", held.is(Items.WATER_BUCKET) ? EX_WATER : null, false)) return;
 
             e.cancelWithResult(InteractionResult.FAIL);
             AccessPolicy.deny(sp, "You cannot use buckets here.");
@@ -260,24 +240,8 @@ public final class DungeonProtectionEvents {
             RegionRegistryData.Region region = effectiveRegion(level, placePos);
             if (region == null) return;
 
-            boolean placeAllowed = resolveFlag(level, region, FLAG_PLACE, false);
-            if (placeAllowed) return;
-
             if (PlantFlagEvents.mayPlant(sp, held, placePos)) return;
-
-            if (isTorchItem(held)) {
-                boolean torchEx = resolveException(level, region, "place", EX_TORCH, true);
-                if (torchEx) return;
-            }
-
-            if (isLadderItem(held)) {
-                boolean ladderEx = resolveException(level, region, "place", EX_LADDER, false);
-                if (ladderEx) return;
-            }
-
-            BlockItem bi = (BlockItem) held.getItem();
-            BlockState wouldPlace = bi.getBlock().defaultBlockState();
-            if (wouldPlace.is(ModTags.Blocks.DUNGEONEER_PLACEABLE)) return;
+            if (placement(level, region, ((BlockItem) held.getItem()).getBlock().defaultBlockState())) return;
 
             e.cancelWithResult(InteractionResult.FAIL);
             AccessPolicy.deny(sp, "You cannot place blocks here.");
@@ -295,13 +259,7 @@ public final class DungeonProtectionEvents {
         if (region == null) return;
 
         BlockState placed = e.getPlacedBlock();
-        if (resolveFlag(level, region, FLAG_PLACE, false)) return;
-
-        if (PlantFlagEvents.acceptedClick(sp, pos, placed)) return;
-        if (isTorchLike(placed) && resolveException(level, region, "place", EX_TORCH, true)) return;
-        if (isLadderLike(placed) && resolveException(level, region, "place", EX_LADDER, false)) return;
-        if (isWaterLike(placed) && resolveException(level, region, "place", EX_WATER, false)) return;
-        if (placed.is(ModTags.Blocks.DUNGEONEER_PLACEABLE)) return;
+        if (PlantFlagEvents.acceptedClick(sp, pos, placed) || placement(level, region, placed)) return;
 
         e.setCanceled(true);
         AccessPolicy.deny(sp, "You cannot place blocks here.");
@@ -326,11 +284,13 @@ public final class DungeonProtectionEvents {
             return;
         }
 
-        if (resolveFlag(level, region, FLAG_BREAK, false)) return;
-
-        if (isTorchLike(state) && resolveException(level, region, "break", EX_TORCH, true)) return;
-        if (isLadderLike(state) && resolveException(level, region, "break", EX_LADDER, false)) return;
-        if (state.is(ModTags.Blocks.DUNGEONEER_BREAKABLE)) return;
+        var data = RegionRegistryData.get(level);
+        if (state.is(ModBlocks.COSMIC_MOB_SPAWNER.get())) {
+            if (data.rule(region, "spawners").value()) return;
+        } else {
+            String exception = isTorchLike(state) ? EX_TORCH : isLadderLike(state) ? EX_LADDER : null;
+            if (data.blockRule(region, "break", exception, state.is(ModTags.Blocks.DUNGEONEER_BREAKABLE))) return;
+        }
 
         e.setCanceled(true);
         AccessPolicy.deny(sp, "You cannot break blocks here.");
@@ -343,7 +303,7 @@ public final class DungeonProtectionEvents {
         if (AccessPolicy.isDeveloper(sp)) return;
 
         ItemStack held = e.getItemStack();
-        if (isPlacementOrWorldModifyAttempt(held)) return;
+        boolean placementAttempt = isPlacementOrWorldModifyAttempt(held);
 
         BlockPos pos = e.getPos();
         RegionRegistryData.Region region = effectiveRegion(level, pos);
@@ -359,8 +319,17 @@ public final class DungeonProtectionEvents {
             return;
         }
 
-        if (state.is(ModTags.Blocks.DUNGEONEER_INTERACTABLE)) return;
-        if (resolveFlag(level, region, FLAG_INTERACT, false)) return;
+        var data = RegionRegistryData.get(level);
+        String specific = specificUse(level, pos, state);
+        if (specific != null) {
+            if (data.rule(region, specific).value()) return;
+            if (placementAttempt) {
+                // Allow a separately authorized placement without opening a denied container.
+                e.setUseBlock(net.minecraft.util.TriState.FALSE);
+                return;
+            }
+        } else if (placementAttempt || state.is(ModTags.Blocks.DUNGEONEER_INTERACTABLE)
+                || data.rule(region, "interact").value()) return;
 
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.FAIL);

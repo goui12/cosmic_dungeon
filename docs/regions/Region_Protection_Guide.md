@@ -1,6 +1,6 @@
-# Region Protection Guide (Developer) — 1.5
+# Region protection for Developers
 
-This guide reflects the **actual implemented region system and command tree**.
+Only Developers can run region commands, set wand positions or display overlays. Dungeoneer restrictions apply even when no Developer is online.
 
 ## What regions are
 
@@ -23,14 +23,9 @@ At a position, the region system:
 
 Use `/region info`, `/region list`, and `/region look` to inspect what exists and where it applies.
 
-## New-region defaults (important)
+## Creation and inheritance
 
-When a new region is created (via `/region new` or `/region create`):
-- `interact` is pre-seeded to **allow** (`true`).
-- Other standard flags are unset and therefore resolve by inheritance/default behavior.
-- Ladder placement remains **deny by default** through the `place.ex.ladder` exception. This is intentional so later dungeon sections can explicitly enable ladder placement only where traversal requires it.
-
-This means `/region flag interact allow` is now the default state for newly created regions, while `/region flags <name> exceptions place ladder allow` must be set deliberately where ladder placement is part of the route.
+New regions choose the smallest fully enclosing region in the same dimension. On a tie the newer region wins. Partial overlaps do not create a parent link. Existing parent links stay intact. New roots start with interaction allowed. New children can inherit interaction from their parent. A missing copy source leaves the selection and world unchanged.
 
 ## Region commands (actual)
 
@@ -64,7 +59,7 @@ protection rules are unchanged.
 ### Inspection / structure
 - `/region info <name>`
 - `/region here`
-  - Shows `/region info`-style output for all region(s) at your current player position.
+  - Shows the winning region, exception results, effective flags and the region supplying each setting.
 - `/region list`
 - `/region delete <name>`
 - `/region parent <region> <newParent>`
@@ -84,30 +79,24 @@ protection rules are unchanged.
 - `/region flag <flag> <allow|deny>`
   - Applies to the effective region where you stand.
 
-## Known flag keys
+## Rules inside protected regions
 
-Standard region flags:
-- `place`
-- `break`
-- `interact`
-- `explode`
-- `mobgrief`
-- `spread`
-- `burn`
+A local rule wins, followed by the nearest inherited rule when inheritance is enabled, then the default. Clear a setting to restore inheritance. The keys `inherit.flags` and `inherit.exceptions` govern these paths separately.
 
-Default dungeoneer allowances in protected regions:
-- Interact with vanilla buttons and levers, so puzzle inputs remain usable even when a region denies general interaction.
-- Break cobwebs, Cosmic Mob Spawners, Lesser Blooms, and torch variants, so dungeon combat/progression cleanup remains available even when a region denies general breaking.
-- Place torch variants through the torch exception default.
-- Do **not** place ladders unless the place-ladder exception is explicitly allowed for the effective region.
+| Flag | Default | Scope |
+|---|---|---|
+| containers | Allow | Chests, barrels and similar storage |
+| doors | Allow | Doors, trapdoors and fence gates |
+| redstone | Allow | Buttons and levers |
+| spawners | Allow | Ordinary Cosmic Spawners |
+| explode | Deny | Explosion damage to terrain |
+| mobgrief | Deny | Mob destruction and changes to blocks |
+| spread | Deny | New fire spreading to a protected block |
+| burn | Deny | Burning away an existing block |
 
-Exception flags are stored as:
-- `place.ex.torch`, `place.ex.ladder`, `place.ex.water`
-- `break.ex.torch`, `break.ex.ladder`
+Specific rules decide those actions separately from general `interact`, `place` and `break` permissions. A region allowance still respects keys, quest checks, devices and class requirements. General placement and breaking default to denied except for shared allowed blocks and exceptions. Torches default to allowed. A specific denial overrides even a shared allowlist or a general grant. Ladders and water have no default exception.
 
-Inheritance control keys:
-- `__inherit_flags`
-- `__inherit_exceptions`
+Environmental checks use the affected block. Terrain protection preserves entity damage. A qualified Pyroclast can still destroy an eligible ordinary spawner when terrain damage is denied. A specific spawner denial and existing vetoes block that action. Boss protection is unchanged.
 
 ## Practical workflow (recommended)
 
@@ -118,11 +107,6 @@ Inheritance control keys:
 5. Configure policy in `/region flags <name>`.
 6. Validate with `/region look <name>`, `/region info <name>`, `/region list`.
 
-## Compatibility and update notes
+## Compatibility
 
-The region-flag update only changes server-authoritative protection checks and generated block tags. It does not add packets, registries, saved fields, or data migrations for [Cosmic Mob Spawners](../Spawners/Spawner_Systems.md), [Rifts/RD](../Rifts/Rift_System_Guide.md), doors/keys, [class selector and teleportation workflows](../Classes/Class_Selector_System.md), or [AccessPolicy](../commands/In_Game_Commands.md#class-item-attunement-15-foundation). Worlds updating from 1.5.0 to 1.5.1 can keep existing `cosmicdungeon_regions` data as-is; new region defaults are applied when regions are created, and operators can opt existing regions into ladder traversal with `/region flags <name> exceptions place ladder allow`.
-
-## Important corrections vs old docs
-
-- There is no `/region define`, `/region pos1`, `/region pos2`, `/region commit`, `/region mode`, `/region priority`, or `/region inspect` command in the current code.
-- Priority/mode-based semantics from older docs are obsolete; actual control is flag + parent/inheritance driven.
+Existing region flags, relationships and save formats remain valid. Unset environmental flags now use the protective defaults for old regions too. Review these rules with `/region here` before testing an existing design.
