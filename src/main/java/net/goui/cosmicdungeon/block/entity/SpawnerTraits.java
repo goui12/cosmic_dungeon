@@ -18,6 +18,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public record SpawnerTraits(double health, double armor, double damage, double speed, List<Buff> buffs) {
     public static final String KEY = "CosmicSpawnTraits";
     private static final String DAMAGE = "cosmicdungeon:spawn_damage_factor";
+    private static final ResourceLocation WOLF_HP = ResourceLocation.fromNamespaceAndPath("cosmicdungeon", "spawn_wolf_health");
     private static final ResourceLocation SPEED = ResourceLocation.fromNamespaceAndPath("cosmicdungeon", "spawn_speed");
     public static final int MAX_BUFFS = 64;
     public static final SpawnerTraits DEFAULT = new SpawnerTraits(0, -1, 1, 1, List.of());
@@ -96,8 +97,16 @@ public record SpawnerTraits(double health, double armor, double damage, double s
         }
         if (damage != 1) mob.getPersistentData().putDouble(DAMAGE, damage);
         else mob.getPersistentData().remove(DAMAGE);
-        if (health > 0 && mob.getAttribute(Attributes.MAX_HEALTH) != null)
-            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        var hp = mob.getAttribute(Attributes.MAX_HEALTH);
+        if (health > 0 && hp != null) {
+            if (mob instanceof net.minecraft.world.entity.animal.wolf.Wolf wolf && !wolf.isTame()) {
+                // Untamed wolves restore their species base after loading attributes. Keep the
+                // chosen difference in a single native modifier so loading never resets current HP.
+                double wildBase = DefaultAttributes.getSupplier(EntityType.WOLF).getBaseValue(Attributes.MAX_HEALTH);
+                hp.setBaseValue(wildBase);
+                hp.addOrReplacePermanentModifier(new AttributeModifier(WOLF_HP, health - wildBase, AttributeModifier.Operation.ADD_VALUE));
+            } else hp.setBaseValue(health);
+        }
         if (armor >= 0 && mob.getAttribute(Attributes.ARMOR) != null)
             mob.getAttribute(Attributes.ARMOR).setBaseValue(armor);
         for (var b : buffs) {

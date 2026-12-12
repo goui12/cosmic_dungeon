@@ -214,6 +214,18 @@ public final class SpawnerEditorGameTests {
                     && Math.abs(reloaded.getAttributeValue(Attributes.MOVEMENT_SPEED) - movement * 1.5) < 0.00001
                     && reloaded.getEffect(MobEffects.RESISTANCE).getDuration() == net.minecraft.world.effect.MobEffectInstance.INFINITE_DURATION && !reloaded.hasEffect(MobEffects.STRENGTH),
                     "Reload keeps one multiplier, current health and expired effects");
+            var wolf = EntityType.WOLF.create(f.level, EntitySpawnReason.SPAWNER);
+            traits.applyFresh(f.level, wolf);
+            wolf.setHealth(31);
+            wolf.removeEffect(MobEffects.STRENGTH);
+            var wolfData = net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING,f.level.registryAccess());
+            wolf.saveWithoutId(wolfData);
+            var loadedWolf = EntityType.WOLF.create(f.level, EntitySpawnReason.LOAD);
+            loadedWolf.load(TagValueInput.create(ProblemReporter.DISCARDING, f.level.registryAccess(), wolfData.buildResult()));
+            f.check(!loadedWolf.isTame() && loadedWolf.getMaxHealth() == 80 && loadedWolf.getHealth() == 31
+                    && !loadedWolf.hasEffect(MobEffects.STRENGTH), "Wild wolf reload keeps configured maximum without healing");
+            wolf.discard();
+            loadedWolf.discard();
             skeleton.discard();reloaded.discard();zombie.discard();pillager.discard();helper.succeed();
         }
     }
