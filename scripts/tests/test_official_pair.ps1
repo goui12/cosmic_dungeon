@@ -83,7 +83,7 @@ try {
 function Get-CDOfficialTarget { [pscustomobject]@{Name='official';HostName='test';UserName='user';RemoteRoot='/srv';Pin='pin';Site='site';ExpectedServerPort=25565} }
 function Get-CDOfficialTransport { return $global:MockTransport }
 function Get-CDOfficialDirectory($Transport,$Path) {
-    $Transport.Disk.GetEnumerator() | Where-Object { (Split-Path $_.Key -Parent) -ceq $Path } | ForEach-Object {
+    $Transport.Disk.GetEnumerator() | Where-Object { (Split-Path $_.Key -Parent).Replace('\','/') -ceq $Path } | ForEach-Object {
         [pscustomobject]@{Name=(Split-Path $_.Key -Leaf);Length=[long]$_.Value;IsDirectory=($_.Value -eq -1);IsFile=($_.Value -ge 0);LastWriteTime=[datetime]'2026-01-01Z'}
     }
 }
