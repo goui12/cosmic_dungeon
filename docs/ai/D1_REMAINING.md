@@ -16,7 +16,9 @@ Batch 7 covers [region protection](../releases/fragments/cd19-07-region-protecti
 
 Batch 8 covers [recording regions](../releases/fragments/cd19-08-region-record.md). Live movement and cancellation checks remain.
 
-After this batch, 13 Alphas remain. Batches 5–6 cover effects and previews. Batches 7–9 cover region rules, recording and rendering. Batches 10–13 cover hats, Dragoon repairs, assets and minimap. Batches 14–17 cover stacking, recipes, combat and integration. Batch 18 audits all of them, requires licensed acceptance on the unpublished candidate, then releases 1.9.0 and delivers the official files.
+Batch 9 covers [Adjustable region walls](../releases/fragments/cd19-09-region-look.md).
+
+After this batch, 8 more Alpha releases are planned. Batch 18 reviews the full series. Official 1.9.0 publication and installation follow licensed playtest acceptance of the untagged candidate.
 
 **Testing** — Open an older development world, visit a previously unloaded chunk, save and reopen twice. Check weighted choices, names, gear, delay and loot. Run an instance from an unchanged template. Check a copied unsupported record for a warning and lossless saves.
 

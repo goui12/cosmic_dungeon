@@ -17,6 +17,10 @@ public final class SpawnerHudClientConfig {
             .comment("Cosmic Spawner developer HUD anchor: bottom_right, bottom_left, top_right, or top_left.")
             .define("spawnerHud.position", "bottom_right", SpawnerHudClientConfig::isValidPosition);
 
+    public static final ModConfigSpec.IntValue REGION_WALL_OPACITY = BUILDER
+            .comment("Region Look face opacity, in percent. Zero keeps outlines only.")
+            .defineInRange("regionWallOpacity", 15, 0, 100);
+
     public static final ModConfigSpec.IntValue OPACITY = BUILDER
             .comment("Cosmic Spawner developer HUD background opacity, from 0 (transparent) to 255 (opaque).")
             .defineInRange("spawnerHud.opacity", 170, 0, 255);
