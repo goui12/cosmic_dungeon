@@ -57,6 +57,7 @@
     "InnRespawnMixin",
     "D1CandleMixin",
     "VendorRemainderMixin",
+    "RetiredD1StackMixin",
     "ProtectedItemMenuMixin",
     "ProtectedItemDropMixin",
     "ProtectedItemDeathMixin",

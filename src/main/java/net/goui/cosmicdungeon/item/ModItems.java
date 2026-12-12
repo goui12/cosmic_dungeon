@@ -134,9 +134,6 @@ public class ModItems {
 
     public static final DeferredItem<Item> VIELPIERCER = ITEMS.registerItem("vielpiercer", D1ArrowItem::new);
     public static final DeferredItem<Item> SCINTILLA_VITALIS = ITEMS.registerItem("scintilla_vitalis", D1ArrowItem::new);
-    public static final DeferredItem<Item> GUSTING_BOLT = ITEMS.registerItem("gusting_bolt", ArrowItem::new);
-    public static final DeferredItem<Item> SHARD_OF_THE_MAD_STRIDER = ITEMS.registerItem("shard_of_the_mad_strider", TippedArrowItem::new);
-    public static final DeferredItem<Item> GONFALON_OF_JUDIFICATION = ITEMS.registerSimpleItem("gonfalon_of_judification");
 
     // D1 T4 (Netherite)
     public static final DeferredItem<Item> EDICT_OF_RUIN = ITEMS.registerItem("edict_of_ruin", p -> new MaceItem(
@@ -152,8 +149,6 @@ public class ModItems {
 
     public static final DeferredItem<Item> LUX_VITALIS = ITEMS.registerItem("lux_vitalis", D1ArrowItem::new);
     public static final DeferredItem<Item> EBONSIGHT = ITEMS.registerItem("ebonsight", D1ArrowItem::new);
-    public static final DeferredItem<Item> FANG_OF_THE_BRUTE = ITEMS.registerItem("fang_of_the_brute", TippedArrowItem::new);
-    public static final DeferredItem<Item> ENSIGN_OF_THE_JUDICATOR = ITEMS.registerSimpleItem("ensign_of_the_judicator");
 
     // D2 T1 (Rustic Chainmail — custom material)
     public static final DeferredItem<Item> VISOR_OF_THE_RESOLUTE =

@@ -129,16 +129,11 @@ public class ModModelProvider extends ModelProvider {
 
         FLAT.accept(ModItems.VIELPIERCER.get());
         FLAT.accept(ModItems.SCINTILLA_VITALIS.get());
-        FLAT.accept(ModItems.GUSTING_BOLT.get());
-        FLAT.accept(ModItems.SHARD_OF_THE_MAD_STRIDER.get());
-        FLAT.accept(ModItems.GONFALON_OF_JUDIFICATION.get());
 
         MACE.accept(ModItems.EDICT_OF_RUIN.get());
         registerExternalItem(itemModels, ModItems.AEGIS_OF_TRUTH.get(), rlMod("item/aegis_of_truth"));
         FLAT.accept(ModItems.LUX_VITALIS.get());
         FLAT.accept(ModItems.EBONSIGHT.get());
-        FLAT.accept(ModItems.FANG_OF_THE_BRUTE.get());
-        FLAT.accept(ModItems.ENSIGN_OF_THE_JUDICATOR.get());
 
         FLAT.accept(ModItems.VISOR_OF_THE_RESOLUTE.get());
         FLAT.accept(ModItems.CUIRASS_OF_PURPOSE.get());
@@ -408,7 +403,7 @@ public class ModModelProvider extends ModelProvider {
             root.addProperty("parent", "minecraft:block/block");
 
             var tex = new com.google.gson.JsonObject();
-            tex.addProperty("particle", ResourceLocation.withDefaultNamespace("block/air").toString());
+            tex.addProperty("particle", ResourceLocation.withDefaultNamespace("block/oak_planks").toString());
             root.add("textures", tex);
 
             return root;

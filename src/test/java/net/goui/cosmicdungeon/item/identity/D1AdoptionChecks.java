@@ -30,7 +30,7 @@ public final class D1AdoptionChecks {
             }
             check(D1AmmunitionCatalog.identify(facts("minecraft:stick",e.id(),e.name(),potion,e.stars()))==null,
                     "marker cannot turn other item into ammunition");
-            check(D1AmmunitionCatalog.identify(facts("cosmicdungeon:shard_of_the_mad_strider",e.id(),e.name(),potion,e.stars()))==null,
+            check(D1AmmunitionCatalog.identify(facts("cosmicdungeon:arrow_of_writ",e.id(),e.name(),potion,e.stars()))==null,
                     "foreign registered item cannot impersonate D1 ammo");
             check(D1AmmunitionCatalog.identify(new Facts(e.baseItem(),e.id(),e.name(),potion,true,e.stars()))==null,
                     "custom effects rejected for vanilla adoption signatures");
