@@ -64,34 +64,43 @@ final class ClassAbilityClientTest {
         var wrongClass = ClassAbilityClient.augment(SkillsPanelModel.initial("dragoon"));
         assertFalse(wrongClass.resource().contains("WLF"));
     }
+    private static SkillsPanelModel.Action primary(SkillsPanelModel model) {
+        return model.actions().stream().filter(a -> a.id().equals(ClassAbilityClient.actionId(PRIMARY))).findFirst().orElseThrow();
+    }
     @Test void staleSnapshotsCannotRestoreAnOldAbilityAndClearRemovesCapabilities() {
         ClassAbilityClient.actions(action -> fail("Rendering must not send actions"));
         ClassAbilityClient.receive(view(13, 9, "dragoon", SlotView.unassigned(PRIMARY), List.of()));
         ClassAbilityClient.receive(view(13, 8, "dragoon", ready(), List.of()));
-        assertFalse(ClassAbilityClient.augment(SkillsPanelModel.initial("dragoon")).actions().getFirst().enabled());
+        assertFalse(primary(ClassAbilityClient.augment(SkillsPanelModel.initial("dragoon"))).enabled());
         ClassAbilityClient.receive(view(13, 10, "dragoon", ready(), List.of()));
-        var active = ClassAbilityClient.augment(SkillsPanelModel.initial("dragoon")).actions().getFirst();
+        var active = primary(ClassAbilityClient.augment(SkillsPanelModel.initial("dragoon")));
         assertTrue(active.enabled());
         assertEquals("Primary [100/100]: Test ability",active.label());
         ClassAbilityClient.clear();
-        assertTrue(ClassAbilityClient.augment(SkillsPanelModel.initial("dragoon")).actions().stream().noneMatch(SkillsPanelModel.Action::enabled));
+        var cleared = ClassAbilityClient.augment(SkillsPanelModel.initial("dragoon"));
+        for (var slot : ClassSkillSlot.values()) {
+            var action = cleared.actions().stream().filter(a -> a.id().equals(ClassAbilityClient.actionId(slot))).findFirst().orElseThrow();
+            assertFalse(action.enabled());
+        }
+        assertEquals(List.of("portable_anvil", "repair_nearby"), cleared.actions().stream()
+                .filter(SkillsPanelModel.Action::enabled).map(SkillsPanelModel.Action::id).toList());
     }
     @Test void countdownUpdatesWithoutPacketsButExpiryNeedsServerConfirmation() {
         var cooling=view(13,8,"dragoon",new SlotView(PRIMARY,"test","Test ability","Useful effect.",false,40,0,0),List.of());
         ClassAbilityClient.actions(action->fail("Presentation must not send"));
         ClassAbilityClient.receive(cooling);
         var base=SkillsPanelModel.initial("dragoon");
-        assertTrue(ClassAbilityClient.augment(base).actions().getFirst().label().contains("[0:02]"));
+        assertTrue(primary(ClassAbilityClient.augment(base)).label().contains("[0:02]"));
         for(int i=0;i<20;i++)ClassAbilityClient.tickClock();
-        assertTrue(ClassAbilityClient.augment(base).actions().getFirst().label().contains("[0:01]"));
+        assertTrue(primary(ClassAbilityClient.augment(base)).label().contains("[0:01]"));
         for(int i=0;i<20;i++)ClassAbilityClient.tickClock();
-        var expired=ClassAbilityClient.augment(base).actions().getFirst();
+        var expired=primary(ClassAbilityClient.augment(base));
         assertFalse(expired.label().contains("[0:"));
         assertFalse(expired.enabled());
         assertTrue(expired.tooltip().getString().contains("awaiting server confirmation"));
         assertTrue(ClassAbilityClient.request(cooling,"dragoon",PRIMARY).isEmpty());
         ClassAbilityClient.receive(view(13,9,"dragoon",ready(),List.of()));
-        assertTrue(ClassAbilityClient.augment(base).actions().getFirst().enabled());
+        assertTrue(primary(ClassAbilityClient.augment(base)).enabled());
     }
     @Test void brewerPanelCannotOverlapPotionPaletteAfterSavedPositionResizeOrDrag() {
         for (int width : new int[]{320, 480, 854}) {

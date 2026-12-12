@@ -17,6 +17,10 @@ public final class DragoonRepairCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("repair")
+                .then(Commands.literal("anvil").executes(ctx -> PortableAnvil.open(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("nearby").executes(ctx -> DragoonRepairSessionData.nearby(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("invite").then(Commands.argument("player", EntityArgument.player())
+                        .executes(ctx -> request(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                 .then(Commands.literal("shop")
                         .then(Commands.argument("increments",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,4))
                                 .executes(ctx -> DirectRepairService.quote(ctx.getSource().getPlayerOrException(),

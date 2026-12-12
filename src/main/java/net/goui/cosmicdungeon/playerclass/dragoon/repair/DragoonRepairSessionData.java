@@ -31,7 +31,39 @@ public final class DragoonRepairSessionData {
     public static boolean denyInvite(ServerPlayer target, ServerPlayer dragoon) { if (dragoon==null) return false; boolean ok=invites.remove(new InviteKey(dragoon.getUUID(), target.getUUID()))!=null; target.sendSystemMessage(Component.literal(ok?"Denied repair request.":"No pending repair request.")); if (ok) dragoon.sendSystemMessage(Component.literal(target.getName().getString()+" denied your repair request.")); return ok; }
     public static RepairSession get(ServerPlayer p) { return p==null?null:sessions.get(p.getUUID()); } public static boolean isBusy(ServerPlayer p) { return p!=null && (sessions.containsKey(p.getUUID()) || RepairCustody.pending(p)); }
     public static void clearAll() { Set<RepairSession> active = new HashSet<>(sessions.values()); for (RepairSession s : active) s.cancel("server stopping"); invites.clear(); sessions.clear(); nextWakeup=Long.MAX_VALUE; }
-    public static void cancel(ServerPlayer p,String reason){ RepairSession s=get(p); if(s!=null)s.cancel(reason); else if(p!=null)p.sendSystemMessage(Component.literal("No active repair session to cancel.")); }
+    public static void cancel(ServerPlayer player, String reason) {
+        if (!cancelIfActive(player, reason) && player != null)
+            player.sendSystemMessage(Component.literal("No active repair session to cancel."));
+    }
+
+    public static boolean cancelIfActive(ServerPlayer player, String reason) {
+        var session = get(player);
+        if (session == null) return false;
+        session.cancel(reason);
+        return true;
+    }
+
+    static int nearby(ServerPlayer dragoon) {
+        if (!PortableAnvil.available(dragoon)) {
+            dragoon.sendSystemMessage(Component.literal("Only an available Dragoon can invite a customer."));
+            return 0;
+        }
+        var range = net.goui.cosmicdungeon.Config.REPAIR_RANGE.get();
+        var choices = dragoon.level().players().stream()
+                .filter(p -> p != dragoon && playersReady(dragoon, p) && !isBusy(p) && !TradeSessionData.isBusy(p))
+                .sorted(java.util.Comparator.comparingDouble(p -> dragoon.distanceToSqr(p)))
+                .toList();
+        var message = Component.literal((choices.isEmpty() ? "No available customers within " : "Invite a customer within ")
+                + range + " blocks.");
+        for (var p : choices) {
+            var link = new ClickEvent.RunCommand("/repair invite " + p.getUUID());
+            message.append(Component.literal(" [" + p.getGameProfile().name() + "]")
+                    .withStyle(Style.EMPTY.withColor(ChatFormatting.GREEN).withClickEvent(link)));
+        }
+        dragoon.sendSystemMessage(message);
+        return choices.size();
+    }
+
     public static void handleLogout(ServerPlayer p){ if(p==null)return; removePendingInvitesInvolving(p.getUUID()); RepairSession s=get(p); if(s!=null)s.cancelBecausePlayerLeft(p); }
     public static void cleanupExpiredInvites(MinecraftServer server){ if(server==null)return; long now=server.overworld().getGameTime(); invites.entrySet().removeIf(e->e.getValue().isExpired(now)); }
     public static boolean needsTick(MinecraftServer server){
@@ -43,7 +75,7 @@ public final class DragoonRepairSessionData {
         for(RepairSession s:unique){s.checkBreakConditions();if(!s.ended)
             nextWakeup=Math.min(nextWakeup,s.finalizing?s.finishAt:s.targetReady&&s.dragoonReady?s.readyDeadline:Long.MAX_VALUE);}
     }
-    private static boolean isDragoon(ServerPlayer p){ return p!=null && ClassKeys.CLASS_ID_DRAGOON.equals(ClassData.getClassId(p)); }
+    static boolean isDragoon(ServerPlayer p){ return p!=null && ClassKeys.CLASS_ID_DRAGOON.equals(ClassData.getClassId(p)); }
     private static boolean playersReady(ServerPlayer a, ServerPlayer b){ return a!=null&&b!=null&&a.isAlive()&&b.isAlive()&&!a.isSpectator()&&!b.isSpectator()&&CurrencyService.transactionsAllowed(a)&&CurrencyService.transactionsAllowed(b)&&a.level().dimension().equals(b.level().dimension())&&a.distanceToSqr(b)<=Math.pow(net.goui.cosmicdungeon.Config.REPAIR_RANGE.get(),2); }
     private static void removePendingInvitesInvolving(UUID id){ invites.entrySet().removeIf(e->e.getValue().involves(id)); }
     private static Component inviteMessage(String name){ return Component.literal(name+" offers Repair Affinity. ").append(Component.literal("[Accept Repair]").withStyle(Style.EMPTY.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent.RunCommand("/repair accept "+name)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Accept repair request"))))).append(" ").append(Component.literal("[Deny Repair]").withStyle(Style.EMPTY.withColor(ChatFormatting.RED).withClickEvent(new ClickEvent.RunCommand("/repair deny "+name)))); }
