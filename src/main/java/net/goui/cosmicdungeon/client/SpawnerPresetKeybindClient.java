@@ -139,6 +139,13 @@ public final class SpawnerPresetKeybindClient {
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         for (int i = 0; i < KEYBINDS.length; i++) {
             if (KEYBINDS[i].isUnbound() || !KEYBINDS[i].isActiveAndMatches(input)) continue;
+            // Use NeoForge's exact modifier/context priority. A modified non-preset action
+            // may own this press even when our unmodified default also matches the raw key.
+            var lookup = new net.neoforged.neoforge.client.settings.KeyMappingLookup();
+            for (var mapping : mc.options.keyMappings) {
+                if (!mapping.isUnbound()) lookup.put(mapping.getKey(), mapping);
+            }
+            if (!lookup.getAll(input).contains(KEYBINDS[i])) return;
             ClientPacketDistributor.sendToServer(new SpawnerPresetKeybindPayload(
                     i + 1, mc.level.dimension().location(), hit.getBlockPos()));
             return;
