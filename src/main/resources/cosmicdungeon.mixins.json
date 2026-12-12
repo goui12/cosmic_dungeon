@@ -59,6 +59,7 @@
     "VendorRemainderMixin",
     "RetiredD1StackMixin",
     "PotionCapacityMixin",
+    "PotionSlotCapacityMixin",
     "ProtectedItemMenuMixin",
     "ProtectedItemDropMixin",
     "ProtectedItemDeathMixin",

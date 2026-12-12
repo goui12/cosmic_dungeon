@@ -132,6 +132,18 @@ public final class PotionStackGameTests {
             f.check(inventory.getItem(3).isEmpty()&&inventory.getItem(7).getCount()==3,"Number-key hotbar swap preserves stack");
 
             f.clear();
+            var legacy = splash(64);
+            legacy.set(DataComponents.MAX_STACK_SIZE, 64);
+            inventory.setItem(0, legacy.copyWithCount(32));
+            menu.setCarried(legacy.copy());
+            menu.clicked(36,0,ClickType.PICKUP,p);
+            f.check(inventory.getItem(0).getCount()==32 && menu.getCarried().getCount()==64,
+                    "Legacy cursor cannot refill an overfull matching slot");
+            inventory.setItem(0, legacy.copyWithCount(15));
+            menu.clicked(36,0,ClickType.PICKUP,p);
+            f.check(inventory.getItem(0).getCount()==16 && menu.getCarried().getCount()==63,
+                    "A legacy cursor can fill only to the current limit");
+            f.clear();
             var water = PotionContents.createItemStack(Items.POTION,Potions.WATER);
             var thrownWater = PotionContents.createItemStack(Items.SPLASH_POTION,Potions.WATER);
             f.check(water.getMaxStackSize()==99 && thrownWater.getMaxStackSize()==16

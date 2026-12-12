@@ -165,7 +165,11 @@ public final class MercenaryResurrectionGameTests {
                 f.check(revived.getInventory().countItem(Items.SPLASH_POTION)==0,
                         "Resurrection cannot recreate the physical potion stack");
                 for(var drop:potionDrops){drop.setNoPickUpDelay();drop.playerTouch(revived);}
-                f.check(revived.getInventory().getItem(12).getCount()==23&&ItemStack.isSameItemSameComponents(potions,revived.getInventory().getItem(12)),
+                f.check(revived.getInventory().countItem(Items.SPLASH_POTION)==23
+                        && revived.getInventory().getItem(12).is(Items.SPLASH_POTION)
+                        && java.util.stream.IntStream.range(0,36).mapToObj(i->revived.getInventory().getItem(i))
+                            .filter(item->item.is(Items.SPLASH_POTION))
+                            .allMatch(item->item.getCount()<=16 && ItemStack.isSameItemSameComponents(potions,item)),
                         "Accepted resurrection recovers the exact potion stack only through physical pickup");
                 var damage=new EntityInvulnerabilityCheckEvent(revived,revived.damageSources().fellOutOfWorld(),false);
                 NeoForge.EVENT_BUS.post(damage);f.check(damage.isInvulnerable(),"Five-second protection includes void damage");
