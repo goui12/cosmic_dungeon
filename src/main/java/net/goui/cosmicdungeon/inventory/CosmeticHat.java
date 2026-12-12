@@ -26,7 +26,11 @@ public final class CosmeticHat extends Slot {
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, CosmicDungeonMod.MOD_ID);
     // Inventory.save owns persistence. The attachment is the same single stack seen by tracking clients.
     private static final java.util.function.Supplier<AttachmentType<ItemStack>> HAT = TYPES.register("cosmetic_hat",
-            () -> AttachmentType.builder(() -> ItemStack.EMPTY).sync(ItemStack.OPTIONAL_STREAM_CODEC).build());
+            // Inventory.load runs before the owner has a game listener. Keep the stack for
+            // NeoForge's initial sync, but never send a live update to an unconnected recipient.
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
+                    .sync((holder, recipient) -> recipient.connection != null, ItemStack.OPTIONAL_STREAM_CODEC)
+                    .build());
     private final Player owner;
 
     public CosmeticHat(Inventory inventory) {

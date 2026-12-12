@@ -40,6 +40,12 @@ All 17 implementation Alphas have been published. No implementation batches rema
 The [delivery audit](tasks/CD19_AUDIT.md) links each tested merge, Alpha and receipt.
 The [official release](../releases/1.9.0.md) was promoted from [Beta 1](../releases/old-update-notes/1.9.0-beta.1.md) and installed on the client and stopped official server. See [official delivery](tasks/CD19_AUDIT.md#official-delivery) for the source revision and accepted file IDs. Licensed gameplay results remain unconfirmed. Use the [playtest sheet](tasks/CD19_PLAYTEST.md) on a backed-up world.
 
+## Login hotfix
+
+[1.9.1 Beta 1](../releases/1.9.1-beta.1.md) addresses login with an equipped hat.
+TESTING remains open for both returning players. Check the hat and helmet, confirm
+a second player sees hat changes, and reconnect with the hat equipped.
+
 ## Earlier series
 
 [Previous rollouts and completed batches](../releases/old-update-notes/series-history.md) are historical records. The original follow-up lists below record their status at the time. Check the current code and the [open QA ledger](tasks/BATCH_1_7_20_REVIEW_NOTES_20261012.md) before treating a historical item as outstanding.

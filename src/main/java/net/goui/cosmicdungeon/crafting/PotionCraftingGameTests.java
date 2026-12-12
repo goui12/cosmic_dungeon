@@ -502,6 +502,22 @@ public final class PotionCraftingGameTests {
                     .get(net.goui.cosmicdungeon.achievement.CosmicAchievementIds.ANONYMITY);
             f.check(achievement != null && player.getAdvancements().getOrStartProgress(achievement).isDone(),
                     "A successful player equip awards Anonymity");
+            // PrepareSpawnTask loads player NBT before installing the game packet listener.
+            // The ordinary fixture attaches one first, which would hide a premature hat sync.
+            hat.getItem().set(DataComponents.CUSTOM_NAME, Component.literal("Saved hat"));
+            var savedPlayer = PlayerSaveProof.snapshot(player);
+            var joining = new ServerPlayer(f.level.getServer(), f.level, player.getGameProfile(), ClientInformation.createDefault());
+            try {
+                f.check(joining.connection == null, "Load the saved player before connecting");
+                joining.load(TagValueInput.create(ProblemReporter.DISCARDING, f.level.registryAccess(), savedPlayer));
+                f.check(ItemStack.matches(hat.getItem(), joining.getInventory().getItem(hat.getContainerSlot()))
+                        && ItemStack.matches(helmet, joining.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)),
+                        "Pre-login restore keeps the named hat and the actual helmet");
+                joining.getInventory().setItem(hat.getContainerSlot(), ItemStack.EMPTY);
+                f.check(joining.getInventory().getItem(hat.getContainerSlot()).isEmpty(), "Pre-login removal is safe");
+            } finally {
+                joining.discard();
+            }
             int fuelIndex = fuel.getContainerSlot();
             f.item(0, fuelIndex, Items.BLAZE_POWDER, 62);
             menu.setCarried(new ItemStack(Items.BLAZE_ROD, 3));
