@@ -34,12 +34,13 @@ public final class CosmicSpawnerIntrinsicDropEvents {
     }
 
     private static Map<String, CosmicSpawnerPreset.IntrinsicDropRule> findRulesFromSpawnerBlock(ServerLevel sl, LivingDropsEvent event) {
-        for (String tag : event.getEntity().getTags()) {
-            BlockPos pos = CosmicSpawnerEntities.position(tag);
-            if (pos == null || !sl.hasChunkAt(pos)) continue;
-            if (!(sl.getBlockEntity(pos) instanceof CosmicSpawnerBlockEntity be)) continue;
+        String tag = CosmicSpawnerEntities.soleOwner(event.getEntity());
+        if (tag == null) return Map.of();
+        BlockPos pos = CosmicSpawnerEntities.position(tag);
+        if (sl.hasChunkAt(pos) && sl.getBlockEntity(pos) instanceof CosmicSpawnerBlockEntity be && !be.isReadOnly()) {
             CosmicSpawnerPreset preset = be.getSpawnerPreset();
-            if (preset != null && !preset.getConfiguredIntrinsicDropRules().isEmpty()) return new LinkedHashMap<>(preset.getConfiguredIntrinsicDropRules());
+            if (preset != null && !preset.getConfiguredIntrinsicDropRules().isEmpty())
+                return new LinkedHashMap<>(preset.getConfiguredIntrinsicDropRules());
         }
         return Map.of();
     }

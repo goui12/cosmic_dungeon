@@ -24,13 +24,58 @@ public final class CosmicSpawnerEntities {
     private static final Map<ServerLevel, SpawnerMembership<Entity>> LEVELS = new IdentityHashMap<>();
     private static final SpawnerMaintenanceQueue<CosmicSpawnerBlockEntity> MAINTENANCE = new SpawnerMaintenanceQueue<>();
 
+    private static final String DIMENSION = "cosmicdungeon:spawner_dimension";
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final Map<ServerLevel, Audit> AUDITS = new IdentityHashMap<>();
+
+    private static final class Audit {
+        final Set<UUID> examples = new HashSet<>();
+        long conflicts;
+
+        void record(ServerLevel level, Entity entity, Set<String> owners) {
+            if (examples.contains(entity.getUUID())) return;
+            conflicts++;
+            if (examples.size() >= 8) return;
+            examples.add(entity.getUUID());
+            LOGGER.warn("[CosmicSpawner][AMBIGUOUS_OWNER] dimension={} entity={} candidates={} totalCandidates={}. "
+                    + "Live edits skipped. Check copied SpawnData and the source preset, then resolve ownership.",
+                    level.dimension().location(), entity.getUUID(), owners.stream().limit(8).map(CosmicSpawnerEntities::position).toList(),
+                    owners.size());
+        }
+    }
+
+    /** Call only on fresh, unadmitted entities, including passengers created during finalization. */
+    static boolean assignFresh(Entity entity, String marker, ServerLevel source) {
+        for (String tag : List.copyOf(entity.getTags()))
+            if (!tag.equals(marker) && position(tag) != null) entity.removeTag(tag);
+        if (!entity.getTags().contains(marker) && !entity.addTag(marker)) return false;
+        entity.getPersistentData().putString(DIMENSION, source.dimension().location().toString());
+        return true;
+    }
+
+    private static boolean sameDimension(Entity entity) {
+        var data = entity.getPersistentData();
+        return !data.contains(DIMENSION) || entity.level().dimension().location().toString().equals(data.getStringOr(DIMENSION, ""));
+    }
+
+    static String soleOwner(Entity entity) {
+        String owner = null;
+        for (String tag : entity.getTags()) {
+            if (position(tag) == null) continue;
+            if (owner != null) return null;
+            owner = tag;
+        }
+        return owner != null && sameDimension(entity) ? owner : null;
+    }
+
     public static void addedOrRetagged(Entity entity) {
         if (!(entity.level() instanceof ServerLevel level) || entity.isRemoved()
                 || level.getEntity(entity.getUUID()) != entity) return;
         Set<String> tags = new LinkedHashSet<>();
         for (String tag : entity.getTags()) if (position(tag) != null) tags.add(tag);
         var index = LEVELS.get(level);
-        if (tags.isEmpty()) {
+        if (tags.size() > 1) AUDITS.computeIfAbsent(level, ignored -> new Audit()).record(level, entity, tags);
+        if (tags.size() != 1 || !sameDimension(entity)) {
             if (index != null) {
                 index.remove(entity.getUUID(), entity);
                 if (index.size() == 0) LEVELS.remove(level);
@@ -83,13 +128,23 @@ public final class CosmicSpawnerEntities {
             if (entity != null && !entity.isRemoved()) spawner.maintainTaggedEntity(entity);
         });
     }
+    private static void report(ServerLevel level) {
+        var audit = AUDITS.remove(level);
+        if (audit != null) LOGGER.warn("[CosmicSpawner][AMBIGUOUS_OWNER] dimension={} conflicting admissions={} logged examples={}",
+                level.dimension().location(), audit.conflicts, audit.examples.size());
+    }
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            report(level);
             LEVELS.remove(level);
             MAINTENANCE.removeIf(spawner -> spawner.getLevel() == level);
         }
     }
-    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { LEVELS.clear(); MAINTENANCE.clear(); }
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) {
+        List.copyOf(AUDITS.keySet()).forEach(CosmicSpawnerEntities::report);
+        LEVELS.clear();
+        MAINTENANCE.clear();
+    }
 
     public static BlockPos position(String tag) {
         if (!tag.startsWith(PREFIX)) return null;

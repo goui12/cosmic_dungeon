@@ -87,9 +87,10 @@ public final class D1AuthoredBindingChecks {
             check(CosmicSpawnDataRules.tagged(malformed,ORIGIN,"minecraft:pig").equals(malformed),"malformed evidence retained, never crashes or invents origin");
         }
         check(CosmicSpawnDataRules.tagged(new CompoundTag(),ORIGIN,"minecraft:zombie").getStringOr("id","").equals("minecraft:zombie"),"legacy type-only fallback");
-        // Multiple old origins remain evidence and the reward resolver rejects them.
+        // A detached spawn copy has a new owner. Never change the original evidence.
         var second=CosmicSpawnDataRules.tagged(tagged,"cosmic_spawner_1_2_3","minecraft:pig");
-        check(second.getListOrEmpty("Tags").size()==3,"no automatic provenance migration");
+        check(second.getListOrEmpty("Tags").size()==2 && !second.getListOrEmpty("Tags").contains(StringTag.valueOf(ORIGIN))
+                && tagged.getListOrEmpty("Tags").contains(StringTag.valueOf(ORIGIN)), "rebind only the detached spawn copy");
     }
     private static void bindings() {
         String food="cosmicdungeon:d1/food_vendor",inn=VendorBindingRules.BELUZON;

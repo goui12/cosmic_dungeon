@@ -684,7 +684,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
 
     void maintainTaggedEntity(Entity entity) {
         if (isReadOnly() || "none".equals(spawnerEntityId) || (bossOneShot && bossHasSpawned)
-                || !entity.getTags().contains(oneShotSpawnTag())) return;
+                || !entity.isAlive() || !oneShotSpawnTag().equals(CosmicSpawnerEntities.soleOwner(entity))) return;
         CosmicSpawnerSpawnDefaults.applyIfNeeded(entity);
         if (spawnerPreset != null && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).equals(spawnerPreset.getEntityTypeId()))
             spawnerPreset.applyToEntity(entity);
