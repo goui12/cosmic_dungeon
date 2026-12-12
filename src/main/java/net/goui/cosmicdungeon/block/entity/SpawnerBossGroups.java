@@ -34,8 +34,9 @@ public final class SpawnerBossGroups extends SavedData {
         return result;
     }
     private static SpawnerBossGroups get(ServerLevel level) {
-        // Kept outside the template dimensions so no run inherits a developer's occupied slots.
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE);
+        // A development restore replaces this dimension's files and clears its data cache.
+        // Occupancy must rewind with its entities. Physical runs bypass the copied ledger.
+        return level.getDataStorage().computeIfAbsent(TYPE);
     }
     private static String key(ServerLevel level, CosmicSpawnerBlockEntity owner) {
         return level.dimension().location() + "/" + owner.oneShotSpawnTag();
@@ -74,7 +75,15 @@ public final class SpawnerBossGroups extends SavedData {
     public static void removed(Entity member, Entity.RemovalReason reason) {
         if (!reason.shouldDestroy() || !(member.level() instanceof ServerLevel level)
                 || !CosmicSpawnerAwareness.managed(member)) return;
-        member.getPersistentData().getString(TEST_SOURCE).ifPresent(source -> get(level).release(source, member.getUUID()));
+        member.getPersistentData().getString(TEST_SOURCE).ifPresent(source -> {
+            // A test member may have crossed a portal after admission. Release the original world only.
+            int separator = source.lastIndexOf('/');
+            if (separator < 1) return;
+            var dimension = net.minecraft.resources.ResourceLocation.tryParse(source.substring(0, separator));
+            if (dimension == null) return;
+            var origin = level.getServer().getLevel(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimension));
+            if (origin != null) get(origin).release(source, member.getUUID());
+        });
     }
 
     static boolean excludeFromRun(ResourceKey<Level> dimension, net.minecraft.nbt.CompoundTag data) {

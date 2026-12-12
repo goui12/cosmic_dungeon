@@ -190,6 +190,18 @@ class CosmicSpawnerPolicyTest {
         assertFalse(SpawnerBossGroups.excludeFromRun(dev, data));
     }
 
+    @Test void restoringTheDimensionRewindsItsOccupancyInBothDirections() {
+        String source = "cosmicdungeon:dungeon_1/cosmic_spawner_2_50_7";
+        var group = new SpawnerBossGroups();
+        var before = SpawnerBossGroups.CODEC.encodeStart(NbtOps.INSTANCE, group).getOrThrow();
+        var member = UUID.randomUUID();
+        group.add(source, member);
+        var occupied = SpawnerBossGroups.CODEC.encodeStart(NbtOps.INSTANCE, group).getOrThrow();
+        assertFalse(SpawnerBossGroups.CODEC.parse(NbtOps.INSTANCE, before).getOrThrow().occupied(source));
+        group.release(source, member);
+        assertTrue(SpawnerBossGroups.CODEC.parse(NbtOps.INSTANCE, occupied).getOrThrow().occupied(source));
+    }
+
     @Test void mountedBossSurvivesReloadUntilTheLastOriginalMemberLeaves() {
         var group = new SpawnerBossGroups();
         String source = "template/cosmic_spawner_0_1_2";
