@@ -62,6 +62,10 @@ public final class RegionRecordServer {
             p.sendSystemMessage(Component.literal("Region recording expired. Start again in this world."));
             return;
         }
+        if (RegionAuthoring.temporary(level.dimension())) {
+            p.sendSystemMessage(Component.literal(RegionAuthoring.HINT));
+            return;
+        }
         if (!RegionBounds.validName(request.name()) || !bounds.valid()
                 || !level.isInWorldBounds(bounds.min()) || !level.isInWorldBounds(bounds.max())
                 || !level.getWorldBorder().isWithinBounds(bounds.min()) || !level.getWorldBorder().isWithinBounds(bounds.max())) {

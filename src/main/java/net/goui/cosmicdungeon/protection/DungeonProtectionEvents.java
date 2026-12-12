@@ -21,6 +21,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.tags.BlockTags;
 import net.goui.cosmicdungeon.block.ModBlocks;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -56,6 +60,15 @@ public final class DungeonProtectionEvents {
     private static boolean placement(ServerLevel level, RegionRegistryData.Region region, BlockState state) {
         String exception = isTorchLike(state) ? EX_TORCH : isLadderLike(state) ? EX_LADDER : isWaterLike(state) ? EX_WATER : null;
         return RegionRegistryData.get(level).blockRule(region, "place", exception, state.is(ModTags.Blocks.DUNGEONEER_PLACEABLE));
+    }
+
+    /** Both halves expose the same door or inventory. Check the linked cell without loading its chunk. */
+    private static BlockPos linkedPosition(BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof DoorBlock)
+            return state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos.above();
+        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE)
+            return pos.relative(ChestBlock.getConnectedDirection(state));
+        return null;
     }
 
     private static String specificUse(ServerLevel level, BlockPos pos, BlockState state) {
@@ -197,18 +210,12 @@ public final class DungeonProtectionEvents {
      * This is the EARLIEST safe interception point for block placement and bucket usage.
      *
      * NeoForge fires UseItemOnBlockEvent in three phases:
-     *   - ITEM_BEFORE_BLOCK  (before the item's useOn logic runs)
-     *   - BLOCK              (block interaction phase)
-     *   - ITEM_AFTER_BLOCK   (after item logic runs)
-     *
-     * To prevent item consumption, we MUST cancel during ITEM_BEFORE_BLOCK.
+     * Buckets need an early guard. Ordinary BlockItem placement only runs after a block
+     * declines to handle the click. Check just before Item.useOn, with EntityPlaceEvent as backstop.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onUseItemOnBlock(UseItemOnBlockEvent e) {
-
-        // Only intercept before the item use executes.
-        if (e.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_BEFORE_BLOCK) return;
-
+        if (e.getUsePhase() == UseItemOnBlockEvent.UsePhase.BLOCK) return;
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         if (!(e.getPlayer() instanceof ServerPlayer sp)) return;
         if (AccessPolicy.isDeveloper(sp)) return;
@@ -225,6 +232,7 @@ public final class DungeonProtectionEvents {
 
         // --- Bucket handling ---
         if (held.getItem() instanceof BucketItem) {
+            if (e.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_BEFORE_BLOCK) return;
             RegionRegistryData.Region region = effectiveRegion(level, placePos);
             if (region == null) return;
 
@@ -237,6 +245,8 @@ public final class DungeonProtectionEvents {
 
         // --- BlockItem handling ---
         if (held.getItem() instanceof BlockItem) {
+            if (e.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_AFTER_BLOCK) return;
+            placePos = new net.minecraft.world.item.context.BlockPlaceContext(e.getUseOnContext()).getClickedPos();
             RegionRegistryData.Region region = effectiveRegion(level, placePos);
             if (region == null) return;
 
@@ -286,7 +296,9 @@ public final class DungeonProtectionEvents {
 
         var data = RegionRegistryData.get(level);
         if (state.is(ModBlocks.COSMIC_MOB_SPAWNER.get())) {
-            if (data.rule(region, "spawners").value()) return;
+            if (data.rule(region, "spawners").value()
+                    && level.getBlockEntity(pos) instanceof net.goui.cosmicdungeon.block.entity.CosmicSpawnerBlockEntity spawner
+                    && spawner.isOrdinaryDestructible()) return;
         } else {
             String exception = isTorchLike(state) ? EX_TORCH : isLadderLike(state) ? EX_LADDER : null;
             if (data.blockRule(region, "break", exception, state.is(ModTags.Blocks.DUNGEONEER_BREAKABLE))) return;
@@ -307,9 +319,9 @@ public final class DungeonProtectionEvents {
 
         BlockPos pos = e.getPos();
         RegionRegistryData.Region region = effectiveRegion(level, pos);
-        if (region == null) return;
-
         BlockState state = level.getBlockState(pos);
+        var linked = linkedPosition(pos, state);
+        if (region == null && linked == null) return;
         Block block = state.getBlock();
 
         if (AccessPolicy.isUseProtectedDevice(block) && !AccessPolicy.canUseProtectedDevices(sp)) {
@@ -322,13 +334,14 @@ public final class DungeonProtectionEvents {
         var data = RegionRegistryData.get(level);
         String specific = specificUse(level, pos, state);
         if (specific != null) {
-            if (data.rule(region, specific).value()) return;
+            if ((region == null || data.rule(region, specific).value())
+                    && (linked == null || data.allows(linked, level, specific))) return;
             if (placementAttempt) {
                 // Allow a separately authorized placement without opening a denied container.
                 e.setUseBlock(net.minecraft.util.TriState.FALSE);
                 return;
             }
-        } else if (placementAttempt || state.is(ModTags.Blocks.DUNGEONEER_INTERACTABLE)
+        } else if (region == null || placementAttempt || state.is(ModTags.Blocks.DUNGEONEER_INTERACTABLE)
                 || data.rule(region, "interact").value()) return;
 
         e.setCanceled(true);

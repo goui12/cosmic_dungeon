@@ -182,13 +182,28 @@ public final class SpawnerEditorService {
         if((long)player.tickCount-last<10)return;
         HOVER_TICKS.put(player,player.tickCount);
         var be=target(player);if(be==null||!be.getBlockPos().equals(pos))return;
-        var all=be.saveWithoutMetadata(player.registryAccess());var safe=new CompoundTag();
+        var safe=hoverDetails(be,player.registryAccess());
+        if(safe.toString().length()<=65536)ModNetwork.sendTo(player,new HoverView(pos,safe));
+    }
+
+    public static CompoundTag hoverDetails(CosmicSpawnerBlockEntity be, net.minecraft.core.HolderLookup.Provider lookup) {
+        var all=be.saveWithoutMetadata(lookup);
+        var safe=new CompoundTag();
         for(String key:List.of("CosmicSpawnerDataVersion","SpawnerEntityId","BossOneShot","BossHasSpawned","SpawnerMobCap","MinSpawnDelay",
                 "MaxSpawnDelay","SpawnCount","RequiredPlayerRange","MaxNearbyEntities","SpawnerPreset"))
             if(all.contains(key))safe.put(key,all.get(key).copy());
+        // Copy the label alone. Passengers, custom tags and other entity data stay on the server.
+        var name=be.effectiveMobName();
+        if (name!=null) {
+            var entity=new CompoundTag();
+            entity.store("CustomName",net.minecraft.network.chat.ComponentSerialization.CODEC,name);
+            var spawn=new CompoundTag();
+            spawn.put("entity",entity);
+            safe.put("SpawnData",spawn);
+        }
         // Only the inspected Developer receives details. Public block updates contain visual identity only.
         safe.putBoolean("CosmicSpawnBlocked",be.isSpawnBlocked());
-        if(safe.toString().length()<=65536)ModNetwork.sendTo(player,new HoverView(pos,safe));
+        return safe;
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
         if(event.getEntity() instanceof ServerPlayer p&&p.tickCount%20==0){

@@ -29,6 +29,10 @@ public final class RegionSelectionStore {
             clear(player);
             return Result.fail("Region tools require Developer rank.");
         }
+        if (RegionAuthoring.temporary(dimension) || RegionAuthoring.temporary(sp.level().dimension())) {
+            clear(player);
+            return Result.fail(RegionAuthoring.HINT);
+        }
         final String dimId = dimension.location().toString();
 
         Selection sel = SELECTIONS.computeIfAbsent(player.getUUID(), id -> new Selection(dimId, null, null));
@@ -49,6 +53,10 @@ public final class RegionSelectionStore {
                 || !net.goui.cosmicdungeon.auth.AccessPolicy.isDeveloper(sp)) {
             clear(player);
             return Result.fail("Region tools require Developer rank.");
+        }
+        if (RegionAuthoring.temporary(dimension) || RegionAuthoring.temporary(sp.level().dimension())) {
+            clear(player);
+            return Result.fail(RegionAuthoring.HINT);
         }
         final String dimId = dimension.location().toString();
 

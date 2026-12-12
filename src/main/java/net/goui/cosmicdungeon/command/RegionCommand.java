@@ -535,6 +535,10 @@ public final class RegionCommand {
 
         ServerLevel level = (ServerLevel) player.level();
 
+        if (net.goui.cosmicdungeon.region.RegionAuthoring.temporary(level.dimension())) {
+            src.sendFailure(Component.literal(net.goui.cosmicdungeon.region.RegionAuthoring.HINT));
+            return 0;
+        }
         String name = normalizeName(rawName);
         if (name.isBlank()) {
             src.sendFailure(Component.literal("Region name cannot be empty.").withStyle(ChatFormatting.RED));
@@ -566,6 +570,10 @@ public final class RegionCommand {
             return 0;
         }
 
+        if (net.goui.cosmicdungeon.region.RegionAuthoring.temporary(selDim)) {
+            src.sendFailure(Component.literal(net.goui.cosmicdungeon.region.RegionAuthoring.HINT));
+            return 0;
+        }
         RegionRegistryData data = RegionRegistryData.get(level);
 
         String copiedFrom = rawCopySource == null ? null : normalizeName(rawCopySource);

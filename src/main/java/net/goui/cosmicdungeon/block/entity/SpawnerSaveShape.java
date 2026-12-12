@@ -3,6 +3,7 @@ package net.goui.cosmicdungeon.block.entity;
 import java.util.List;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.SpawnData;
 
 /** Inspect the stored types before ValueInput falls back to legacy defaults. Missing fields are legal. */
 public final class SpawnerSaveShape {
@@ -26,6 +27,10 @@ public final class SpawnerSaveShape {
 
     private static boolean spawn(Tag entry) {
         if (!(entry instanceof CompoundTag data) || !(data.get("entity") instanceof CompoundTag mob)) return false;
+        // Vanilla treats a present but undecodable light range as an omitted range.
+        var rules = data.getCompoundOrEmpty("custom_spawn_rules");
+        for (String field : List.of("block_light_limit","sky_light_limit"))
+            if (rules.contains(field) && !decodes(net.minecraft.util.InclusiveRange.INT, rules.get(field))) return false;
         return entity(mob, "id") && CosmicSpawnDataRules.canTag(mob)
                 && compound(data, "custom_spawn_rules") && compound(data, "equipment");
     }
@@ -58,7 +63,9 @@ public final class SpawnerSaveShape {
         try { SpawnerTraits.read(block); }
         catch (IllegalArgumentException malformed) { return SpawnerTraits.KEY; }
         if (!SpawnerMobScale.valid(SpawnerMobScale.read(block))) return SpawnerMobScale.KEY;
-        if (block.contains("SpawnData") && !spawn(block.get("SpawnData"))) return "SpawnData";
+        // SpawnData normalizes entity IDs in its constructor. Always decode detached tags.
+        if (block.contains("SpawnData") && (!spawn(block.get("SpawnData"))
+                || !decodes(SpawnData.CODEC, block.get("SpawnData")))) return "SpawnData";
         if (block.contains("SpawnPotentials")) {
             if (!(block.get("SpawnPotentials") instanceof ListTag rows)) return "SpawnPotentials";
             long total = 0;
@@ -68,7 +75,13 @@ public final class SpawnerSaveShape {
                 total += row.getIntOr("weight", 1);
                 if (total > Integer.MAX_VALUE) return "SpawnPotentials.weight";
             }
+            if (!decodes(SpawnData.LIST_CODEC, rows)) return "SpawnPotentials";
         }
         return "";
+    }
+
+    private static boolean decodes(com.mojang.serialization.Codec<?> codec, Tag value) {
+        try { return codec.parse(NbtOps.INSTANCE, value.copy()).isSuccess(); }
+        catch (RuntimeException malformed) { return false; }
     }
 }

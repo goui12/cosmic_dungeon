@@ -65,6 +65,9 @@ public final class RegionRecorder {
         if (!authorized() || world != null && world != mc.level) { cancel(true); return 0; }
         if (!RegionBounds.validName(requested)) { message("Use a region name of 1–64 letters, digits, +, -, . or _."); return 0; }
         if ("start".equals(action)) {
+            if (net.goui.cosmicdungeon.region.RegionAuthoring.temporary(mc.level.dimension())) {
+                message(net.goui.cosmicdungeon.region.RegionAuthoring.HINT); return 0;
+            }
             if (feet != null) { message("Stop or cancel " + name + " first."); return 0; }
             world = mc.level;
             name = requested;

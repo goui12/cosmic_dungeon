@@ -109,7 +109,7 @@ public final class CosmicSpawnerHoverOverlay {
         if (be.isSpawnBlocked()) rows.add(new TextRow(font.split(
                 Component.literal("BLOCKED — clear space within one block").withStyle(net.minecraft.ChatFormatting.RED), contentMaxWidth), font));
         addTextRow(rows, font, contentMaxWidth, SpawnerHudClientConfig.REQUIRED_PLAYER_RANGE.get(), "Player Range: " + be.getSpawnerRequiredPlayerRange());
-        addTextRow(rows, font, contentMaxWidth, SpawnerHudClientConfig.MAX_NEARBY_ENTITIES.get(), "Nearby Cap: " + be.getSpawnerMaxNearbyEntities());
+        addTextRow(rows, font, contentMaxWidth, SpawnerHudClientConfig.MAX_NEARBY_ENTITIES.get(), "Nearby (inactive): " + be.getSpawnerMaxNearbyEntities());
         addTextRow(rows, font, contentMaxWidth, SpawnerHudClientConfig.PRESET_PRESENT.get(), "Preset: " + (be.getSpawnerPreset() == null ? "no" : "yes"));
         if (SpawnerHudClientConfig.EQUIPMENT.get()) addEquipmentRows(rows, be.getSpawnerPreset(), font, contentMaxWidth);
         return rows;

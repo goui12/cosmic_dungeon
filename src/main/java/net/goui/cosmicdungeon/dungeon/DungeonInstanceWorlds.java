@@ -115,6 +115,7 @@ public final class DungeonInstanceWorlds {
                 List.of(), false, server.overworld().getRandomSequences());
         server.forgeGetWorldMap().put(physical, level);
         server.markWorldsDirty();
+        net.goui.cosmicdungeon.block.entity.CosmicSpawnerEntities.openedInstance(level, template);
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
     }
 

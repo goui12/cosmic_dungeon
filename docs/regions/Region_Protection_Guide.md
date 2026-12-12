@@ -25,6 +25,10 @@ Use `/region info`, `/region list`, and `/region look` to inspect what exists an
 
 ## Creation and inheritance
 
+Create regions in the development world. During a temporary dungeon run, Developers
+can still inspect the template rules and use Look. The wand and `/region record`
+reject creation there and direct you to the development world.
+
 New regions choose the smallest fully enclosing region in the same dimension. On a tie the newer region wins. Partial overlaps do not create a parent link. Existing parent links stay intact. New roots start with interaction allowed. New children can inherit interaction from their parent. A missing copy source leaves the selection and world unchanged.
 
 ## Region commands (actual)

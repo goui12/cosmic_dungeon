@@ -76,6 +76,17 @@ public final class SpawnerOwnerGameTests {
                         "Multiple existing owners cannot compete or take a slot");
                 f.check(CosmicSpawnerEntities.count(f.level, marker(a)) == 1 && CosmicSpawnerEntities.count(f.level, marker(b)) == 1,
                         "Each spawner owns one mob");
+                var first = mobs.getFirst();
+                CosmicSpawnerEntities.removed(first); // Same visibility edge as a chunk leaving tracking.
+                f.check(!CosmicSpawnerEntities.tracked(first) && CosmicSpawnerEntities.count(f.level, marker(a)) == 1,
+                        "Visibility loss retains the original slot");
+                CosmicSpawnerEntities.addedOrRetagged(first);
+                f.check(CosmicSpawnerEntities.count(f.level, marker(a)) == 1, "Reloading cannot double-count a UUID");
+                ((LivingEntity)first).setHealth(0);
+                f.check(CosmicSpawnerEntities.count(f.level, marker(a)) == 0 && CosmicSpawnerEntities.count(f.level, marker(b)) == 1,
+                        "Death frees only the actual owner's slot");
+                mobs.get(1).discard();
+                f.check(CosmicSpawnerEntities.count(f.level, marker(b)) == 0, "Despawn releases the second slot");
                 f.check(original.equals(file), "Target edits never overwrite the preset file");
             } finally { mobs.forEach(Entity::discard); }
         }

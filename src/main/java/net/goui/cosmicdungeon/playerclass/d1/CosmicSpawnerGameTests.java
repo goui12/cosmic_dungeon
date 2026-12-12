@@ -1,6 +1,7 @@
 package net.goui.cosmicdungeon.playerclass.d1;
 
 import com.mojang.authlib.GameProfile;
+import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
 import java.util.*;
 import java.util.function.Consumer;
 import net.goui.cosmicdungeon.block.ModBlocks;
@@ -24,6 +25,10 @@ import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -115,6 +120,14 @@ public final class CosmicSpawnerGameTests {
     }
     public static void player(GameTestHelper helper){destruction(helper,false);}
     public static void mercenary(GameTestHelper helper){destruction(helper,true);}
+    private static void futureBoss(Fixture f, CosmicSpawnerBlockEntity block) {
+        var data = block.saveWithoutMetadata(f.level.registryAccess());
+        data.putBoolean("BossOneShot", true);
+        data.putInt("CosmicSpawnerDataVersion", Integer.MAX_VALUE);
+        block.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, f.level.registryAccess(), data));
+        f.check(block.isReadOnly(), "Future boss format must remain opaque");
+    }
     private static void destruction(GameTestHelper helper,boolean hired){
         try(var f=new Fixture(helper,Long.MAX_VALUE-(hired?132:131))){
             var exposed=f.spawner(-2,0,0);var screened=f.spawner(-4,0,0);
@@ -126,6 +139,8 @@ public final class CosmicSpawnerGameTests {
             var boss = (CosmicSpawnerBlockEntity) f.level.getBlockEntity(bossPos);
             boss.setBossOneShot(true);
             var bossData = boss.saveWithoutMetadata(f.level.registryAccess());
+            var unknown = f.spawner(-1, 1, -2);
+            futureBoss(f, (CosmicSpawnerBlockEntity) f.level.getBlockEntity(unknown));
             var retuned = f.spawner(0, 2, 2);
             var authored=((CosmicSpawnerBlockEntity)f.level.getBlockEntity(protectedPos)).saveWithoutMetadata(f.level.registryAccess());
             var regions = net.goui.cosmicdungeon.region.RegionRegistryData.get(f.level);
@@ -164,6 +179,7 @@ public final class CosmicSpawnerGameTests {
                         "Terrain filtering uses the affected cell and leaves entity damage intact");
                 f.check(D1RocketAbilities.explode(shot,f.level),"Admitted Pyroclast detonation is handled");
                 f.check(!f.remains(exposed)&&!f.remains(boundary),"Exposed spawners through inclusive five-block boundary break");
+                f.check(f.remains(unknown), "An opaque future spawner is ineligible for a rocket");
                 f.check(f.remains(denied), "Specific spawner deny wins over general break for Pyroclast");
                 f.check(f.remains(bossPos) && bossData.equals(boss.saveWithoutMetadata(f.level.registryAccess())),
                         "Boss-mode spawner survives with its authored settings");
@@ -201,6 +217,50 @@ public final class CosmicSpawnerGameTests {
             }
         }
     }
+    private static net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock
+            click(Fixture f, BlockPos pos) {
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP,pos,false);
+        var click = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                f.player, net.minecraft.world.InteractionHand.MAIN_HAND, pos, hit);
+        net.goui.cosmicdungeon.protection.DungeonProtectionEvents.onRightClickBlock(click);
+        return click;
+    }
+
+    /** The fixture region covers pos and its north neighbor, leaving the east and upper cells outside. */
+    private static void pairedInteractions(Fixture f, BlockPos pos) {
+        var left = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, net.minecraft.core.Direction.NORTH)
+                .setValue(ChestBlock.TYPE,ChestType.LEFT);
+        f.place(4,2,1,Blocks.AIR.defaultBlockState());
+        f.place(5,2,1,Blocks.AIR.defaultBlockState());
+        f.level.setBlock(pos,left,18);
+        f.level.setBlock(pos.east(),left.setValue(ChestBlock.TYPE,ChestType.RIGHT),18);
+        f.check(click(f,pos).isCanceled() && click(f,pos.east()).isCanceled(), "Either half respects the container veto");
+        f.place(5,2,1,Blocks.AIR.defaultBlockState());
+        f.place(4,1,1,Blocks.STONE.defaultBlockState());
+        f.place(4,3,1,Blocks.AIR.defaultBlockState());
+        var lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER);
+        f.level.setBlock(pos,lower,18);
+        f.level.setBlock(pos.above(),lower.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER),18);
+        f.check(click(f,pos).isCanceled() && click(f,pos.above()).isCanceled(), "Either half respects the door veto");
+        var locks = net.goui.cosmicdungeon.door.DoorLockData.get(f.level);
+        f.check(!locks.isLocked(f.level,pos), "Door lock test starts clean");
+        var lock = locks.lock(f.level,pos,f.player.getUUID());
+        try {
+            var key = new ItemStack(Items.PAPER);
+            key.set(net.goui.cosmicdungeon.component.ModDataComponents.DOOR_LOCK_ID.get(),lock.lockId);
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,key);
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Blocks.DIRT));
+            var event = click(f,pos.above());
+            net.goui.cosmicdungeon.door.DoorLockHandler.onRightClickBlock(event);
+            f.check(!event.isCanceled() && event.getUseBlock()==net.minecraft.util.TriState.FALSE
+                    && key.getCount()==1 && locks.isLocked(f.level,pos), "Placement-only click cannot unlock or consume an offhand key");
+        } finally {
+            locks.unlock(f.level,pos);
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }
+    }
+
     private static void testRegionTools(Fixture f) {
         var data = net.goui.cosmicdungeon.region.RegionRegistryData.get(f.level);
         var rank = net.goui.cosmicdungeon.auth.RankStore.get(f.level);
@@ -210,7 +270,7 @@ public final class CosmicSpawnerGameTests {
         var pos = f.place(4, 2, 1, Blocks.BARREL.defaultBlockState());
         String template = net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots.templateDimensionForPhysical(
                 f.level.getServer(), f.level.dimension()).location().toString();
-        f.check(data.create(key, template, pos, pos), "Create interaction test cell");
+        f.check(data.create(key, template, pos, pos.north()), "Create interaction test cell");
         try {
             rank.setRank(id, net.goui.cosmicdungeon.auth.Rank.DUNGEONEER);
             f.check(!net.goui.cosmicdungeon.region.RegionSelectionStore.setPos1(f.player, f.level.dimension(), pos).ok(),
@@ -222,6 +282,16 @@ public final class CosmicSpawnerGameTests {
                 net.goui.cosmicdungeon.protection.DungeonProtectionEvents.onRightClickBlock(event);
                 return !event.isCanceled();
             };
+            f.place(4, 2, 0, Blocks.AIR.defaultBlockState());
+            data.setFlag(key,"place","false");
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Blocks.DIRT));
+            var use = new net.minecraft.world.item.context.UseOnContext(f.player,net.minecraft.world.InteractionHand.MAIN_HAND,hit);
+            var first = new UseItemOnBlockEvent(use,UseItemOnBlockEvent.UsePhase.ITEM_BEFORE_BLOCK);
+            net.goui.cosmicdungeon.protection.DungeonProtectionEvents.onUseItemOnBlock(first);
+            f.check(!first.isCanceled() && permitted.getAsBoolean(),"Holding dirt must not block an allowed barrel click");
+            var after = new UseItemOnBlockEvent(use,UseItemOnBlockEvent.UsePhase.ITEM_AFTER_BLOCK);
+            net.goui.cosmicdungeon.protection.DungeonProtectionEvents.onUseItemOnBlock(after);
+            f.check(after.isCanceled() && f.player.getMainHandItem().getCount()==1,"Placement is vetoed before item spending");
             f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             for (var entry : java.util.Map.<String, net.minecraft.world.level.block.Block>of("containers", Blocks.BARREL, "doors", Blocks.OAK_TRAPDOOR, "redstone", Blocks.LEVER).entrySet()) {
                 f.place(4, 2, 1, entry.getValue().defaultBlockState());
@@ -235,6 +305,35 @@ public final class CosmicSpawnerGameTests {
                 f.check(permitted.getAsBoolean(), "Developers bypass interaction restrictions");
                 rank.setRank(id, net.goui.cosmicdungeon.auth.Rank.DUNGEONEER);
             }
+            pairedInteractions(f, pos);
+            var target=f.spawner(4,2,1);
+            var block=(CosmicSpawnerBlockEntity)f.level.getBlockEntity(target);
+            java.util.function.BooleanSupplier breakAllowed = () -> {
+                var event = new BlockEvent.BreakEvent(f.level,target,f.level.getBlockState(target),f.player);
+                net.goui.cosmicdungeon.protection.DungeonProtectionEvents.onBreakBlock(event);
+                return !event.isCanceled();
+            };
+            f.check(breakAllowed.getAsBoolean(),"Ordinary spawners default to allow");
+            block.setBossOneShot(true);
+            f.check(!breakAllowed.getAsBoolean(),"Default spawner rule does not allow mining a boss");
+            data.setFlag(key,"spawners","true");
+            f.check(!breakAllowed.getAsBoolean(),"Explicit ordinary permission cannot expose a boss");
+            futureBoss(f, block);
+            f.check(!breakAllowed.getAsBoolean(), "Unknown save versions cannot be mistaken for ordinary spawners");
+            data.setFlag(key, "explode", "true");
+            var blast = new net.minecraft.world.level.ServerExplosion(f.level, null, null, null, Vec3.atCenterOf(target),
+                    2, false, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+            var blocks = new java.util.ArrayList<>(List.of(target));
+            NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(f.level, blast, new java.util.ArrayList<>(), blocks));
+            f.check(blocks.isEmpty(), "Terrain permission cannot destroy an opaque boss");
+            rank.setRank(id,net.goui.cosmicdungeon.auth.Rank.DEVELOPER);
+            f.check(breakAllowed.getAsBoolean(),"Developer can edit a boss");
+            var run = net.goui.cosmicdungeon.dungeon.DungeonInstanceSlots.primary(1);
+            var start = net.goui.cosmicdungeon.region.RegionSelectionStore.setPos1(f.player, run, pos);
+            var end = net.goui.cosmicdungeon.region.RegionSelectionStore.setPos2(f.player, run, pos.above());
+            f.check(!start.ok() && !end.ok() && start.message().contains("development world")
+                    && net.goui.cosmicdungeon.region.RegionSelectionStore.get(f.player).isEmpty(),
+                    "Temporary runs reject both wand points with development-world guidance");
         } finally {
             rank.setRank(id, original);
             data.delete(key);
