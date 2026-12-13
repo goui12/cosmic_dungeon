@@ -395,6 +395,7 @@ public final class HelpMenuContent {
             HelpBlock.bullet("From the beginning, use Anvil in inventory Skills for personal repairs at normal level and material costs. Repair Affinity lets you invite a nearby customer from chat. The range defaults to three blocks and is configurable. The customer keeps ownership."),
             HelpBlock.command("Personal anvil", "/repair anvil"),
             HelpBlock.command("Nearby customers", "/repair nearby"),
+            HelpBlock.bullet("Click a worn piece in the customer row to repair it. It returns to the same slot if free. Click that slot again before Ready to undo."),
             HelpBlock.command("Invite", "/repair <player>"),
             HelpBlock.command("Accept", "/repair accept <player>"),
             HelpBlock.command("Deny", "/repair deny <player>"),

@@ -6,7 +6,7 @@ For your own equipment, open **Inventory → Skills → Anvil** or use `/repair 
 
 1. **Dragoon** — Click an eligible customer in chat or use `/repair <player>`. The explicit form `/repair invite <player>` also works.
 2. **Customer** — Accept or decline within 30 seconds using the chat buttons, `/repair accept <dragoon>` or `/repair deny <dragoon>`.
-3. **Customer** — Place one damaged item in the repair slot. Choose **Light** (25%), **Standard** (50%), **Heavy** (75%) or **Full** (100%). Use the Mark and Trace buttons to offer an optional labor fee. Only you can move the item. The Dragoon supplies the repair materials from their inventory.
+3. **Customer** — Place one damaged item in the repair slot or click a worn piece in the top row. Click its original slot again to put it back before Ready. After repair it returns to that slot if available, otherwise use the normal item recovery process. Choose **Light** (25%), **Standard** (50%), **Heavy** (75%) or **Full** (100%). Use the Mark and Trace buttons to offer an optional labor fee. Only you can move the item. The Dragoon supplies the repair materials from their inventory.
 4. **Both players** — Review the amount, materials and fee. When both select **Ready**, the server reserves the materials and fee. The Dragoon must start the repair within 30 seconds by default.
 5. **Dragoon** — Click **Repair**. Each quarter of maximum durability takes two seconds by default. The customer retains the item. The server settles the fee and consumes the materials on successful completion.
 

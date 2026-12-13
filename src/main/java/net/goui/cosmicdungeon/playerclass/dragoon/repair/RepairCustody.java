@@ -48,6 +48,9 @@ public final class RepairCustody {
         if(!state.getStringOr("session","").equals(session.id().toString()))throw new IllegalStateException("Wrong live repair custody session");
         var target=state.getBooleanOr("customer",false)?session.repairContainer().getItem(0):ItemStack.EMPTY;
         var next=RepairCustodyImages.live(state,encode(player,target),encode(player,menu.getCarried()));
+        if (state.getBooleanOr("customer",false) && session.wornSlot()!=null && !target.isEmpty())
+            next.putString("returnArmor",session.wornSlot().getName());
+        else next.remove("returnArmor");
         if(!next.equals(state))write(player,next);
     }
     public static void bindCustomer(ServerPlayer player,UUID transaction){
@@ -98,6 +101,17 @@ public final class RepairCustody {
             }
             long scope=state.getLongOr("run",-1);
             write(player,componentsOnly?RepairCustodyImages.unreserve(state):new CompoundTag());
+            // Only the target (first image) can carry the optional original slot. Preserve
+            // the ordinary recovery queue if that slot became occupied or the run changed.
+            if (!componentsOnly && state.getBooleanOr("customer",false) && player.isAlive()
+                    && !state.getCompoundOrEmpty("target").isEmpty() && scope==ProtectedItemRecovery.scope(player)) {
+                for (var slot:DragoonRepairMenu.ARMOR) {
+                    if (!slot.getName().equals(state.getStringOr("returnArmor",""))) continue;
+                    if (player.getItemBySlot(slot).isEmpty() && player.canUseSlot(slot) && held.get(0).canEquip(slot,player))
+                        player.setItemSlot(slot,held.remove(0));
+                    break;
+                }
+            }
             for(var stack:held){
                 if(deliverNow&&player.isAlive()&&scope==ProtectedItemRecovery.scope(player))ProtectedItemRecovery.returnDetached(player,stack);
                 else ProtectedItemRecovery.queueDetached(player,stack,scope);

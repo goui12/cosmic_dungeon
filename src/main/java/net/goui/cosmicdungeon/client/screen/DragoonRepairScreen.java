@@ -29,6 +29,16 @@ public class DragoonRepairScreen extends AbstractContainerScreen<DragoonRepairMe
     private static final ResourceLocation SMALL_BUTTON_DISABLED = ResourceLocation.fromNamespaceAndPath(CosmicDungeonMod.MOD_ID, "textures/gui/repair_affinity_small_button_disabled.png");
 
     private boolean clearedInitialState;
+    @Override protected void slotClicked(net.minecraft.world.inventory.Slot slot, int id, int button,
+                                         net.minecraft.world.inventory.ClickType type) {
+        if (id>=DragoonRepairMenu.WORN_START) {
+            if (button==0 && type==net.minecraft.world.inventory.ClickType.PICKUP && canCustomerEdit()
+                    && menu.getCarried().isEmpty() && minecraft.gameMode!=null)
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId,id-DragoonRepairMenu.WORN_START);
+            return;
+        }
+        super.slotClicked(slot,id,button,type);
+    }
 
     public DragoonRepairScreen(DragoonRepairMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -48,17 +58,17 @@ public class DragoonRepairScreen extends AbstractContainerScreen<DragoonRepairMe
         super.init();
         int x = leftPos;
         int y = topPos;
-        addRenderableWidget(smallButton(x + 24, y + 92, "-M", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("mark", -1))));
-        addRenderableWidget(smallButton(x + 54, y + 92, "+M", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("mark", 1))));
-        addRenderableWidget(smallButton(x + 84, y + 92, "-T", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("trace", -1))));
-        addRenderableWidget(smallButton(x + 114, y + 92, "+T", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("trace", 1))));
+        addRenderableWidget(smallButton(x + 132, y + 82, "-M", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("mark", -1))));
+        addRenderableWidget(smallButton(x + 158, y + 82, "+M", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("mark", 1))));
+        addRenderableWidget(smallButton(x + 184, y + 82, "-T", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("trace", -1))));
+        addRenderableWidget(smallButton(x + 210, y + 82, "+T", () -> canCustomerEdit(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_AdjustFee("trace", 1))));
         for (int i = 1; i <= 4; i++) {
             final int units = i;
-            addRenderableWidget(repairButton(x + 24 + (i - 1) * 52, y + 116, label(i), () -> canCustomerEdit() && hasRepairItem(), () -> currentUnits() == units, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_SelectUnits(units))));
+            addRenderableWidget(repairButton(x + 14 + (i - 1) * 58, y + 104, label(i), () -> canCustomerEdit() && hasRepairItem(), () -> currentUnits() == units, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_SelectUnits(units))));
         }
-        addRenderableWidget(repairButton(x + 34, y + 140, "Ready", () -> canConfirmReady(), () -> currentViewReady(), () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_TargetReady(true))));
-        addRenderableWidget(repairButton(x + 158, y + 140, "Repair", () -> canDragoonRepair(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_Repair())));
-        addRenderableWidget(repairButton(x + 96, y + 8, "Cancel", () -> RepairClientState.currentFor(menu.containerId) != null, () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_Cancel())));
+        addRenderableWidget(repairButton(x + 14, y + 126, "Ready", () -> canConfirmReady(), () -> currentViewReady(), () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_TargetReady(true))));
+        addRenderableWidget(repairButton(x + 102, y + 126, "Repair", () -> canDragoonRepair(), () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_Repair())));
+        addRenderableWidget(repairButton(x + 187, y + 126, "Cancel", () -> RepairClientState.currentFor(menu.containerId) != null, () -> false, () -> ModNetwork.sendToServer(new DragoonRepairPayloads.C2S_Cancel())));
     }
 
     @Override
@@ -72,11 +82,11 @@ public class DragoonRepairScreen extends AbstractContainerScreen<DragoonRepairMe
     }
 
     private TexturedRepairButton repairButton(int x, int y, String label, BooleanSupplier active, BooleanSupplier selected, Runnable press) {
-        return new TexturedRepairButton(x, y, 64, 18, Component.literal(label), press, false, active, selected);
+        return new TexturedRepairButton(x, y, 55, 18, Component.literal(label), press, false, active, selected);
     }
 
     private TexturedRepairButton smallButton(int x, int y, String label, BooleanSupplier active, BooleanSupplier selected, Runnable press) {
-        return new TexturedRepairButton(x, y, 18, 18, Component.literal(label), press, true, active, selected);
+        return new TexturedRepairButton(x, y, 23, 18, Component.literal(label), press, true, active, selected);
     }
 
     private boolean canCustomerEdit() {
@@ -113,21 +123,43 @@ public class DragoonRepairScreen extends AbstractContainerScreen<DragoonRepairMe
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
         g.blit(RenderPipelines.GUI_TEXTURED, BG, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, imageWidth, imageHeight);
+        g.fill(leftPos+6,topPos+5,leftPos+250,topPos+170,0xF2111015);
+        g.fill(leftPos+41,topPos+170,leftPos+214,topPos+253,0xCE17151B);
+        for (var slot: menu.slots) {
+            int x=leftPos+slot.x, y=topPos+slot.y;
+            g.fill(x-1,y-1,x+17,y+17,slot.index==0?0xFFF4C376:0xFF62564A);
+            g.fill(x,y,x+16,y+16,0xFF25232A);
+        }
+    }
+
+    private void line(GuiGraphics g,String label,int x,int y,int pixels,int color) {
+        if (font.width(label)>pixels) label=font.plainSubstrByWidth(label,pixels-6)+"…";
+        g.drawString(font,label,x,y,color,false);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        RepairClientState.View v = RepairClientState.currentFor(menu.containerId);
-        g.drawString(font, "Repair Affinity", 88, 16, 0x404040, false);
-        if (v == null) { g.drawString(font, "Waiting for server...", 70, 72, 0xAA0000, false); return; }
-        g.drawString(font, v.viewerDragoon() ? "You are the Dragoon" : "You are the customer", 22, 30, 0x404040, false);
-        g.drawString(font, "Customer: " + v.targetName(), 22, 64, 0x404040, false);
-        g.drawString(font, "Fee: " + CurrencyAmount.ofTrace(v.offeredFeeTrace()).formatNormalized(), 22, 82, 0x404040, false);
-        g.drawString(font, "Dragoon: " + v.dragoonName(), 132, 48, 0x404040, false);
-        g.drawString(font, "Material: " + v.materialDisplay() + " x" + v.requiredMaterialCount(), 132, 66, v.dragoonHasMaterial() ? 0x007700 : 0xAA0000, false);
-        g.drawString(font, "Repair: " + (v.selectedUnits()*25) + "%", 94, 111, 0x404040, false);
-        g.drawString(font, v.targetReady() ? "Customer ready" : "Customer not ready", 132, 84, v.targetReady() ? 0x007700 : 0xAA0000, false);
-        g.drawString(font, v.statusMessage(), 22, 154, 0x404040, false);
+        var v=RepairClientState.currentFor(menu.containerId);
+        int light=0xFFF6EBDB, gold=0xFFFFD083, yes=0xFF9BF4AF, no=0xFFFFACA2;
+        g.drawCenteredString(font,"Repair Affinity",128,10,gold);
+        if (v==null) { line(g,"Waiting for server…",20,24,215,no); return; }
+        line(g,"Customer  "+v.targetName(),12,23,114,light);
+        line(g,"Dragoon  "+v.dragoonName(),132,23,112,light);
+        String[] labels={"Head","Chest","Legs","Feet","Repair"};
+        for(int i=0;i<5;i++){
+            int center=i==4?207:35+i*35;
+            g.drawCenteredString(font,labels[i],center,36,gold);
+            var stack=menu.getSlot(i==4?0:DragoonRepairMenu.WORN_START+i).getItem();
+            if(stack.isDamageableItem())g.drawCenteredString(font,
+                    (100L*(stack.getMaxDamage()-stack.getDamageValue())/stack.getMaxDamage())+"%",center,67,light);
+        }
+        line(g,"Fee  "+CurrencyAmount.ofTrace(v.offeredFeeTrace()).formatNormalized(),14,80,113,light);
+        line(g,v.requiredMaterialCount()+" × "+v.materialDisplay(),14,92,114,v.dragoonHasMaterial()?yes:no);
+        line(g,v.targetReady()?"Customer ready":"Customer waiting",12,146,115,v.targetReady()?yes:light);
+        line(g,v.dragoonReady()?"Dragoon ready":"Dragoon waiting",134,146,111,v.dragoonReady()?yes:light);
+        String status=v.statusMessage();
+        if(status.isBlank())status=hasRepairItem()?"Repair up to "+(v.selectedUnits()*25)+"% • Both select Ready":"Select worn armor or a damaged item";
+        line(g,status,12,158,232,gold);
     }
 
     @Override
@@ -154,8 +186,8 @@ public class DragoonRepairScreen extends AbstractContainerScreen<DragoonRepairMe
             active = activeSupplier.getAsBoolean();
             ResourceLocation texture = texture();
             int textureWidth = small ? 18 : 64;
-            g.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0.0F, 0.0F, width, height, textureWidth, 18);
-            int color = active ? 0xFFFFFF : 0xA0A0A0;
+            g.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0.0F, 0.0F, width, height, 64 == textureWidth ? 64 : 18, 18, textureWidth, 18);
+            int color = active ? 0xFFFFE8AF : 0xFFB4B7BB;
             g.drawCenteredString(Minecraft.getInstance().font, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, color);
         }
 
