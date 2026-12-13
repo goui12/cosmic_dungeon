@@ -1,4 +1,7 @@
 package net.goui.cosmicdungeon.dungeon;
+
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
 import net.goui.cosmicdungeon.Config;
 import net.goui.cosmicdungeon.auth.AccessPolicy;
 import net.goui.cosmicdungeon.block.entity.CosmicSpawnerBlockEntity;
@@ -50,7 +53,7 @@ public final class DungeonGroupSplitService {
             long amount=split.shares().getOrDefault(entry.getKey(),0L);if(amount==0)continue;
             long credited=CurrencyService.reward(entry.getValue(),amount,"dungeon_mob",mob.getUUID().toString(),
                     run.runId(),"mob:"+run.runId()+":"+mob.getUUID());
-            if(credited>0)entry.getValue().displayClientMessage(Component.literal("Group Split: +"+credited+" Trace"),true);
+            if(credited>0)ConsoleEvents.notice(entry.getValue(),Component.literal("Group Split: +"+credited+" Trace"),true,Feed.SPLIT,Feed.EARNED,Feed.REWARD,Feed.SHARED);
         }
     }
     private static long reward(LivingEntity mob){

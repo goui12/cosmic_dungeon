@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.mercenary;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import net.goui.cosmicdungeon.auth.AccessPolicy;
@@ -106,7 +109,10 @@ public final class MercenaryAntiFarming {
     private static void tell(ServerLevel level,Origin origin,String message){
         var owner=level.getServer().getPlayerList().getPlayer(origin.hirer);
         var run=admitted(level,origin);
-        if(owner!=null&&run!=null&&D1Members.inside(owner,run))owner.displayClientMessage(Component.literal(message),false);
+        if(owner!=null&&run!=null&&D1Members.inside(owner,run)){
+            owner.displayClientMessage(Component.literal(message),false);
+            ConsoleEvents.emit(owner,message,Feed.PARTICIPATION,Feed.WARNING);
+        }
     }
     private static boolean allowed(Origin origin,LivingEntity target,boolean notify){
         if(origin==null)return true;
@@ -202,8 +208,14 @@ public final class MercenaryAntiFarming {
     private static void writeHealing(ServerPlayer player,long run,StationaryHealingState before,StationaryHealingState next){
         var data=D1RunData.get(player.level().getServer());
         data.setValue(run,healingKey(player.getUUID()),next.hits()==0?null:next.serialize());
-        if(!before.warned()&&next.warned())player.displayClientMessage(Component.literal(HEAL_WARNING),false);
-        if(!before.blocked()&&next.blocked())player.displayClientMessage(Component.literal(HEAL_REFUSAL),false);
+        if(!before.warned()&&next.warned()){
+            player.displayClientMessage(Component.literal(HEAL_WARNING),false);
+            ConsoleEvents.emit(player,HEAL_WARNING,Feed.PARTICIPATION,Feed.WARNING);
+        }
+        if(!before.blocked()&&next.blocked()){
+            player.displayClientMessage(Component.literal(HEAL_REFUSAL),false);
+            ConsoleEvents.emit(player,HEAL_REFUSAL,Feed.PARTICIPATION,Feed.REFUSED);
+        }
     }
     static void damaged(ServerPlayer player){
         var run=playerRun(player);if(run==null)return;

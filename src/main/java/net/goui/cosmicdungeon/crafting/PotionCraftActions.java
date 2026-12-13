@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.crafting;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import java.util.*;
 import net.goui.cosmicdungeon.network.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,7 +63,8 @@ public final class PotionCraftActions {
             if (sent == null || sent.run() != request.run() || sent.revision() != request.revision()) return;
             var entry = sent.entries().stream().filter(e -> e.targetId().equals(request.targetId())).findFirst().orElse(null);
             if (entry == null || entry.own() == 0 && entry.shared() == 0) return;
-            PotionCrafting.craft(p, request.run(), request.targetId(), request.shift());
+            if (!PotionCrafting.craft(p, request.run(), request.targetId(), request.shift()))
+                ConsoleEvents.emit(p, "Brew unavailable. Check ingredients, fuel and inventory space.", Feed.BREW_FAILED, Feed.FAILURE);
         } finally {
             // Acknowledge even stale/full/mismatched requests so the UI cannot remain stuck waiting.
             sync(p, session, true);

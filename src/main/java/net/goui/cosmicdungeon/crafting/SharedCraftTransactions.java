@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.crafting;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import net.goui.cosmicdungeon.dungeon.ChopTravelRecovery;
@@ -153,14 +156,24 @@ public final class SharedCraftTransactions {
             data.acknowledge(plan.id(), p.getUUID());
             if (!data.flushVerified()) throw new IllegalStateException("Craft acknowledgement not verified");
             // The durable owner receipt suppresses repeat messages on ordinary replay.
+            if (newlyApplied && plan.committed() && p.getUUID().equals(plan.recipient()) && ConsoleEvents.watching(p)) {
+                int used = plan.debits(p.getUUID()).stream().mapToInt(d -> d.count()).sum();
+                if (plan.hasFuel()) ConsoleEvents.emit(p, "Brewed " + plan.skill() + " using brewing fuel.", Feed.BREWED, Feed.FUEL);
+                else ConsoleEvents.emit(p, "Crafted " + plan.skill() + ".", Feed.SUCCESS);
+                if (used > 0) ConsoleEvents.emit(p, "Used " + used + " items for " + plan.skill() + ".", Feed.INGREDIENTS);
+            }
             if (newlyApplied && plan.committed() && !p.getUUID().equals(plan.recipient())) {
                 var quantities = new LinkedHashMap<String, Integer>();
                 for (var debit : plan.debits(p.getUUID())) quantities.merge(debit.item(), debit.count(), Integer::sum);
                 var before = ChopTravelRecovery.decode(p, plan.inventory(p.getUUID(), false));
                 for (var entry : quantities.entrySet()) {
                     var debit = plan.debits(p.getUUID()).stream().filter(d -> d.item().equals(entry.getKey())).findFirst().orElseThrow();
-                    p.sendSystemMessage(Component.literal("You have contributed a(n) ").append(before.get(debit.slot()).getHoverName())
-                            .append(Component.literal(" (x" + entry.getValue() + ") to " + plan.recipientName() + "'s " + plan.skill() + ".")));
+                    ConsoleEvents.notice(p, Component.literal("You have contributed a(n) ").append(before.get(debit.slot()).getHoverName())
+                            .append(Component.literal(" (x" + entry.getValue() + ") to " + plan.recipientName() + "'s " + plan.skill() + ".")),
+                            false, Feed.CONTRIBUTION);
+                    ConsoleEvents.party(p, p.getName().getString() + " contributed " + entry.getValue() + " "
+                            + before.get(debit.slot()).getHoverName().getString() + " to " + plan.recipientName()
+                            + "'s " + plan.skill() + ".", Feed.CONTRIBUTION, Feed.RESOURCE_USED);
                 }
             }
             finish(server, data.pending(p.getUUID()));

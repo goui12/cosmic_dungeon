@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.playerclass.skill;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import java.util.*;
 import net.goui.cosmicdungeon.dungeon.*;
 import net.goui.cosmicdungeon.dungeon.d1.D1RunData;
@@ -101,11 +104,11 @@ public final class ChargedClassSkills {
         int hits=SmiteCombat.cast(actor,rank);
         if(hits<=0){
             write(ref,old);
-            if(actor instanceof ServerPlayer p)p.displayClientMessage(Component.literal(EMPTY_SMITE),true);
+            if(actor instanceof ServerPlayer p)ConsoleEvents.notice(p,Component.literal(EMPTY_SMITE),true,Feed.FAILURE);
             return false;
         }
         success(actor,SignatureSkill.SMITE);
-        if(actor instanceof ServerPlayer p)p.displayClientMessage(Component.literal("Smite: "+SmiteCombat.rank(rank).name()),true);
+        if(actor instanceof ServerPlayer p)ConsoleEvents.notice(p,Component.literal("Smite: "+SmiteCombat.rank(rank).name()),true,Feed.SUCCESS,Feed.ACTIVATE);
         return true;
     }
     /** Valid also after a fatal hit; callers decide whether a living target is required. */

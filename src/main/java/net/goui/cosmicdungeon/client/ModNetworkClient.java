@@ -44,14 +44,17 @@ public final class ModNetworkClient {
     }
 
     public static void onQuestAccepted(net.goui.cosmicdungeon.network.QuestAcceptedPayload payload) {
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         net.goui.cosmicdungeon.client.video.QuestIntroScreen.confirmed(payload.containerId());
     }
 
     public static void onTutorialHints(net.goui.cosmicdungeon.network.TutorialHintsPayload payload) {
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         net.goui.cosmicdungeon.client.tutorial.TutorialHintsClient.accept(payload);
     }
 
     public static void onClassSkills(net.goui.cosmicdungeon.network.ClassSkillPayloads.View payload){
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         net.goui.cosmicdungeon.client.screen.skills.ClassAbilityClient.actions(ModNetworkClient::sendToServer);
         net.goui.cosmicdungeon.client.screen.skills.ClassAbilityClient.receive(payload);
     }
@@ -66,6 +69,7 @@ public final class ModNetworkClient {
         SpawnerHoverClient.receive(payload);
     }
     public static void onBogatyrActions(net.goui.cosmicdungeon.network.BogatyrPayloads.View payload){
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         net.goui.cosmicdungeon.client.screen.skills.BogatyrClient.accept(payload);
     }
     public static void onPotionCraft(net.goui.cosmicdungeon.network.PotionCraftPayloads.View payload) {
@@ -85,6 +89,7 @@ public final class ModNetworkClient {
                                 card.canAccept())).toList()));
     }
     public static void onClassResource(net.goui.cosmicdungeon.network.ClassResourcePayloads.View payload){
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         net.goui.cosmicdungeon.client.screen.skills.ClassResourceClient.receive(
                 new net.goui.cosmicdungeon.client.screen.skills.ClassResourceSnapshot(
                         payload.runId(),payload.resourceId(),payload.amount(),payload.cap(),
@@ -94,6 +99,7 @@ public final class ModNetworkClient {
         net.goui.cosmicdungeon.client.screen.LeaderboardScreen.receive(payload);
     }
     public static void onCurrencyBalance(net.goui.cosmicdungeon.network.CurrencyBalancePayload payload) {
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         net.goui.cosmicdungeon.client.economy.CurrencyBalanceClient.receive(payload);
     }
 
@@ -110,6 +116,7 @@ public final class ModNetworkClient {
     }
 
     public static void onMercenaryRevivePrompt(net.goui.cosmicdungeon.network.PartyPayloads.RevivePrompt payload){
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         net.goui.cosmicdungeon.client.screen.D1PartyHud.revivePrompt(payload);
     }
     public static void onPartyInspection(net.goui.cosmicdungeon.network.PartyInspectionPayloads.View payload) {
@@ -117,6 +124,7 @@ public final class ModNetworkClient {
         net.goui.cosmicdungeon.client.screen.PartyInspectionHover.receive(payload);
     }
     public static void onD1PartyView(net.goui.cosmicdungeon.network.PartyPayloads.View payload) {
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         if (payload.containerId() == -1) net.goui.cosmicdungeon.client.screen.D1PartyHud.receive(payload);
         else ClassSelectorScreen.onPartyView(payload);
     }
@@ -176,11 +184,13 @@ public final class ModNetworkClient {
 
     public static void onVendorSaleQuote(VendorPayloads.S2C_VendorSaleQuote payload) {
         if (!activeSession(payload.containerId(), payload.sessionId(), net.goui.cosmicdungeon.menu.VendorMenu.class)) return;
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         if (Minecraft.getInstance().screen instanceof VendorScreen screen) screen.showSaleQuote(payload);
     }
 
     public static void onVendorPurchaseResult(VendorPayloads.S2C_VendorPurchaseResult payload) {
         if (!activeSession(payload.containerId(), payload.sessionId(), net.goui.cosmicdungeon.menu.VendorMenu.class)) return;
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         updateVendorBalance(payload.newBalanceTrace());
         if (payload.ok()) VendorScreen.clearSelectionsIfOpen();
     }
@@ -204,6 +214,7 @@ public final class ModNetworkClient {
 
     public static void onTradeState(TradePayloads.S2C_TradeState payload) {
         if (!activeSession(payload.containerId(), payload.sessionId(), net.goui.cosmicdungeon.trade.TradeMenu.class)) return;
+        net.goui.cosmicdungeon.console.client.ViewEvents.accept(payload);
         TradeClientState.set(new TradeClientState.TradeView(
                 payload.containerId(),
                 payload.sessionId(),

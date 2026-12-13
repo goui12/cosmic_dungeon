@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.playerclass.dragoon.repair;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import net.goui.cosmicdungeon.economy.CurrencyDenomination;
 import net.goui.cosmicdungeon.economy.CurrencyService;
 import net.goui.cosmicdungeon.network.DragoonRepairPayloads;
@@ -149,7 +152,10 @@ public final class DragoonRepairSessionData {
             return RepairTransactions.prepare(t,d,paymentId,selectedUnits,readyDeadline);
         }
         public UUID id(){return sessionId;}
-        RepairSession(ServerPlayer d, ServerPlayer t){ dragoon=d.getUUID(); target=t.getUUID(); }
+        private final String providerName, customerName;
+        RepairSession(ServerPlayer d, ServerPlayer t){
+            providerName=d.getGameProfile().name(); customerName=t.getGameProfile().name();
+            dragoon=d.getUUID(); target=t.getUUID(); }
         public SimpleContainer repairContainer(){ return repairContainer; } public boolean isValidFor(Player p){ return p!=null&&!ended&&(p.getUUID().equals(dragoon)||p.getUUID().equals(target)); } public boolean canEditRepairSlot(Player p){ return isTarget(p)&&!targetReady&&!dragoonReady&&!finalizing&&!ended; } private boolean isTarget(Player p){return p!=null&&p.getUUID().equals(target);} private boolean isDragoonPlayer(Player p){return p!=null&&p.getUUID().equals(dragoon);} public boolean canCancelFromMenuClose(ServerPlayer p){ return !ended&&isValidFor(p); }
         public boolean open(){ MinecraftServer srv=server(); if(srv==null)return false; ServerPlayer d=srv.getPlayerList().getPlayer(dragoon), t=srv.getPlayerList().getPlayer(target); if(d==null||t==null)return false; RepairCustody.begin(d,sessionId,false); RepairCustody.begin(t,sessionId,true); d.openMenu(new net.goui.cosmicdungeon.menu.SessionMenuProvider((id,inv,pl)->new DragoonRepairMenu(id,inv,this), Component.literal("Repair Affinity: "+t.getName().getString()))); t.openMenu(new net.goui.cosmicdungeon.menu.SessionMenuProvider((id,inv,pl)->new DragoonRepairMenu(id,inv,this), Component.literal("Repair Affinity: "+d.getName().getString()))); syncAll("Click worn armor or add a damaged item."); return true; }
         private void checkpoint(){var srv=server();if(srv!=null)for(UUID owner:List.of(target,dragoon)){var p=srv.getPlayerList().getPlayer(owner);if(p!=null)RepairCustody.capture(p);}}
@@ -222,7 +228,10 @@ public final class DragoonRepairSessionData {
                 player.closeContainer();
                 if(!RepairTransactions.reconcile(player))continue;
                 if(player.isAlive()&&!player.hasDisconnected())RepairCustody.claim(player);
-                player.sendSystemMessage(Component.literal("Repair ended: "+reason));
+                if ("Repair complete".equals(reason)) {
+                    ConsoleEvents.notice(player, Component.literal(providerName + " repaired " + customerName + "’s ")
+                            .append(quotedItem.getHoverName()).append("."), false, Feed.REPAIR);
+                } else player.sendSystemMessage(Component.literal("Repair ended: "+reason));
             }
         }
         private String lastDisplayStatus = "";
