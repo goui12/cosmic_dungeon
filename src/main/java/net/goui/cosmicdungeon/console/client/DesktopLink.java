@@ -57,8 +57,14 @@ final class DesktopLink {
     }
     boolean send(Line line){return !closed&&writes.offer(new Command(1,line,false));}
     boolean add(){return !closed&&writes.offer(new Command(2,null,false));}
-    void clear(){if(!writes.offer(new Command(3,null,false)))close();}
-    void mode(boolean low){writes.offer(new Command(4,null,low));}
+    void clear(){
+        writes.removeIf(cmd->cmd.kind==1);
+        if(!writes.offer(new Command(3,null,false)))close();
+    }
+    void mode(boolean low){
+        writes.removeIf(cmd->cmd.kind==4);
+        if(!writes.offer(new Command(4,null,low)))close();
+    }
     void close(){
         closed=true;
         writes.clear();writes.offer(new Command(0,null,false));

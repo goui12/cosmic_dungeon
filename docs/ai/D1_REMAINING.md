@@ -1,5 +1,9 @@
 # Cosmic Dungeon 1.9
 
+## Console and encounters • December 12
+
+One integrated update covers the [eight areas](../releases/fragments/cd-console-encounters.md). **TESTING** requires real client interaction. Verify two roles at multiple GUI scales, full-inventory armor returns, disconnects, a protected spawner with both hands, a saved preset and a one-shot mob after reload, rotating 25-Trace splits, poison damage and visibility, party markers and existing bottle limits. Verify five windows on two monitors, paused scrolling, filter changes during combat, restoring after game exit and closing the helper via Performance. Check HUD and chat fallback on failure. Existing manual checks below still apply.
+
 Batch 1 covers [spawner save compatibility](../releases/old-update-notes/fragments/cd19-01-spawner-compat.md). The [audit](tasks/CD19_AUDIT.md) records every Alpha tag, build and publication receipt.
 
 Batch 2 covers [independent origins and conflicting legacy tags](../releases/old-update-notes/fragments/cd19-02-spawner-ownership.md). Manual Tater/Tot, WorldEdit and ten-copy checks remain in testing.

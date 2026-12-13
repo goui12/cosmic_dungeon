@@ -97,12 +97,15 @@ final class ConsoleWindow {
     private void follow(){log.setCaretPosition(log.getDocument().getLength());}
     void append(String text){
         log.append(text);
+        trim();
+        if(!paused)follow();
+    }
+    void trim(){
         int excess=log.getLineCount()-history-1;
         if(excess>0){
             try{log.replaceRange("",0,log.getLineStartOffset(excess));}
             catch(javax.swing.text.BadLocationException ignored){}
         }
-        if(!paused)follow();
     }
     private static JButton button(String name,Runnable run){
         var button=new JButton(name);button.setMargin(new Insets(3,7,3,7));button.addActionListener(e->run.run());return button;

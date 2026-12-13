@@ -8,6 +8,8 @@ There is one bar with no overflow bank. If the chain damages no additional enemy
 
 ## Repairs
 
+Click a customer’s name or use `/repair invite <player>` with their account name. Both players can inspect the worn armor row. Only the customer can select a damaged piece. It returns to its original slot when available. If a replacement occupies that slot, item recovery keeps the repaired piece safe. Use the Completed Dragoon repairs filter in Cosmic Console to follow successful repairs.
+
 Open **Inventory → Skills** from the start of the game. Choose **Anvil** (`/repair anvil`) to work on your own gear at normal anvil costs. Choose **Repair Affinity** (`/repair nearby`) to invite a customer within three blocks by default.
 
 For a shared repair, the customer provides the damaged item and may offer a fee. You provide the components. Both players review the quote and select **Ready**, then you start the repair. Keep the menu open and stay nearby until it finishes. See [supported equipment and materials](Dragoon_Repair_Affinity.md#supported-repairs).

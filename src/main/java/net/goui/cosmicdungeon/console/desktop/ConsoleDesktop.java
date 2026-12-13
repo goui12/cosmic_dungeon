@@ -16,7 +16,9 @@ import net.goui.cosmicdungeon.console.Feed;
  * JDK only, fixed binary input format over the parent's private pipes. No listener or commands.
  */
 public final class ConsoleDesktop {
-    private record Item(long sequence,long time,Feed.Mask mask,String text,boolean reply){}
+    // The input thread snapshots destinations when each line arrives. Only Swing touches windows.
+    private volatile Map<ConsoleWindow,Feed.Mask> routes=Map.of();
+    private record Item(long sequence,long time,Feed.Mask mask,String text,boolean reply,Map<ConsoleWindow,Feed.Mask> routes){}
     private static final DateTimeFormatter CLOCK=DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
     private final DataOutputStream messages=new DataOutputStream(new BufferedOutputStream(System.out));
     private final List<ConsoleWindow> windows=new ArrayList<>();
@@ -40,7 +42,9 @@ public final class ConsoleDesktop {
     private void changed(){
         if(stopped.get())return;
         var selected=Feed.Mask.EMPTY;
-        for(var w:windows)selected=selected.union(w.mask);
+        var next=new LinkedHashMap<ConsoleWindow,Feed.Mask>();
+        for(var w:windows){selected=selected.union(w.mask);next.put(w,w.mask);}
+        routes=Map.copyOf(next);
         if(!selected.equals(active)){
             active=selected;
             try{messages.writeByte(1);messages.writeLong(active.low());messages.writeLong(active.high());messages.flush();}
@@ -58,7 +62,8 @@ public final class ConsoleDesktop {
     private void create(){add(new Layout(windows.size()+1),false);changed();}
     private void setMode(boolean low){
         ConsoleWindow.history=low?500:2500;
-        update.setDelay(low?250:50);
+        windows.forEach(ConsoleWindow::trim);
+        update.setDelay(low?250:50);update.setInitialDelay(update.getDelay());
     }
     private void drain(){
         if(events.isEmpty())return;
@@ -68,7 +73,7 @@ public final class ConsoleDesktop {
             Item item=events.poll();if(item==null)break;
             boolean accepted=false;
             String stamp=CLOCK.format(Instant.ofEpochMilli(item.time));
-            for(var w:windows)if(item.mask.matches(w.mask)){
+            for(var w:windows)if(item.mask.matches(item.routes.getOrDefault(w,Feed.Mask.EMPTY))){
                 accepted=true;
                 lines.computeIfAbsent(w,k->new StringBuilder()).append('[').append(stamp).append("] ").append(item.text).append('\n');
             }
@@ -103,7 +108,7 @@ public final class ConsoleDesktop {
         try{
             while(!stopped.get()){
                 switch(input.read()){
-                    case 1 -> events.put(new Item(input.readLong(),input.readLong(),new Feed.Mask(input.readLong(),input.readLong()),input.readUTF(),input.readBoolean()));
+                    case 1 -> events.put(new Item(input.readLong(),input.readLong(),new Feed.Mask(input.readLong(),input.readLong()),input.readUTF(),input.readBoolean(),routes));
                     case 2 -> SwingUtilities.invokeLater(this::create);
                     case 3 -> SwingUtilities.invokeAndWait(()->{events.clear();windows.forEach(ConsoleWindow::clear);});
                     case 4 -> {boolean lowMode=input.readBoolean();SwingUtilities.invokeLater(()->setMode(lowMode));}

@@ -66,7 +66,7 @@ public final class ConsoleEvents {
         s.queue.clear();s.lost=0;
     }
     public static void party(ServerPlayer owner,String text,Feed... tags){
-        if(sessions.isEmpty())return;
+        if(sessions.isEmpty()||owner.isSpectator()||Authority.isDeveloper(owner))return;
         var run=DungeonLifecycleService.findActiveRunForPlayer(owner).orElse(null);
         if(run==null||!run.containsDimension(owner.level().dimension()))return;
         for(UUID id:run.orderedPlayers()){

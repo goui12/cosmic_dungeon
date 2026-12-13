@@ -37,7 +37,7 @@ Use Tab for suggestions. `/spawner` and `/spawner help` show a quick guide. Part
 
 ### Equipment
 
-Slots are `mainhand`, `offhand`, `head`, `chest`, `legs` and `feet`. **Shift + right-click** copies a held item to its matching slot, preserving its name, lore, enchantments and components. Ordinary right-click allows bow and crossbow use. A skeleton with a main-hand bow uses its native ranged attack.
+Slots are `mainhand`, `offhand`, `head`, `chest`, `legs` and `feet`. As a Developer, right-click to copy armor, a shield, a weapon or an axe into the appropriate slot. Other items create a count-one drop at 0% with the original name, lore and components. A repeated click reports the existing chance. **Shift + right-click** explicitly equips unusual items. Your held stack stays intact. Dungeoneer right-clicks do nothing, including when sneaking. A skeleton with a main-hand bow uses its native ranged attack.
 
 ```mcfunction
 /spawner equip <slot> <namespace:item>
@@ -64,6 +64,22 @@ Leave HP and armor blank to keep the mob's own values. Base health accepts 1–1
 Choose **Done** to keep your draft, then **Apply** for the current block. Settings affect future root mobs. Existing mobs and passengers keep their own stats. A complete preset replaces these settings. Legacy partial overlays preserve them when omitted.
 
 <a id="spawner-info"></a>
+
+### Debuffs and Logix triggers
+
+In **Buffs**, open **Debuffs** and add a harmful effect. Enter its cooldown in seconds on the right. Choose level, duration, range and either the current player target or all players in range. Only visible, living, eligible Dungeoneers in the active run can be affected. A debuff without a trigger recasts on cooldown.
+
+Enable a positive effect or add a debuff before opening **Triggers**. For example, enable timed Regeneration II for six seconds, then choose **Triggers → Add → Regeneration**. Choose **Mob health**, **<**, **5** and **Once per crossing**. The effect waits for the condition. A crossing during cooldown is skipped. Heal above the threshold to rearm. Other choices include **Once per life** and **Repeat while true**. Missing targets fail target conditions. Percentages use rounded whole values. All triggers for the same effect share a cooldown on that mob. Save each page with **Done** and then **Apply**.
+
+### Particle and Trace
+
+**Entity flags → Particle** searches registered IDs. Enter any required parameters using Minecraft particle syntax. **Preview** updates the draft and shows the model with a sprite sample where available. **None** clears it. New mobs emit up to four particles per second within 32 blocks. Player performance settings can hide them.
+
+**Drops / files → Trace per mob** sets the total shared through Group Split. Blank keeps the usual reward, including an authored override. Zero disables Trace without changing XP or drops. With two eligible players, 25 pays 13 and 12, rotating the remainder. The amount is fixed on each new mob even if its spawner later disappears. Check the value with `/spawner info`.
+
+### Save compatibility
+
+Back up the world and preset files together. Existing chunks load on demand with the current migration checks, including previously unloaded blocks. No world scan is necessary. Missing traits use defaults and original positive-only traits retain version 1. New encounter fields live in trait version 2 on the block and preset. Unsupported data stays read-only. Older builds cannot edit the extended format. For rollback restore the matching pre-upgrade world and presets.
 
 ## `/spawner info` display
 

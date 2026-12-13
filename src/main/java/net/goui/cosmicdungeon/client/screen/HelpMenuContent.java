@@ -260,6 +260,9 @@ public final class HelpMenuContent {
             HelpBlock.tip("Read the advancement description for its objective and locked requirements. A visible title or illustration is not an unlock.")));
 
     public static final Page REFERENCES = page("references", "References", true, List.of(
+            HelpBlock.heading("Cosmic Console"),
+            HelpBlock.bullet("Options → Cosmic Dungeon → New Console opens a desktop window. Use the gear to rename it and choose Dungeoneer feeds. Repeat for more windows. Open windows return next session."),
+            HelpBlock.bullet("Performance starts on High. Hover each setting for its impact. Low cuts refresh and history limits by 80%. Off stops all consoles. Disable spawner mob auras to skip those particles."),
             HelpBlock.heading("Controls"),
             HelpBlock.paragraph(Component.literal("Hover for your saved bindings: ")
                     .append(key("Patrol", "bogatyr_patrol")).append(", ")
@@ -395,6 +398,7 @@ public final class HelpMenuContent {
             HelpBlock.bullet("From the beginning, use Anvil in inventory Skills for personal repairs at normal level and material costs. Repair Affinity lets you invite a nearby customer from chat. The range defaults to three blocks and is configurable. The customer keeps ownership."),
             HelpBlock.command("Personal anvil", "/repair anvil"),
             HelpBlock.command("Nearby customers", "/repair nearby"),
+            HelpBlock.bullet("Click an account name to invite. Both players can inspect the customer's worn armor. Only the customer can select a damaged piece. It returns to the same slot when available."),
             HelpBlock.bullet("Click a worn piece in the customer row to repair it. It returns to the same slot if free. Click that slot again before Ready to undo."),
             HelpBlock.command("Invite", "/repair <player>"),
             HelpBlock.command("Accept", "/repair accept <player>"),

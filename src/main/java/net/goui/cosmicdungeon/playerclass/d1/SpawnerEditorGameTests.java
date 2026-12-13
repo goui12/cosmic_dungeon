@@ -23,6 +23,53 @@ import net.minecraft.world.level.storage.TagValueInput;
 /** Native authority/session/application regressions. No preview or test mobs are added to the world. */
 public final class SpawnerEditorGameTests {
     private SpawnerEditorGameTests(){}
+    private static void encounterChecks(CosmicSpawnerGameTests.Fixture f, SpawnerTraits traits) {
+        var tag = new CompoundTag();
+        tag.putString("untouched", "keep");
+        f.check(SpawnerTraits.read(tag).encounter().trace() == -1, "Legacy default inherits the normal reward");
+        traits.write(tag);
+        f.check(tag.getCompoundOrEmpty(SpawnerTraits.KEY).getIntOr("version",0) == 1 && SpawnerTraits.read(tag).equals(traits),
+                "Positive-only saved traits retain the v1 shape");
+        var slow = new EncounterSettings.Debuff("minecraft:slowness", 1, 4, 12, false, 8);
+        var rule = new EncounterSettings.Rule(EncounterSettings.Condition.HEALTH, EncounterSettings.Operator.LT,
+                5, "minecraft:strength", EncounterSettings.Mode.EDGE, 12);
+        var options = new EncounterSettings(25, "minecraft:flame", List.of(slow), List.of(rule));
+        var extended = traits.withEncounter(options);
+        extended.write(tag);
+        f.check(SpawnerTraits.read(tag).equals(extended) && tag.getStringOr("untouched","").equals("keep"),
+                "v2 block and preset payload retain effects, Trace, particle and unknown outer fields");
+        var malformed = tag.copy();
+        malformed.getCompoundOrEmpty(SpawnerTraits.KEY).getCompoundOrEmpty("encounter").putDouble("trace", 1.5);
+        boolean rejected = false;
+        try { SpawnerTraits.read(malformed); } catch (IllegalArgumentException bad) { rejected = true; }
+        f.check(rejected, "Malformed rewards cannot round or silently fall back");
+        var mob = new WitherSkeleton(EntityType.WITHER_SKELETON, f.level);
+        var data = mob.getPersistentData();
+        data.putString(net.goui.cosmicdungeon.economy.D1MobRewardRules.CATEGORY, "prior");
+        extended.applyFresh(f.level, mob);
+        f.check(!mob.hasEffect(MobEffects.STRENGTH) && mob.hasEffect(MobEffects.RESISTANCE)
+                && mob.getData(EncounterRuntime.PARTICLE.get()).equals("minecraft:flame"),
+                "Only unconditional effects start immediately");
+        f.check(data.getLongOr(net.goui.cosmicdungeon.economy.D1MobRewardRules.TRACE,-1)==25
+                && !data.contains(net.goui.cosmicdungeon.economy.D1MobRewardRules.CATEGORY), "One explicit Trace source");
+        mob.setHealth(4);
+        EncounterRuntime.tick(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(mob));
+        f.check(!mob.hasEffect(MobEffects.STRENGTH), "Strictly less excludes exactly 5 percent");
+        mob.setHealth(2);
+        EncounterRuntime.tick(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(mob));
+        f.check(mob.hasEffect(MobEffects.STRENGTH), "Crossing below 5 percent enables the configured buff");
+        mob.removeEffect(MobEffects.STRENGTH);
+        mob.setHealth(20);
+        EncounterRuntime.tick(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(mob));
+        mob.setHealth(2);
+        EncounterRuntime.tick(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(mob));
+        f.check(!mob.hasEffect(MobEffects.STRENGTH), "Cooling effect cannot recast on another crossing");
+        var other = new WitherSkeleton(EntityType.WITHER_SKELETON, f.level);
+        traits.withEncounter(options.withTrace(0)).applyFresh(f.level, other);
+        f.check(other.getPersistentData().getLongOr(net.goui.cosmicdungeon.economy.D1MobRewardRules.TRACE,-1)==0
+                && data.getLongOr(net.goui.cosmicdungeon.economy.D1MobRewardRules.TRACE,-1)==25, "Zero applies only to future roots");
+    }
+
     private static void developer(CosmicSpawnerGameTests.Fixture f){
         RankStore.get(f.level).setRank(f.player.getUUID(),Rank.DEVELOPER);
     }
@@ -195,6 +242,7 @@ public final class SpawnerEditorGameTests {
             var traits = new SpawnerTraits(80, 8, 2, 1.5, List.of(
                     new SpawnerTraits.Buff("minecraft:resistance", 4, 0),
                     new SpawnerTraits.Buff("minecraft:strength", 2, 15)));
+            encounterChecks(f, traits);
             double movement = skeleton.getAttributeValue(Attributes.MOVEMENT_SPEED);
             traits.applyFresh(f.level, skeleton);
             f.check(skeleton.getHealth() == 80 && skeleton.getAttributeBaseValue(Attributes.ARMOR) == 8,

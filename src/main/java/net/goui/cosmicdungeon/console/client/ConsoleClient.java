@@ -35,7 +35,11 @@ public final class ConsoleClient {
     static boolean listening(){return allowed&&link!=null&&!mask.equals(Feed.Mask.EMPTY);}
     public static void open(){
         init();
-        if(quality==Quality.OFF){warn("Consoles are off. Select High or Low under Performance.");return;}
+        if(quality==Quality.OFF){
+            warn("Consoles are off. Select HIGH or LOW.");
+            settings(Minecraft.getInstance().screen);
+            return;
+        }
         if(link!=null&&link.add())return;
         start(true);
     }
@@ -66,6 +70,7 @@ public final class ConsoleClient {
     }
     static void configure(Quality next,boolean aura){
         Quality old=quality;quality=next;particles=aura;
+        boolean saved=false;status="";
         try{
             Files.createDirectories(options.getParent());
             var p=new Properties();p.setProperty("quality",next.name());p.setProperty("particles",Boolean.toString(aura));
@@ -75,11 +80,13 @@ public final class ConsoleClient {
                 try{Files.move(tmp,options,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
                 catch(AtomicMoveNotSupportedException ex){Files.move(tmp,options,StandardCopyOption.REPLACE_EXISTING);}
             }finally{Files.deleteIfExists(tmp);}
-        }catch(IOException failure){warn("Performance preferences could not be saved.");}
+            saved=true;
+        }catch(IOException failure){ /* Apply to this session and report the save failure below. */ }
         if(next==Quality.OFF){
             if(link!=null){var child=link;ended(child,false);child.close();}
         }else if(link!=null)link.mode(next==Quality.LOW);
         else if(old==Quality.OFF)resume();
+        if(!saved)warn("Performance preferences could not be saved.");
     }
     private static void request(){
         if(connected&&Minecraft.getInstance().getConnection()!=null)ClientPacketDistributor.sendToServer(new Select(mask));

@@ -12,6 +12,14 @@ In the **H** guide, use the directory or underlined links to navigate. **Alt+Lef
 
 Click your class name in inventory to open its guide. Class actions replace the personal crafting grid and recipe book. Crafting tables, furnaces and automatic crafters still require recipes the server allows.
 
+## Cosmic Console
+
+Choose **Options → Cosmic Dungeon → New Console** for each desktop window. Drag a window to another monitor. Use its gear to rename it and choose which Dungeoneer events to show. Try **My damage to monsters** in one and incoming damage, healing and debuffs in another. Select pet hits and party contributions separately. A hit matching multiple filters appears once in each matching window.
+
+Selected gameplay notices move from Minecraft to matching windows. Chat, invitations and essential warnings stay in the game. Windows keep their names, positions, sizes and selections for your next session. Event text stays in memory. Closing Minecraft closes the shared helper.
+
+Under **Options → Cosmic Dungeon → Performance**, hover each control for its impact. **High** is the default. **Low** reduces both the refresh limit (20 to 4 per second) and history (2,500 to 500 lines per window) by 80%. Individual hits stay separate. **Off** stops the console helper and subscriptions and keeps your saved layout. Turn off **Spawner mob auras** to skip all added ambient spawner particles on this computer. This leaves combat effects and game rules unchanged. Actual frame rate depends on your PC and the scene.
+
 ## Party, readiness, and sharing
 
 The leader chooses a party limit of **one to six**. Mercenaries count toward that limit. You can enter before the party fills up. Choose the difficulty before starting the ready check. Changing the roster or difficulty clears confirmations.
@@ -152,7 +160,7 @@ A trident specialist and repair supporter. Land **10 valid melee or thrown tride
 
 There is one bar with no overflow bank. If the chain damages no additional enemy, it stays fully charged and armed for another strike. A useful chain spends the bar and earns one Chain Lightning proficiency success. Chain damage does not refill the bar or trigger another chain. Existing trident weapon progression still affects the triggering strike; Chain Lightning is a separate signature track.
 
-From the beginning, open inventory Skills → **Anvil** (`/repair anvil`) for a portable anvil at normal level and material costs. Special repair components stay reserved for shared repairs. Choose **Repair Affinity** (`/repair nearby`) and click a customer in chat within the configured range (three blocks by default), or invite a customer with `/repair <player>`; accept with `/repair accept <player>`, decline with `/repair deny <player>`, or cancel with `/repair cancel`. The customer supplies damaged supported gear and may offer an optional account-currency labor fee. The Dragoon supplies compatible repair components, including approved ordinary unmarked materials where accepted. The customer retains ownership. Both participants must remain nearby with the interface open and review the quote/readiness controls. Items, materials, and fees move only after successful validation; not every special item is supported. See [Repair Affinity](Classes/Dragoon_Repair_Affinity.md).
+From the beginning, open inventory Skills → **Anvil** (`/repair anvil`) for a portable anvil at normal level and material costs. Special repair components stay reserved for shared repairs. Choose **Repair Affinity** (`/repair nearby`) and click a customer in chat within the configured range (three blocks by default), or invite a customer with `/repair <player>`; accept with `/repair accept <player>`, decline with `/repair deny <player>`, or cancel with `/repair cancel`. The customer can select damaged worn armor from the top row or supply another supported item and offer an optional labor fee. Worn gear returns to its original slot when available. The Dragoon supplies compatible repair components, including approved ordinary unmarked materials where accepted. The customer retains ownership. Both participants must remain nearby with the interface open and review the quote/readiness controls. Items, materials, and fees move only after successful validation; not every special item is supported. See [Repair Affinity](Classes/Dragoon_Repair_Affinity.md).
 
 ## Pyroclast
 
