@@ -49,6 +49,7 @@ public final class SpawnerEditorScreen extends Screen {
     private Button apply, previous, next;
     private ConfirmScreen confirmation;
     private Mob preview;
+    private final SpawnerParticlePreview aura = new SpawnerParticlePreview();
     private final List<ItemStack> equipment;
     private final ItemStack held;
     private final List<EquipmentButton> equipmentButtons = new ArrayList<>();
@@ -89,6 +90,7 @@ public final class SpawnerEditorScreen extends Screen {
     public List<String> presetNames() { return presetNames; }
     public List<String> shortcuts() { return shortcuts; }
     public String entityId() { return state.entityId(); }
+    SpawnerEditorState editorState() { return state; }
     public boolean dirty() { return state.dirty(); }
     public boolean libraryPending() { return libraryOperation != null; }
     public boolean library(SpawnerEditorPayloads.LibraryKind kind, String name, int shortcut,
@@ -279,7 +281,11 @@ public final class SpawnerEditorScreen extends Screen {
         int x = layout.contentX(), y = layout.contentY(), w = (layout.contentWidth() - 10) / 2;
         var buffs = addRenderableWidget(Button.builder(Component.literal("Buffs (" + state.traits().buffs().size() + ")"),
                 b -> minecraft.setScreen(new SpawnerBuffScreen(this, state))).bounds(x, y + 78, w, 20).build());
-        buffs.setTooltip(Tooltip.create(Component.literal("Positive effects, base HP, armor, damage and speed for future mobs.")));
+        buffs.setTooltip(Tooltip.create(Component.literal("Stats, buffs, debuffs and Logix triggers for future mobs.")));
+        var particle = addRenderableWidget(Button.builder(Component.literal("Particle" +
+                (state.traits().encounter().particle().isBlank() ? " • None" : " • Set")),
+                b -> minecraft.setScreen(new SpawnerParticleScreen(this))).bounds(x + w + 10, y + 78, w, 20).build());
+        particle.setTooltip(Tooltip.create(Component.literal("Search particles, edit their parameters or clear the aura.")));
         toggle("Silent", x, y, w, state::silent, state::silent, "Suppress entity sounds.");
         toggle("No AI", x + w + 10, y, w, state::noAi, state::noAi, "Disable the spawned mob's AI.");
         toggle("Invulnerable", x, y + 26, w, state::invulnerable, state::invulnerable, "Make the spawned entity invulnerable.");
@@ -452,6 +458,7 @@ public final class SpawnerEditorScreen extends Screen {
                         new Quaternionf().rotationZ((float) Math.PI).rotateY(angle), null, preview);
             } catch (RuntimeException unavailable) { preview = null; previewFailure = "Preview renderer unavailable."; }
         }
+        aura.draw(g, state.traits().encounter().particle(), font, x, y, w, h);
         if (!previewFailure.isEmpty()) g.drawCenteredString(font, previewFailure, x + w / 2, y + 30, 0xFFFFC680);
     }
     @Override public boolean isPauseScreen() { return false; }

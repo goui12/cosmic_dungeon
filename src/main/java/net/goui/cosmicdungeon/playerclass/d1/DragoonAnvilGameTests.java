@@ -3,6 +3,8 @@ package net.goui.cosmicdungeon.playerclass.d1;
 import net.goui.cosmicdungeon.playerclass.api.ClassData;
 import net.goui.cosmicdungeon.playerclass.dragoon.repair.DragoonRepairSessionData;
 import net.goui.cosmicdungeon.playerclass.dragoon.repair.PortableAnvil;
+import net.goui.cosmicdungeon.playerclass.dragoon.repair.RepairCustody;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.world.inventory.ClickType;
@@ -45,6 +47,22 @@ public final class DragoonAnvilGameTests {
             p.closeContainer();
             f.check(p.getInventory().countItem(Items.IRON_PICKAXE) == 1
                     && p.getInventory().countItem(Items.DIAMOND_AXE) == 1, "Close returns cursor and unspent input");
+            var helmet = new ItemStack(Items.IRON_HELMET);
+            helmet.setDamageValue(7);
+            for (boolean replaced : new boolean[]{false, true}) {
+                var replacement = replaced ? new ItemStack(Items.GOLDEN_HELMET) : ItemStack.EMPTY;
+                p.setItemSlot(EquipmentSlot.HEAD, replacement);
+                RepairCustody.begin(p, java.util.UUID.randomUUID(), true);
+                var held = RepairCustody.read(p);
+                held.putString("returnArmor", EquipmentSlot.HEAD.getName());
+                held.put("target", RepairCustody.encode(p, helmet));
+                RepairCustody.write(p, held);
+                f.check(RepairCustody.release(p,false,true) && !RepairCustody.pending(p),
+                        "Customer worn gear resolves exactly once");
+                f.check(ItemStack.matches(p.getItemBySlot(EquipmentSlot.HEAD), replaced ? replacement : helmet),
+                        "An occupied slot is never overwritten and an empty slot is restored");
+                f.check(RepairCustody.release(p,false,true), "Recovery can safely run again");
+            }
             helper.succeed();
         }
     }

@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.playerclass.skill;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import java.util.*;
 import net.goui.cosmicdungeon.dungeon.d1.D1RunData;
 import net.goui.cosmicdungeon.mercenary.*;
@@ -31,7 +34,9 @@ public final class SignatureSkills {
         if(ClassSkills.run(player)==null||!skill.classId().equals(ClassData.getClassId(player)))return false;
         var data=PlayerProgressionData.get(player.level().getServer());
         int before=data.signatureProgress(player.getUUID(),skill);
-        return data.addSignatureProgress(player.getUUID(),skill,1,skill.threshold(skill.cap(),250,50))>before;
+        boolean advanced=data.addSignatureProgress(player.getUUID(),skill,1,skill.threshold(skill.cap(),250,50))>before;
+        if(advanced)ConsoleEvents.emit(player,skill.title()+" succeeded.",Feed.SUCCESS);
+        return advanced;
     }
     public static List<ClassSkillPayloads.Track> mercenarySnapshot(MinecraftServer server,long run,MercenaryContract contract){
         var skill=SignatureSkill.forClass(contract.classId()).orElse(null);

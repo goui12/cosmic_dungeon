@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.dungeon;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import net.goui.cosmicdungeon.achievement.plantflags.PlantFlagService;
 import net.goui.cosmicdungeon.advancement.BloomSharedAdvancements;
 import net.goui.cosmicdungeon.block.custom.ClassSelectorTeleportUtil;
@@ -292,6 +295,7 @@ public final class DungeonLifecycleService {
             net.goui.cosmicdungeon.dungeon.metrics.DungeonMetricsService.begin(server, run, true);
         });
         if (def == DungeonDefinitions.DUNGEON_1) party.forEach(net.goui.cosmicdungeon.dungeon.d1.D1Scoreboards::resetRun);
+        party.forEach(member -> ConsoleEvents.emit(member, "Dungeon run started.", Feed.START));
 
         notifyDevelopers(server, Component.literal(
                 "[DungeonLifecycle] Started run " + runId + " for " + def.id() + " in slot "
@@ -923,10 +927,9 @@ public final class DungeonLifecycleService {
             teleportToSafeOverworld(sp);
         }
 
-        sp.sendSystemMessage(
-                Component.literal("Dungeon run cleanup applied (" + reasonText + ").")
-                        .withStyle(ChatFormatting.YELLOW)
-        );
+        ConsoleEvents.notice(sp, Component.literal("Dungeon run cleanup applied (" + reasonText + ").")
+                        .withStyle(ChatFormatting.YELLOW), false, Feed.RESET,
+                reasonText.startsWith("COMPLETED") ? Feed.COMPLETE : "ABANDONED".equals(reasonText) ? Feed.FORFEIT : Feed.RESET);
     }
 
     private static void restoreInventoryFromSnapshot(ServerPlayer sp, CompoundTag inventoryNbt) {

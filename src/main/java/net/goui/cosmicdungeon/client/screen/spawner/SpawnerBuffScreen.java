@@ -31,11 +31,13 @@ final class SpawnerBuffScreen extends SpawnerEditorChildScreen {
     private final String[] stats;
     private String error = "";
     private int page;
+    private net.goui.cosmicdungeon.block.entity.EncounterSettings encounter;
 
     SpawnerBuffScreen(SpawnerEditorScreen owner, SpawnerEditorState state) {
         super("Spawner buffs", owner, owner);
         this.state = state;
         var t = state.traits();
+        encounter = t.encounter();
         stats = new String[]{t.health() == 0 ? "" : Double.toString(t.health()),
                 t.armor() == -1 ? "" : Double.toString(t.armor()), Double.toString(t.damage()), Double.toString(t.speed())};
         rows = BuiltInRegistries.MOB_EFFECT.stream().filter(e -> e.getCategory() == MobEffectCategory.BENEFICIAL)
@@ -80,7 +82,7 @@ final class SpawnerBuffScreen extends SpawnerEditorChildScreen {
             if (!row.enabled) continue;
             field(right - 167, top, 35, row.level, "Level 1–10", v -> row.level = v);
             if (row.effect.isInstantenous()) {
-                button("Once", right - 128, top, 128, () -> {}, "Instant effects fire once at spawn.").active = false;
+                button("Once", right - 128, top, 128, () -> {}, "Instant effects fire on spawn or when triggered.").active = false;
             } else {
                 button(row.infinite ? "Until death" : "Timed", right - 128, top, row.infinite ? 128 : 66,
                         () -> { row.infinite = !row.infinite; error = ""; rebuildWidgets(); },
@@ -89,11 +91,21 @@ final class SpawnerBuffScreen extends SpawnerEditorChildScreen {
             }
         }
         int footer = panel.footerY();
+        button("Debuffs", x() + w() - 137, y + 2, 66, () -> logic(false), "Negative effects cast on players.");
+        button("Triggers", x() + w() - 68, y + 2, 68, () -> logic(true), "Logix conditions for buffs and debuffs.");
         button("<", x(), footer, 22, () -> { page--; rebuildWidgets(); }, "Previous effects").active = page > 0;
         button(">", x() + 26, footer, 22, () -> { page++; rebuildWidgets(); }, "Next effects")
                 .active = (page + 1) * capacity() < rows.size();
         button("Cancel", x() + w() - 126, footer, 61, this::onClose, "Keep the previous draft.");
         button("Done", x() + w() - 61, footer, 61, this::save, "Return to the draft. Apply on the main screen to change the block.");
+    }
+
+    private void logic(boolean rules) {
+        var selected = new ArrayList<Buff>();
+        for (var row : rows) if (row.enabled) selected.add(new Buff(row.id, 1, 0));
+        minecraft.setScreen(new SpawnerLogicScreen(this, encounter, selected, rules, settings -> {
+            encounter = settings; error = "";
+        }));
     }
 
     private void save() {
@@ -106,7 +118,7 @@ final class SpawnerBuffScreen extends SpawnerEditorChildScreen {
             }
             var traits = new SpawnerTraits(stats[0].isBlank() ? 0 : Double.parseDouble(stats[0]),
                     stats[1].isBlank() ? -1 : Double.parseDouble(stats[1]), Double.parseDouble(stats[2]),
-                    Double.parseDouble(stats[3]), buffs);
+                    Double.parseDouble(stats[3]), buffs, encounter);
             error = traits.error();
             if (!error.isEmpty()) return;
             state.traits(traits);
@@ -115,7 +127,7 @@ final class SpawnerBuffScreen extends SpawnerEditorChildScreen {
     }
 
     @Override public void render(GuiGraphics g, int mx, int my, float t) {
-        frame(g, "Entity flags / Buffs • New spawns");
+        frame(g, "Entity flags / Buffs");
         for (int i = 0; i < 4; i++) g.drawString(font, LABELS[i], x() + i * w() / 4, panel.y() + 28, 0xFFDDE5EB, false);
         int top = panel.y() + 66;
         g.drawString(font, "Effect", x(), top, 0xFF90CAF9, false);

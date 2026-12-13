@@ -12,6 +12,14 @@ In the **H** guide, use the directory or underlined links to navigate. **Alt+Lef
 
 Click your class name in inventory to open its guide. Class actions replace the personal crafting grid and recipe book. Crafting tables, furnaces and automatic crafters still require recipes the server allows.
 
+## Cosmic Console
+
+Choose **Options → Cosmic Dungeon → New Console** for each desktop window. Drag a window to another monitor. Use its gear to rename it and choose which Dungeoneer events to show. Try **My damage to monsters** in one and incoming damage, healing and debuffs in another. Select pet hits and party contributions separately. A hit matching multiple filters appears once in each matching window.
+
+Selected gameplay notices move from Minecraft to matching windows. Chat, invitations and essential warnings stay in the game. Windows keep their names, positions, sizes and selections for your next session. Event text stays in memory. Closing Minecraft closes the shared helper.
+
+Under **Options → Cosmic Dungeon → Performance**, hover each control for its impact. **High** is the default. **Low** reduces both the refresh limit (20 to 4 per second) and history (2,500 to 500 lines per window) by 80%. Individual hits stay separate. **Off** stops the console helper and subscriptions and keeps your saved layout. Turn off **Spawner mob auras** to skip all added ambient spawner particles on this computer. This leaves combat effects and game rules unchanged. Actual frame rate depends on your PC and the scene.
+
 ## Party, readiness, and sharing
 
 The leader chooses a party limit of **one to six**. Mercenaries count toward that limit. You can enter before the party fills up. Choose the difficulty before starting the ready check. Changing the roster or difficulty clears confirmations.
@@ -52,9 +60,9 @@ Wear one block in the skull-marked **Hat** slot between your character preview a
 
 Inside an active Dungeon 1 run, a **Theurgist** or **Venefex** opens inventory to the always-visible **Potions** list on its right. Theurgists craft beneficial vanilla-brewable splash potions; Venefex craft harmful ones. Theurgists alone can craft mixed-effect **drinkable Turtle Master**. Its splash and lingering forms are not offered. Luck has no vanilla brewing recipe and is not a craft tile. Existing potions remain usable/tradable according to their item rules even when absent from this palette.
 
-**Throwable Potion of Harm** uses the same recipe and fuel as regular Splash Harming. Aim directly at one enemy. A hit has twice the base power of Harming I. A miss has no effect. Harming heals undead enemies.
+**Potion of Harm** uses the same recipe and fuel as regular Splash Harming. Aim directly at one enemy. A hit has twice the base power of Harming I. A miss has no effect. Harming heals undead enemies.
 
-**Splash Poison** reaches visible enemies up to eight blocks from impact, including above or below you. Walls block it. Allies and neutral bystanders are safe. The rule covers ordinary, extended and strong Poison thrown by players or hires. Extra effects in a Poison mixture keep their shorter splash range and also require a visible enemy.
+**Splash Poison** gains one effect level when thrown by a player or hire. It reaches visible enemies up to eight blocks from impact, including above or below you. Walls block it. Allies and neutral bystanders are safe. The rule covers ordinary, extended and strong Poison thrown by players or hires. Extra effects in a Poison mixture keep their shorter splash range and also require a visible enemy.
 
 Each legal Normal, Strong, and Extended variant has its own labeled row. Scroll with the mouse wheel or drag the scrollbar. Recipes stay visible as disabled previews outside a dungeon. Hover a row for its potion effects and availability explanation:
 
@@ -152,7 +160,7 @@ A trident specialist and repair supporter. Land **10 valid melee or thrown tride
 
 There is one bar with no overflow bank. If the chain damages no additional enemy, it stays fully charged and armed for another strike. A useful chain spends the bar and earns one Chain Lightning proficiency success. Chain damage does not refill the bar or trigger another chain. Existing trident weapon progression still affects the triggering strike; Chain Lightning is a separate signature track.
 
-From the beginning, open inventory Skills → **Anvil** (`/repair anvil`) for a portable anvil at normal level and material costs. Special repair components stay reserved for shared repairs. Choose **Repair Affinity** (`/repair nearby`) and click a customer in chat within the configured range (three blocks by default), or invite a customer with `/repair <player>`; accept with `/repair accept <player>`, decline with `/repair deny <player>`, or cancel with `/repair cancel`. The customer supplies damaged supported gear and may offer an optional account-currency labor fee. The Dragoon supplies compatible repair components, including approved ordinary unmarked materials where accepted. The customer retains ownership. Both participants must remain nearby with the interface open and review the quote/readiness controls. Items, materials, and fees move only after successful validation; not every special item is supported. See [Repair Affinity](Classes/Dragoon_Repair_Affinity.md).
+From the beginning, open inventory Skills → **Anvil** (`/repair anvil`) for a portable anvil at normal level and material costs. Special repair components stay reserved for shared repairs. Choose **Repair Affinity** (`/repair nearby`) and click a customer in chat within the configured range (three blocks by default), or invite a customer with `/repair <player>`; accept with `/repair accept <player>`, decline with `/repair deny <player>`, or cancel with `/repair cancel`. The customer can select damaged worn armor from the top row or supply another supported item and offer an optional labor fee. Worn gear returns to its original slot when available. The Dragoon supplies compatible repair components, including approved ordinary unmarked materials where accepted. The customer retains ownership. Both participants must remain nearby with the interface open and review the quote/readiness controls. Items, materials, and fees move only after successful validation; not every special item is supported. See [Repair Affinity](Classes/Dragoon_Repair_Affinity.md).
 
 ## Pyroclast
 
@@ -260,7 +268,7 @@ Open the [advancement gallery](Achievements/Achievements_and_Advancements.md) fo
 
 The spawner editor is an authoring tool, not a Dungeoneer feature. The server's actual **Developer rank** is required; operator level alone does not supply that rank. A Developer looks at a Cosmic Spawner within five blocks and uses `/spawner edit`. Detailed spawner hover information is intrinsic to that rank; there is no player showlabels opt-in.
 
-Ordinary right-clicks at a Cosmic Spawner allow bow drawing and crossbow loading/firing. Developers can deliberately **Shift + right-click** with held equipment to copy its exact components into the preset; ordinary combat never copies equipment. A copied bow enables a skeleton's native ranged attack. Only uninterrupted actual wrong-tool mining warns after one second; holding/using a bow or crossbow does not spam the mining title.
+Right-clicking a Cosmic Spawner does nothing for Dungeoneers. Developers can right-click to copy gear or add a held item as a zero-chance drop. **Shift + right-click** forces equipment assignment. A copied bow enables a skeleton's native ranged attack. Only uninterrupted actual wrong-tool mining warns after one second; holding/using a bow or crossbow does not spam the mining title.
 
 The editor keeps changes in a draft until Apply. Review the target and unsaved-change prompt; Cancel abandons the draft. Entity/name/captain selection, six equipment slots, searchable item selection, copying real held-item components, enchantments, flags, the item drop table, boss/cap/delay controls, and named preset operations belong here. Normal enchantments retain compatibility and normal limits; Advanced/Unsafe permits deliberate bounded exceptions. The preview is visual only and does not spawn mobs. Existing five preset shortcuts remain available. An empty table gives no item drops. Click **Add drop** beside an armor piece to copy it into the drop table, then set its percentage and quantity. Wither spawners need an unobstructed line from an in-range player’s eyes to the spawner.
 

@@ -1,4 +1,7 @@
 package net.goui.cosmicdungeon.playerclass.dragoon.repair;
+
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.goui.cosmicdungeon.config.VendorCatalog;
 import net.goui.cosmicdungeon.config.VendorPricesConfig;
@@ -55,6 +58,8 @@ public final class DirectRepairService {
         var quote=new Quote(UUID.randomUUID(),vendor.getUUID(),item.copy(),units,price,
                 Math.addExact(player.level().getServer().overworld().getGameTime(),net.goui.cosmicdungeon.economy.D1EconomyConfig.VENDOR_QUOTE_TICKS.get()));
         QUOTES.put(player.getUUID(),quote);
+        ConsoleEvents.emit(player, "Shop repair quote · " + item.getHoverName().getString() + " · up to " + (units * 25)
+                + "% for " + price + " Trace.", Feed.REPAIR_QUOTE);
         player.sendSystemMessage(Component.literal("Repair "+item.getHoverName().getString()+" by up to "+(units*25)
                 +"% for "+price+" Trace. ").append(Component.literal("[Confirm]").withStyle(s->s.withClickEvent(
                 new ClickEvent.RunCommand("/repair shop confirm "+quote.token())))));
@@ -80,7 +85,7 @@ public final class DirectRepairService {
         if(!CommerceTransactions.execute(player,quote.token(),-quote.price(),"direct_repair",quote.vendor().toString(),
                 CommerceTransactions.plan(player,quote.token(),inputs,outputs,details))){player.sendSystemMessage(Component.literal("Repair did not complete; any pending receipt is preserved."));return 0;}
         player.getInventory().setChanged();player.inventoryMenu.broadcastChanges();
-        player.sendSystemMessage(Component.literal("Equipment repaired for "+quote.price()+" Trace."));
+        ConsoleEvents.notice(player,Component.literal("Equipment repaired for "+quote.price()+" Trace."),false,Feed.PURCHASE);
         com.mojang.logging.LogUtils.getLogger().info("[Economy] direct_repair transaction={} player={} vendor={} price={} item={}",
                 quote.token(),player.getUUID(),vendor.getUUID(),quote.price(),quote.item());
         return 1;

@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.playerclass.dragoon;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import net.goui.cosmicdungeon.CosmicDungeonMod;
 import net.goui.cosmicdungeon.Config;
 import net.goui.cosmicdungeon.particle.ModParticleTypes;
@@ -54,6 +57,8 @@ public final class DragoonPassiveEvents {
                     || player.getHealth() <= cost) break;
             if (!net.goui.cosmicdungeon.playerclass.dragoon.repair.DragoonRepairRules.isSupportedDamagedItem(stack)) continue;
             stack.setDamageValue(stack.getDamageValue()-1);
+            if (ConsoleEvents.watching(player)) ConsoleEvents.emit(player,
+                    "You repaired " + stack.getHoverName().getString() + " for 1 durability.", Feed.PASSIVE_REPAIR);
             player.setHealth((float)(player.getHealth()-cost));
             player.getInventory().setChanged();
         }

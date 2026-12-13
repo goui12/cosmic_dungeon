@@ -14,6 +14,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -108,14 +111,9 @@ public class CosmicMobSpawnerBlock extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // Only projectile weapons gain pass-through; unrelated items retain the existing block interaction guard.
-        if (stack.isEmpty()) return InteractionResult.PASS;
-        boolean weapon = net.goui.cosmicdungeon.ammunition.AmmoChoices.weapon(stack);
-        if (level.isClientSide()) return weapon ? InteractionResult.PASS : InteractionResult.SUCCESS;
         if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !player.isShiftKeyDown()
-                || !net.goui.cosmicdungeon.auth.AccessPolicy.isDeveloper(serverPlayer))
-            return weapon ? InteractionResult.PASS : InteractionResult.FAIL;
+                || !net.goui.cosmicdungeon.auth.AccessPolicy.isDeveloper(serverPlayer)) return InteractionResult.FAIL;
+        if (stack.isEmpty()) return InteractionResult.PASS;
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof CosmicSpawnerBlockEntity cosmic)) return InteractionResult.PASS;
 
@@ -123,8 +121,12 @@ public class CosmicMobSpawnerBlock extends Block implements EntityBlock {
             serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("Unsupported spawner data is read-only."), true);
             return InteractionResult.FAIL;
         }
-        CosmicSpawnerPreset.Slot slot = toPresetSlot(player.getEquipmentSlotForItem(stack));
-        if (slot == null) return InteractionResult.PASS;
+        var slot = toPresetSlot(player.getEquipmentSlotForItem(stack));
+        if (stack.is(Items.SHIELD)) slot=CosmicSpawnerPreset.Slot.OFFHAND;
+        boolean equip=player.isShiftKeyDown() || (slot!=null && slot!=CosmicSpawnerPreset.Slot.MAINHAND)
+                || stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(Items.MACE)
+                || stack.is(Items.TRIDENT) || net.goui.cosmicdungeon.ammunition.AmmoChoices.weapon(stack);
+        if (equip && slot==null) slot=CosmicSpawnerPreset.Slot.MAINHAND;
 
         CosmicSpawnerPreset preset = cosmic.getSpawnerPreset();
         if (preset == null) {
@@ -135,8 +137,29 @@ public class CosmicMobSpawnerBlock extends Block implements EntityBlock {
             }
         }
 
-        preset.setEquipment(slot, stack.copy());
+        var type=ResourceLocation.tryParse(cosmic.getSpawnerEntityId());
+        var mob=type==null?Component.literal("mob"):BuiltInRegistries.ENTITY_TYPE.getOptional(type)
+                .map(net.minecraft.world.entity.EntityType::getDescription).orElse(Component.literal("mob"));
+        Component feedback;
+        if (equip) {
+            preset.setEquipment(slot,stack.copyWithCount(1));
+            feedback=Component.literal("Equipped ").append(stack.getHoverName()).append(" on ").append(mob).append(" spawner.");
+        } else {
+            try {
+                var previous=preset.addHeldDrop(stack,serverPlayer.registryAccess());
+                if (previous.isPresent()) {
+                    serverPlayer.displayClientMessage(Component.empty().append(stack.getHoverName())
+                            .append(" already drops from ").append(mob).append(" at "+previous.get()*100+"%."),true);
+                    return InteractionResult.CONSUME;
+                }
+            } catch (IllegalArgumentException invalid) {
+                serverPlayer.displayClientMessage(Component.literal(invalid.getMessage()),true);
+                return InteractionResult.FAIL;
+            }
+            feedback=Component.literal("Added ").append(stack.getHoverName()).append(" to ").append(mob).append(" spawner drops at 0%.");
+        }
         cosmic.setEquipmentOverride(preset);
+        serverPlayer.displayClientMessage(feedback,true);
         net.goui.cosmicdungeon.block.entity.CosmicSpawnerFeedback.copied(serverPlayer,hand,stack);
         return InteractionResult.CONSUME;
     }

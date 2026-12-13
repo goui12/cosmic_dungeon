@@ -189,6 +189,7 @@ public final class SpawnerCommand {
             src.sendSuccess(() -> Component.literal("=== Cosmic Spawner Info ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
             src.sendSuccess(() -> Component.literal("Mob: ").withStyle(ChatFormatting.YELLOW).append(Component.literal(displayMobId != null ? displayMobId.toString() : be.getSpawnerEntityId()).withStyle(ChatFormatting.WHITE)), false);
             src.sendSuccess(() -> Component.literal("Mob Name: ").withStyle(ChatFormatting.YELLOW).append(spawnerMobName(be)), false);
+            src.sendSuccess(() -> Component.literal("Trace per mob: " + be.spawnTraits().encounter().traceLabel()), false);
             src.sendSuccess(() -> Component.literal("Spawner Coordinates: ").withStyle(ChatFormatting.YELLOW).append(Component.literal(be.getBlockPos().getX()+", "+be.getBlockPos().getY()+", "+be.getBlockPos().getZ()+" <x,y,z>").withStyle(ChatFormatting.AQUA)), false);
 
             if (p != null) {

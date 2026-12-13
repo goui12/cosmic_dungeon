@@ -3,6 +3,8 @@ package net.goui.cosmicdungeon.client.screen.settings;
 import net.goui.cosmicdungeon.client.SpawnerHudClientConfig;
 import net.goui.cosmicdungeon.region.client.RegionRecorder;
 import net.minecraft.client.Minecraft;
+import net.goui.cosmicdungeon.console.client.ConsoleClient;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,7 +27,7 @@ public final class CosmicDungeonOptionsScreen extends Screen {
         int centerX = this.width / 2;
         boolean hasMap = MinimapSettingsEntry.available();
         showRegion = RegionRecorder.authorized();
-        int rows = (hasMap ? 5 : 4) + (showRegion ? 1 : 0);
+        int rows = (hasMap ? 6 : 5) + (showRegion ? 1 : 0);
         int spacing = Math.min(24, Math.max(20, (height - 76) / rows));
         int y = Math.min(Math.max(28, (height - rows * spacing) / 2), height - 34 - rows * spacing);
         firstRow = y;
@@ -49,6 +51,13 @@ public final class CosmicDungeonOptionsScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("Cosmic Minimap"), button ->
                     MinimapSettingsEntry.open(this)).bounds(centerX - 100, y + 4 * spacing, 200, 20).build());
         }
+        int consoleRow = y + (hasMap ? 5 : 4) * spacing;
+        addRenderableWidget(Button.builder(Component.literal("New Console"), b -> ConsoleClient.open())
+                .bounds(centerX - 100, consoleRow, 98, 20)
+                .tooltip(Tooltip.create(Component.literal("Open a desktop window. The gear selects feeds and renames the window. Disabling consoles in Performance stops the shared helper and all console feeds."))).build());
+        addRenderableWidget(Button.builder(Component.literal("Performance"), b -> ConsoleClient.settings(this))
+                .bounds(centerX + 2, consoleRow, 98, 20)
+                .tooltip(Tooltip.create(Component.literal("Slower PC? Low cuts console refresh and history limits by 80%. Off removes the console helper. Disable mob auras to remove all extra aura particles. FPS impact varies."))).build());
         if (showRegion) {
             addRenderableWidget(Button.builder(Component.literal("Region Look"), button -> {
                 if (RegionRecorder.authorized()) minecraft.setScreen(new RegionLookOptionsScreen(this));

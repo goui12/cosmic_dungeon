@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.economy;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.goui.cosmicdungeon.dungeon.FarrowsChopTravelService;
@@ -97,6 +100,8 @@ public final class CurrencyService {
         if(!repeated&&credited>=0&&credited<requested)
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Account cap: "+credited+" Trace credited; "
                     +(requested-credited)+" Trace rejected and recorded."));
+        if(!repeated&&credited>0&&!"dungeon_mob".equals(type))
+            ConsoleEvents.emit(player,"Reward · +"+credited+" Trace.",Feed.REWARD,Feed.EARNED);
         return credited;
     }
 

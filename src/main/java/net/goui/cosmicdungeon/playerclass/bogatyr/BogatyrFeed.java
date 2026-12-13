@@ -1,4 +1,7 @@
 package net.goui.cosmicdungeon.playerclass.bogatyr;
+
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
 import java.util.*;
 import net.goui.cosmicdungeon.Config;
 import net.goui.cosmicdungeon.playerclass.api.ClassData;
@@ -130,7 +133,10 @@ public final class BogatyrFeed {
             for(int slot:meal.slots()){p.getInventory().getItem(slot).shrink(1);spent++;}
             for(var wolf:meal.wolves())wolf.gameEvent(net.minecraft.world.level.gameevent.GameEvent.EAT);
         }
-        if(spent>0){p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();}
+        if(spent>0){
+            p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
+            ConsoleEvents.emit(p,"Fed the pack with "+spent+" items.",Feed.SPEND,Feed.SUCCESS);
+        }
         return spent;
     }
 }

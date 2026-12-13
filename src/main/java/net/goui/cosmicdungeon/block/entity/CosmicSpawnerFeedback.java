@@ -46,12 +46,25 @@ public final class CosmicSpawnerFeedback {
     @SubscribeEvent public static void action(PlayerInteractEvent.LeftClickBlock event){
         if(event.getEntity() instanceof ServerPlayer p)HOLDS.remove(p);
     }
-    /** Sneaking normally bypasses blocks. Opt in only for the authorized authoring gesture. */
+    // The client sends the normal use-on packet but predicts no animation or held-item
+    // action. Only the server decides whether to edit. FAIL also stops the second hand.
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void intercept(PlayerInteractEvent.RightClickBlock event) {
+        if (!event.getLevel().hasChunkAt(event.getPos())
+                || !(event.getLevel().getBlockEntity(event.getPos()) instanceof CosmicSpawnerBlockEntity)) return;
+        if (event.getEntity() instanceof ServerPlayer player && AccessPolicy.isDeveloper(player)) {
+            event.setUseItem(TriState.FALSE);
+            return;
+        }
+        event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        event.setCanceled(true);
+    }
+    /** Honor other listeners' block-use veto before opting into the authoring gesture. */
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void rightClick(PlayerInteractEvent.RightClickBlock event){
         if(!(event.getEntity() instanceof ServerPlayer p))return;
         AUTHORED.remove(p);
-        if(event.getUseBlock()==TriState.FALSE||!p.isShiftKeyDown()||!AccessPolicy.isDeveloper(p)||event.getItemStack().isEmpty()
+        if(event.getUseBlock()==TriState.FALSE||!AccessPolicy.isDeveloper(p)||event.getItemStack().isEmpty()
                 ||!p.level().hasChunkAt(event.getPos())
                 ||!(p.level().getBlockEntity(event.getPos()) instanceof CosmicSpawnerBlockEntity))return;
         event.setUseBlock(TriState.TRUE);

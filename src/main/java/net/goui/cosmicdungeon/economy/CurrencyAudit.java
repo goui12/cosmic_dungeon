@@ -1,4 +1,7 @@
 package net.goui.cosmicdungeon.economy;
+
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.MinecraftServer;
@@ -16,6 +19,15 @@ public final class CurrencyAudit {
         row.addProperty("related",related);row.addProperty("run",run);row.addProperty("status",status);
         row.addProperty("timestamp",java.time.Instant.now().toString());
         LogUtils.getLogger().info("COSMIC_ECONOMY {}",row);
+        if(server!=null&&server.isSameThread()&&"committed".equals(status)&&after!=before){
+            var owner=server.getPlayerList().getPlayer(player);
+            if(ConsoleEvents.watching(owner)){
+                if("player_trade".equals(type)||"dragoon_repair".equals(type)||"death_pickup".equals(type))
+                    ConsoleEvents.emit(owner,"Transfer · "+(after>before?"+":"")+(after-before)+" Trace.",Feed.TRANSFER);
+                if("vendor_sale".equals(type)&&after>before)
+                    ConsoleEvents.emit(owner,"Sale · +"+(after-before)+" Trace.",Feed.SALE,Feed.EARNED);
+            }
+        }
         if(server==null||after<=before)return;
         for(long threshold:new long[]{D1EconomyConfig.WEALTH_EARLY.get(),D1EconomyConfig.WEALTH_HIGH.get(),D1EconomyConfig.WEALTH_MAX.get()}){
             if(before>=threshold||after<threshold)continue;

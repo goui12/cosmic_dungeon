@@ -36,13 +36,15 @@ public final class SpawnerEditorPayloads {
         for (var buff : t.buffs()) {
             b.writeUtf(buff.id(), 256); b.writeVarInt(buff.level()); b.writeVarInt(buff.seconds());
         }
+        b.writeNbt(t.encounter().save());
     }
     private static SpawnerTraits readTraits(RegistryFriendlyByteBuf b) {
         double health = b.readDouble(), armor = b.readDouble(), damage = b.readDouble(), speed = b.readDouble();
         int count = size(b, SpawnerTraits.MAX_BUFFS);
         var buffs = new ArrayList<SpawnerTraits.Buff>();
         for (int i = 0; i < count; i++) buffs.add(new SpawnerTraits.Buff(b.readUtf(256), b.readVarInt(), b.readVarInt()));
-        return new SpawnerTraits(health, armor, damage, speed, buffs);
+        return new SpawnerTraits(health, armor, damage, speed, buffs,
+                net.goui.cosmicdungeon.block.entity.EncounterSettings.read(Objects.requireNonNull(b.readNbt())));
     }
     private static SpawnerEditorDraft read(RegistryFriendlyByteBuf b) {
         return new SpawnerEditorDraft(b.readUtf(256),b.readUtf(128),b.readBoolean(),b.readBoolean(),b.readVarInt(),

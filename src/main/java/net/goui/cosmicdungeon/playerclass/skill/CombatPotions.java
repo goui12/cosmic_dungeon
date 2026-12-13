@@ -46,7 +46,7 @@ public final class CombatPotions {
             if (origin.distanceToSqr(target.position()) > RANGE*RANGE || !eligible(caster,target)) continue;
             if (level.clip(new ClipContext(start,target.getEyePosition(),ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE,shot)).getType()!=HitResult.Type.MISS) continue;
-            apply(shot, level, stack, base.value().getEffects(), target, 1.0);
+            apply(shot, level, stack, base.value().getEffects(), target, 1.0, true);
             // Extra effects still use the native splash bounds and falloff, behind the same safety checks.
             if (!contents.customEffects().isEmpty()) {
                 var box = shot.getBoundingBox().move(origin.subtract(shot.position()));
@@ -66,6 +66,11 @@ public final class CombatPotions {
 
     private static void apply(ThrownSplashPotion shot, ServerLevel level, ItemStack stack,
                               Iterable<MobEffectInstance> effects, LivingEntity target, double power) {
+        apply(shot,level,stack,effects,target,power,false);
+    }
+
+    private static void apply(ThrownSplashPotion shot, ServerLevel level, ItemStack stack,
+                              Iterable<MobEffectInstance> effects, LivingEntity target, double power, boolean basePoison) {
         var attack = ClassSkills.projectile(shot);
         float scale = stack.getOrDefault(DataComponents.POTION_DURATION_SCALE,1.0f);
         for (var template : effects) {
@@ -76,7 +81,7 @@ public final class CombatPotions {
                         attack,effect,level,shot,shot.getOwner(),target,template.getAmplifier(),power));
             } else {
                 var dose = new MobEffectInstance(template.getEffect(),template.mapDuration(t -> (int)(t * scale * power + 0.5)),
-                        template.getAmplifier(),template.isAmbient(),template.isVisible(),template.showIcon());
+                        template.getAmplifier() + (basePoison && template.getEffect().equals(net.minecraft.world.effect.MobEffects.POISON) ? 1 : 0),template.isAmbient(),template.isVisible(),template.showIcon());
                 if (dose.endsWithin(20)) continue;
                 MercenarySkillEffects.timed(shot,target,dose,
                         () -> SkillPotions.timed(attack,target,dose,shot.getEffectSource(),shot));

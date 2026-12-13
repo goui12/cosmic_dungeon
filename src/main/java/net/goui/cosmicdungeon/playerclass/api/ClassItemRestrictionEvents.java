@@ -48,6 +48,8 @@ public final class ClassItemRestrictionEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
+        // Spawner clicks never use the held item. Avoid a class denial before the silent guard.
+        if (e.getLevel().getBlockState(e.getPos()).getBlock() instanceof net.goui.cosmicdungeon.block.custom.CosmicMobSpawnerBlock) return;
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
         if (!denyWrongClassUse(sp, e.getItemStack())) return;
         e.setCanceled(true);

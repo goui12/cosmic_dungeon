@@ -87,6 +87,7 @@ public class CosmicDungeonMod {
         ModBlocks.register(modEventBus);
         ModSounds.registerSounds(modEventBus);
         ModParticleTypes.register(modEventBus);
+        net.goui.cosmicdungeon.block.entity.EncounterRuntime.register(modEventBus);
         ModBlockEntities.register(modEventBus);
 
         // client-only init — call this ONCE

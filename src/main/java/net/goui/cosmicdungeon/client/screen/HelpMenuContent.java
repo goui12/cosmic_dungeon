@@ -260,6 +260,9 @@ public final class HelpMenuContent {
             HelpBlock.tip("Read the advancement description for its objective and locked requirements. A visible title or illustration is not an unlock.")));
 
     public static final Page REFERENCES = page("references", "References", true, List.of(
+            HelpBlock.heading("Cosmic Console"),
+            HelpBlock.bullet("Options → Cosmic Dungeon → New Console opens a desktop window. Use the gear to rename it and choose Dungeoneer feeds. Repeat for more windows. Open windows return next session."),
+            HelpBlock.bullet("Performance starts on High. Hover each setting for its impact. Low cuts refresh and history limits by 80%. Off stops all consoles. Disable spawner mob auras to skip those particles."),
             HelpBlock.heading("Controls"),
             HelpBlock.paragraph(Component.literal("Hover for your saved bindings: ")
                     .append(key("Patrol", "bogatyr_patrol")).append(", ")
@@ -351,7 +354,7 @@ public final class HelpMenuContent {
             HelpBlock.bullet("Right-click flint with gravel in your inventory to make gunpowder. Default cost is one flint and one gravel for one gunpowder; keep room for the output."),
             HelpBlock.bullet("The removed 2x2 inventory crafting grid is not used. A pickup reminder may appear when you have matching materials."),
             HelpBlock.bullet("Only Pyroclasts can load and fire rockets, using a crossbow. Cinderkiss, Cinderbite and Cindermaul keep their names, components and effects. Rockets cannot be launched by hand or used for Elytra boosts. Pyroclast hires receive a crossbow and fire their own charges. Press R to switch between legal ammunition types. A loaded crossbow unloads and begins a timed reload when the type changes."),
-            HelpBlock.bullet("Ordinary right-click near a Cosmic Spawner allows weapon use. Developer Shift + right-click deliberately copies held equipment; skeletons can use copied bows."),
+            HelpBlock.bullet("Dungeoneer right-clicks on Cosmic Spawners do nothing. Aim away from the block to use your held item."),
             HelpBlock.bullet("Authored D1 Cinderbite and Cindermaul rockets have enhanced enemy-only explosions with obstruction checks and no terrain damage. Damage follows server settings. Pyroclast rockets can break exposed ordinary Cosmic Spawners even on protected terrain unless the region forbids spawner destruction. Boss-mode spawners survive the blast. Breaking a spawner awards no experience bottles."),
             HelpBlock.bullet("Sword, bow and crossbow progression is passive. Use Pyroclast-attuned gear and class chests; a renamed ordinary item does not gain an ability."),
             HelpBlock.paragraph(Component.literal("Read ").append(link("Gear and trading", "trading")).append(" before handing equipment to another player."))));
@@ -395,6 +398,8 @@ public final class HelpMenuContent {
             HelpBlock.bullet("From the beginning, use Anvil in inventory Skills for personal repairs at normal level and material costs. Repair Affinity lets you invite a nearby customer from chat. The range defaults to three blocks and is configurable. The customer keeps ownership."),
             HelpBlock.command("Personal anvil", "/repair anvil"),
             HelpBlock.command("Nearby customers", "/repair nearby"),
+            HelpBlock.bullet("Click an account name to invite. Both players can inspect the customer's worn armor. Only the customer can select a damaged piece. It returns to the same slot when available."),
+            HelpBlock.bullet("Click a worn piece in the customer row to repair it. It returns to the same slot if free. Click that slot again before Ready to undo."),
             HelpBlock.command("Invite", "/repair <player>"),
             HelpBlock.command("Accept", "/repair accept <player>"),
             HelpBlock.command("Deny", "/repair deny <player>"),
@@ -405,7 +410,7 @@ public final class HelpMenuContent {
 
     public static final Page VENEFEX = page("class.venefex", "Venefex", true, List.of(
             HelpBlock.heading("Poison and Pressure"),
-            HelpBlock.bullet("Throwable Potion of Harm costs the same as Splash Harming. A direct hit has twice its base power. A miss has no effect and undead enemies heal."),
+            HelpBlock.bullet("Potion of Harm costs the same as Splash Harming. A direct hit has twice its base power. A miss has no effect and undead enemies heal."),
             HelpBlock.bullet("Splash Poison affects visible enemies within eight blocks of impact. Walls shield targets. Allies are safe."),
             HelpBlock.bullet("Banish Afflictions: Class skill 1 (default Z) removes harmful effects from you and party players, mercenaries and allied wolves within 10 blocks. Beneficial and neutral effects remain. Five-minute cooldown; hired Venefexes cast automatically when useful."),
             HelpBlock.paragraph("A toxicologist shaped by invasive-species decay, the Venefex uses sword, bow, poison and weakening effects to wear enemies down."),

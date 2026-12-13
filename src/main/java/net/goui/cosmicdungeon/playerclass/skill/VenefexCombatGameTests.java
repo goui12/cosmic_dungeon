@@ -112,6 +112,8 @@ public final class VenefexCombatGameTests {
                 impact(f, poison, new EntityHitResult(direct));
                 f.check(direct.hasEffect(MobEffects.POISON) && edge.hasEffect(MobEffects.POISON),
                         "Direct target and visible enemy exactly eight blocks from impact are poisoned together");
+                f.check(direct.getEffect(MobEffects.POISON).getAmplifier()==1 &&
+                        edge.getEffect(MobEffects.POISON).getAmplifier()==1,"Splash Poison I becomes II across its radius");
                 f.check(above.hasEffect(MobEffects.POISON), "Poison reaches a visible enemy six blocks overhead");
                 f.check(!hidden.hasEffect(MobEffects.POISON), "A stone wall stops poison at three blocks");
                 for (var target : protectedTargets)
