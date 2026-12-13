@@ -77,6 +77,7 @@ public final class SpawnerEditorService {
     private static CompoundTag build(ServerPlayer player,Session s,SpawnerEditorDraft draft,SpawnerEquipmentDraft equipment,SpawnerLootDraft loot){
         var current=current(player,s);
         if(!draft.error().isEmpty())throw new IllegalArgumentException(draft.error());entity(player,draft.entityId());
+        net.goui.cosmicdungeon.block.entity.EncounterSettings.parse(draft.traits().encounter().particle(), player.registryAccess());
         var resolved=new ArrayList<ItemStack>();
         for(var slot:Slot.values()){
             var edit=equipment.get(slot);

@@ -89,6 +89,7 @@ public final class SpawnerEditorScreen extends Screen {
     public List<String> presetNames() { return presetNames; }
     public List<String> shortcuts() { return shortcuts; }
     public String entityId() { return state.entityId(); }
+    SpawnerEditorState editorState() { return state; }
     public boolean dirty() { return state.dirty(); }
     public boolean libraryPending() { return libraryOperation != null; }
     public boolean library(SpawnerEditorPayloads.LibraryKind kind, String name, int shortcut,

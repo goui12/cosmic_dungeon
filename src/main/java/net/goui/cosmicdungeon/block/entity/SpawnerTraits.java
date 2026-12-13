@@ -15,7 +15,13 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /** Optional per-block overrides. Only new roots receive them, before dungeon difficulty scales health. */
 @EventBusSubscriber(modid = CosmicDungeonMod.MOD_ID)
-public record SpawnerTraits(double health, double armor, double damage, double speed, List<Buff> buffs) {
+public record SpawnerTraits(double health, double armor, double damage, double speed, List<Buff> buffs, EncounterSettings encounter) {
+    public SpawnerTraits(double health, double armor, double damage, double speed, List<Buff> buffs) {
+        this(health, armor, damage, speed, buffs, EncounterSettings.DEFAULT);
+    }
+    public SpawnerTraits withEncounter(EncounterSettings value) {
+        return new SpawnerTraits(health, armor, damage, speed, buffs, value);
+    }
     public static final String KEY = "CosmicSpawnTraits";
     private static final String DAMAGE = "cosmicdungeon:spawn_damage_factor";
     private static final ResourceLocation WOLF_HP = ResourceLocation.fromNamespaceAndPath("cosmicdungeon", "spawn_wolf_health");
@@ -40,7 +46,7 @@ public record SpawnerTraits(double health, double armor, double damage, double s
             if (b.seconds < 0 || b.seconds > 86400 || effect.isInstantenous() && b.seconds != 0)
                 return "Duration must be 1–86400 seconds or until death. Instant effects fire once.";
         }
-        return "";
+        return encounter.error(buffs);
     }
 
     private static int integer(CompoundTag t, String key) {
@@ -51,8 +57,10 @@ public record SpawnerTraits(double health, double armor, double damage, double s
 
     public static SpawnerTraits read(CompoundTag block) {
         if (!block.contains(KEY)) return DEFAULT;
-        if (!(block.get(KEY) instanceof CompoundTag t) || integer(t, "version") != 1
-                || t.size() != 6 || !(t.get("buffs") instanceof ListTag list) || list.size() > MAX_BUFFS)
+        if (!(block.get(KEY) instanceof CompoundTag t)) throw new IllegalArgumentException(KEY);
+        int version = integer(t, "version");
+        if ((version != 1 && version != 2) || t.size() != (version == 1 ? 6 : 7)
+                || version == 2 && !(t.get("encounter") instanceof CompoundTag) || !(t.get("buffs") instanceof ListTag list) || list.size() > MAX_BUFFS)
             throw new IllegalArgumentException(KEY);
         var buffs = new ArrayList<Buff>();
         for (var entry : list) {
@@ -60,7 +68,8 @@ public record SpawnerTraits(double health, double armor, double damage, double s
             buffs.add(new Buff(b.getStringOr("id", ""), integer(b, "level"), integer(b, "seconds")));
         }
         var result = new SpawnerTraits(t.getDoubleOr("health", Double.NaN), t.getDoubleOr("armor", Double.NaN),
-                t.getDoubleOr("damage", Double.NaN), t.getDoubleOr("speed", Double.NaN), buffs);
+                t.getDoubleOr("damage", Double.NaN), t.getDoubleOr("speed", Double.NaN), buffs,
+                version == 1 ? EncounterSettings.DEFAULT : EncounterSettings.read((CompoundTag)t.get("encounter")));
         if (!result.error().isEmpty()) throw new IllegalArgumentException(KEY);
         return result;
     }
@@ -70,7 +79,9 @@ public record SpawnerTraits(double health, double armor, double damage, double s
         String error = error();
         if (!error.isEmpty()) throw new IllegalArgumentException(error);
         var tag = new CompoundTag();
-        tag.putInt("version", 1);
+        boolean extended = !encounter.equals(EncounterSettings.DEFAULT);
+        tag.putInt("version", extended ? 2 : 1);
+        if (extended) tag.put("encounter", encounter.save());
         tag.putDouble("health", health);
         tag.putDouble("armor", armor);
         tag.putDouble("damage", damage);
@@ -109,7 +120,9 @@ public record SpawnerTraits(double health, double armor, double damage, double s
         }
         if (armor >= 0 && mob.getAttribute(Attributes.ARMOR) != null)
             mob.getAttribute(Attributes.ARMOR).setBaseValue(armor);
+        EncounterRuntime.initialize(mob, this);
         for (var b : buffs) {
+            if (encounter.conditional(b.id)) continue;
             var effect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(b.id)).orElseThrow();
             if (effect.value().isInstantenous()) {
                 if (!mob.isInvertedHealAndHarm()) effect.value().applyInstantenousEffect(level, null, null, mob, b.level - 1, 1);
