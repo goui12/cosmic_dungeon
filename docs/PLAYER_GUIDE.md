@@ -52,9 +52,9 @@ Wear one block in the skull-marked **Hat** slot between your character preview a
 
 Inside an active Dungeon 1 run, a **Theurgist** or **Venefex** opens inventory to the always-visible **Potions** list on its right. Theurgists craft beneficial vanilla-brewable splash potions; Venefex craft harmful ones. Theurgists alone can craft mixed-effect **drinkable Turtle Master**. Its splash and lingering forms are not offered. Luck has no vanilla brewing recipe and is not a craft tile. Existing potions remain usable/tradable according to their item rules even when absent from this palette.
 
-**Throwable Potion of Harm** uses the same recipe and fuel as regular Splash Harming. Aim directly at one enemy. A hit has twice the base power of Harming I. A miss has no effect. Harming heals undead enemies.
+**Potion of Harm** uses the same recipe and fuel as regular Splash Harming. Aim directly at one enemy. A hit has twice the base power of Harming I. A miss has no effect. Harming heals undead enemies.
 
-**Splash Poison** reaches visible enemies up to eight blocks from impact, including above or below you. Walls block it. Allies and neutral bystanders are safe. The rule covers ordinary, extended and strong Poison thrown by players or hires. Extra effects in a Poison mixture keep their shorter splash range and also require a visible enemy.
+**Splash Poison** gains one effect level when thrown by a player or hire. It reaches visible enemies up to eight blocks from impact, including above or below you. Walls block it. Allies and neutral bystanders are safe. The rule covers ordinary, extended and strong Poison thrown by players or hires. Extra effects in a Poison mixture keep their shorter splash range and also require a visible enemy.
 
 Each legal Normal, Strong, and Extended variant has its own labeled row. Scroll with the mouse wheel or drag the scrollbar. Recipes stay visible as disabled previews outside a dungeon. Hover a row for its potion effects and availability explanation:
 
@@ -260,7 +260,7 @@ Open the [advancement gallery](Achievements/Achievements_and_Advancements.md) fo
 
 The spawner editor is an authoring tool, not a Dungeoneer feature. The server's actual **Developer rank** is required; operator level alone does not supply that rank. A Developer looks at a Cosmic Spawner within five blocks and uses `/spawner edit`. Detailed spawner hover information is intrinsic to that rank; there is no player showlabels opt-in.
 
-Ordinary right-clicks at a Cosmic Spawner allow bow drawing and crossbow loading/firing. Developers can deliberately **Shift + right-click** with held equipment to copy its exact components into the preset; ordinary combat never copies equipment. A copied bow enables a skeleton's native ranged attack. Only uninterrupted actual wrong-tool mining warns after one second; holding/using a bow or crossbow does not spam the mining title.
+Right-clicking a Cosmic Spawner does nothing for Dungeoneers. Developers can right-click to copy gear or add a held item as a zero-chance drop. **Shift + right-click** forces equipment assignment. A copied bow enables a skeleton's native ranged attack. Only uninterrupted actual wrong-tool mining warns after one second; holding/using a bow or crossbow does not spam the mining title.
 
 The editor keeps changes in a draft until Apply. Review the target and unsaved-change prompt; Cancel abandons the draft. Entity/name/captain selection, six equipment slots, searchable item selection, copying real held-item components, enchantments, flags, the item drop table, boss/cap/delay controls, and named preset operations belong here. Normal enchantments retain compatibility and normal limits; Advanced/Unsafe permits deliberate bounded exceptions. The preview is visual only and does not spawn mobs. Existing five preset shortcuts remain available. An empty table gives no item drops. Click **Add drop** beside an armor piece to copy it into the drop table, then set its percentage and quantity. Wither spawners need an unobstructed line from an in-range player’s eyes to the spawner.
 

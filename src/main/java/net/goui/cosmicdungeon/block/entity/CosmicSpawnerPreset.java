@@ -148,6 +148,26 @@ public final class CosmicSpawnerPreset {
         intrinsicDropRules.put(id, new IntrinsicDropRule(id, itemId, chance, stack.getCount(),
                 IntrinsicDropRule.Kind.CUSTOM_ADDITION, SpawnerLootStack.encode(stack,registries)));
     }
+    /** Empty return means a new editable entry. Existing identical rolls retain their authored chances. */
+    public java.util.Optional<Float> addHeldDrop(ItemStack held, net.minecraft.core.HolderLookup.Provider registries) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem());
+        for (var row : getConfiguredIntrinsicDropRules(item)) {
+            var sample = SpawnerLootStack.resolve(item,row.template(),registries);
+            if (ItemStack.isSameItemSameComponents(sample,held)) return java.util.Optional.of(row.chance());
+        }
+        if (intrinsicDropRules.size()>=net.goui.cosmicdungeon.spawner.editor.SpawnerLootDraft.MAX_RULES)
+            throw new IllegalArgumentException("The drop table is full.");
+        var template=SpawnerLootStack.encode(held,registries);
+        if (template.sizeInBytes()>32768 || SpawnerLootStack.resolve(item,template,registries).isEmpty())
+            throw new IllegalArgumentException("The held item is too large or cannot be saved.");
+        var id=nextRuleId();
+        var row=new IntrinsicDropRule(id,item,0,1,IntrinsicDropRule.Kind.CUSTOM_ADDITION,template);
+        edited(INTRINSIC_DROP_RULES_KEY,LEGACY_INTRINSIC_DROPS_KEY,"intrinsicDropsOverride");
+        intrinsicDropsOverride=true;
+        intrinsicDropRules.put(id,row);
+        return java.util.Optional.empty();
+    }
+
     public float equipmentLootChance(Slot slot) {
         var rule = intrinsicDropRules.get("legacy_gear_" + slot.id);
         return rule == null ? 0 : rule.chance();

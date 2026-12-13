@@ -34,7 +34,7 @@ public final class SpawnerWeaponGameTests {
         return f.player.gameMode.useItemOn(f.player,f.level,f.player.getMainHandItem(),InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(pos),Direction.NORTH,pos,false));
     }
-    private static void pass(CosmicSpawnerGameTests.Fixture f,BlockPos pos,Item item,boolean developer,boolean shift){
+    private static void weaponClick(CosmicSpawnerGameTests.Fixture f,BlockPos pos,Item item,boolean developer,boolean shift){
         if(developer)RankStore.get(f.level).setRank(f.player.getUUID(),Rank.DEVELOPER);
         else RankStore.get(f.level).clearRank(f.player.getUUID());
         f.player.setShiftKeyDown(shift);f.player.stopUsingItem();
@@ -42,11 +42,15 @@ public final class SpawnerWeaponGameTests {
         f.player.getInventory().setItem(9,new ItemStack(Items.ARROW,3));
         var be=(CosmicSpawnerBlockEntity)f.level.getBlockEntity(pos);
         var before=be.saveWithoutMetadata(f.level.registryAccess());
-        f.check(click(f,pos)==InteractionResult.PASS,"Ordinary spawner click passes through without consuming weapon use");
-        f.check(f.player.gameMode.useItem(f.player,f.level,weapon,InteractionHand.MAIN_HAND).consumesAction()
-                &&f.player.isUsingItem(),"Native item fallback can draw the bow or charge the crossbow");
-        f.player.stopUsingItem();
-        f.check(before.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Ordinary and non-Developer Shift clicks preserve exact preset data");
+        var result=click(f,pos);
+        f.check(!f.player.isUsingItem() && ItemStack.matches(weapon,f.player.getMainHandItem()),"No weapon use on the targeted block");
+        if (developer) {
+            f.check(result.consumesAction()&&be.getSpawnerPreset().getEquipment(Slot.MAINHAND).is(item),
+                    "Developer assigns a weapon without drawing it");
+        } else {
+            f.check(result==InteractionResult.FAIL && before.equals(be.saveWithoutMetadata(f.level.registryAccess())),
+                    "Dungeoneer has no spawner interaction or item fallback");
+        }
     }
     private static void rejectedItem(CosmicSpawnerGameTests.Fixture f,BlockPos pos,Item item,boolean developer){
         if(developer)RankStore.get(f.level).setRank(f.player.getUUID(),Rank.DEVELOPER);
@@ -60,13 +64,19 @@ public final class SpawnerWeaponGameTests {
         var bounds=new AABB(pos).inflate(3);
         var entities=f.level.getEntitiesOfClass(Entity.class,bounds).stream().map(Entity::getUUID).collect(java.util.stream.Collectors.toSet());
         try{
-            // Preserve the existing block callback contract. ServerPlayerGameMode separately owns
-            // native item.useOn fallthrough; this assertion does not claim to change that policy.
-            var result=f.level.getBlockState(pos).useItemOn(held,f.level,f.player,InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(pos),Direction.NORTH,pos,false));
-            f.check(result==InteractionResult.FAIL,"The spawner block boundary retains its server rejection for nonweapons");
-            f.check(ItemStack.matches(original,f.player.getMainHandItem()),"Rejected bucket, ignition, block or egg preserves the exact held stack");
-            f.check(preset.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Rejected nonweapon click cannot edit the spawner preset");
+            var result=click(f,pos);
+            f.check(ItemStack.matches(original,f.player.getMainHandItem()),"No held item is consumed");
+            if (developer) {
+                f.check(result.consumesAction(),"Developer assigns non-equipment as loot");
+                var key=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+                var rows=be.getSpawnerPreset().getConfiguredIntrinsicDropRules(key);
+                f.check(rows.size()==1 && rows.get(0).chance()==0,"New loot begins at zero chance");
+                be.getSpawnerPreset().adjustIntrinsicDropRuleChance(rows.get(0).id(),0.75F);
+                click(f,pos);
+                rows=be.getSpawnerPreset().getConfiguredIntrinsicDropRules(key);
+                f.check(rows.size()==1 && rows.get(0).chance()==0.75F,"Repeated click preserves an existing drop");
+            } else f.check(result==InteractionResult.FAIL && preset.equals(be.saveWithoutMetadata(f.level.registryAccess())),
+                    "Rejected nonweapon click cannot edit the spawner preset");
             f.check(surroundings.entrySet().stream().allMatch(e->f.level.getBlockState(e.getKey()).equals(e.getValue())),
                     "Rejected nonweapon click cannot place a block, fluid or fire");
             f.check(entities.equals(f.level.getEntitiesOfClass(Entity.class,bounds).stream().map(Entity::getUUID)
@@ -99,7 +109,7 @@ public final class SpawnerWeaponGameTests {
                     rejectedItem(f,pos,item,false);rejectedItem(f,pos,item,true);
                 }
                 for(var item:List.of(Items.BOW,Items.CROSSBOW)){
-                    pass(f,pos,item,false,false);pass(f,pos,item,true,false);pass(f,pos,item,false,true);
+                    weaponClick(f,pos,item,false,false);weaponClick(f,pos,item,true,false);weaponClick(f,pos,item,false,true);
                 }
                 var authored=new ItemStack(Items.BOW);authored.setDamageValue(17);
                 authored.set(DataComponents.CUSTOM_NAME,Component.literal("Authored skeleton bow"));

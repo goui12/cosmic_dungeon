@@ -4,9 +4,9 @@ Class ID: `venefex`. Enabled for Dungeon 1.
 
 A sword-and-bow toxicologist who weakens enemies and exploits their ailments. The **Potions** list beside inventory shows eligible harmful splash recipes. Infestation and Turtle Master are excluded from Venefex crafting. The same shared ingredients, fuel, cursor/Shift-click, and stack rules apply; brewing-stand interaction remains Theurgist-only.
 
-**Throwable Potion of Harm** uses the same recipe and fuel as regular Splash Harming. Aim directly at one enemy. A hit has twice the base power of Harming I. A miss has no effect. Harming heals undead enemies.
+**Potion of Harm** uses the same recipe and fuel as regular Splash Harming. Aim directly at one enemy. A hit has twice the base power of Harming I. A miss has no effect. Harming heals undead enemies.
 
-**Splash Poison** reaches visible enemies up to eight blocks from impact, including above or below you. Walls block it. Allies and neutral bystanders are safe. The rule covers ordinary, extended and strong Poison thrown by players or hires. Extra effects in a Poison mixture keep their shorter splash range and also require a visible enemy.
+**Splash Poison** gains one effect level when thrown by a player or hire. It reaches visible enemies up to eight blocks from impact, including above or below you. Walls block it. Allies and neutral bystanders are safe. The rule covers ordinary, extended and strong Poison thrown by players or hires. Extra effects in a Poison mixture keep their shorter splash range and also require a visible enemy.
 
 The D1 arsenal includes the Tree Viper, Bushmaster, and Fer-de-Lance poison family; Pestis and Black Bubo weakness; Vapours, Melancholia, and Deathly Stupor slowing; and Spicule Breach/Rend instant harm. Spicule damage against living enemies grows with harmful effects under the server's balance settings. Spicule instead heals undead, and native poison immunities still matter. Sword/bow progression and the appropriate arrow-duration benefits are passive, not new hotkey abilities.
 
