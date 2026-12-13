@@ -9,13 +9,20 @@ import static net.goui.cosmicdungeon.console.client.ConsoleClient.local;
 public final class ViewEvents {
     private ViewEvents(){}
     private static PartyPayloads.View party;
+    private static final Map<UUID,String> visibleBossNames=new LinkedHashMap<>();
+    static void visibleBoss(net.minecraft.client.gui.components.LerpingBossEvent boss){
+        if(!ConsoleClient.listening())return;
+        var id=boss.getId();var title=boss.getName().getString();
+        if(!title.equals(visibleBossNames.put(id,title)))local("Boss bar · "+title,BOSS);
+        if(visibleBossNames.size()>64)visibleBossNames.remove(visibleBossNames.keySet().iterator().next());
+    }
     private static ClassSkillPayloads.View skills;
     private static TutorialHintsPayload hints;
     private static TradePayloads.S2C_TradeState trade;
     private static CurrencyBalancePayload balance;
     private static BogatyrPayloads.View pack;
     private static ClassResourcePayloads.View resources;
-    static void clear(){party=null;skills=null;hints=null;trade=null;balance=null;pack=null;resources=null;}
+    static void clear(){party=null;skills=null;hints=null;trade=null;balance=null;pack=null;resources=null;visibleBossNames.clear();}
     public static void accept(Object view){
         if(!ConsoleClient.listening())return;
         if(view instanceof PartyPayloads.View next)party(next);
@@ -37,10 +44,13 @@ public final class ViewEvents {
             }
             resources=next;
         }else if(view instanceof TutorialHintsPayload next){
-            if(hints==null||next.run()!=hints.run()||next.blooms()!=hints.blooms())
-                local("Tutorial · "+next.blooms()+" blooms.",TUTORIAL,OBJECTIVE);
+            if(next.run()>0&&(hints==null||next.run()!=hints.run()||next.blooms()!=hints.blooms())){
+                if(next.blooms()>=0)local("Tutorial · "+next.blooms()+" blooms.",TUTORIAL,OBJECTIVE);
+                else if(hints!=null&&hints.run()==next.run()&&hints.blooms()>=0)
+                    local("Spectral Bloom discovered.",DISCOVERY,OBJECTIVE,TUTORIAL);
+            }
             if(next.pad().isPresent()&&(hints==null||!next.pad().equals(hints.pad())))
-                local("A tutorial pad was marked.",CHECKPOINT,TUTORIAL);
+                local("A tutorial pad was marked.",CHECKPOINT,TUTORIAL,NOTE);
             hints=next;
         }else if(view instanceof QuestAcceptedPayload)local("Quest accepted.",OBJECTIVE);
         else if(view instanceof VendorPayloads.S2C_VendorPurchaseResult next)
@@ -105,8 +115,6 @@ public final class ViewEvents {
         previous.values().forEach(m->local(m.name()+" left the party.",m.mercenary()?DISMISS:LEAVE));
         for(var a:next.mercenaries())for(var b:old.mercenaries())
             if(a.owner().equals(b.owner())&&a.name().equals(b.name())&&!a.status().equals(b.status())){
-                if(a.status().equals("ACTIVE"))local(a.name()+" returned.",RETURN);
-                else if(a.status().startsWith("REST"))local(a.name()+" is resting.",REST);
                 if(!a.recovery().id().isEmpty())local(a.name()+" can be recovered.",RECOVERY);
             }
     }

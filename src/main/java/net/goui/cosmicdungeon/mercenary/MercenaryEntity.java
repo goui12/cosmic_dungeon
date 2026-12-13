@@ -1,4 +1,7 @@
 package net.goui.cosmicdungeon.mercenary;
+
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.level.Level;
@@ -34,6 +37,8 @@ public final class MercenaryEntity extends PathfinderMob implements OwnableEntit
         rest=new MercenaryRest(MercenaryRest.deadline(level.getServer().overworld().getGameTime()),
             level.dimension().location().toString(),blockPosition().asLong(),restFlags(),UUID.randomUUID());
         sleep();MercenaryRespawns.remember(this);
+        if(contract!=null)ConsoleEvents.emit(level.getServer().getPlayerList().getPlayer(contract.hirer()),
+                getName().getString()+" fell and is resting.",Feed.HIRE_DEATH,Feed.REST);
     }
     @Override public boolean killedEntity(net.minecraft.server.level.ServerLevel level,LivingEntity victim,
             net.minecraft.world.damagesource.DamageSource source){
@@ -55,6 +60,9 @@ public final class MercenaryEntity extends PathfinderMob implements OwnableEntit
         setInvulnerable(previous.flag(8));setCustomNameVisible(previous.flag(16));setSilent(previous.flag(32));
         removeAllEffects();clearFire();setAirSupply(getMaxAirSupply());setTicksFrozen(0);
         deathTime=0;hurtTime=0;invulnerableTime=0;setHealth(getMaxHealth());fallDistance=0;setPortalCooldown();
+        if(contract!=null&&level() instanceof net.minecraft.server.level.ServerLevel level)
+            ConsoleEvents.emit(level.getServer().getPlayerList().getPlayer(contract.hirer()),
+                    getName().getString()+" returned.",Feed.RETURN);
     }
     @Override public boolean hurtServer(net.minecraft.server.level.ServerLevel level,
             net.minecraft.world.damagesource.DamageSource source,float amount){

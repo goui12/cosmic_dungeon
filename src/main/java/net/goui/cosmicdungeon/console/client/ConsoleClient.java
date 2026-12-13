@@ -135,6 +135,10 @@ public final class ConsoleClient {
         if(mask.matches(tags)&&!link.send(new Line(tags,--localId-10,System.currentTimeMillis(),text,Optional.empty(),false)))
             warn("Console backlog. Some events were missed.");
     }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void boss(CustomizeGuiOverlayEvent.BossEventProgress event){
+        if(listening()&&mask.matches(Feed.Mask.of(Feed.BOSS)))ViewEvents.visibleBoss(event.getBossEvent());
+    }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){if(!started)init();}
     @SubscribeEvent public static void join(ClientPlayerNetworkEvent.LoggingIn event){
         init();connected=true;lastServerLine=0;allowed=false;

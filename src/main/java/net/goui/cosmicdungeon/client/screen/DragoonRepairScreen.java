@@ -186,7 +186,7 @@ public class DragoonRepairScreen extends AbstractContainerScreen<DragoonRepairMe
             active = activeSupplier.getAsBoolean();
             ResourceLocation texture = texture();
             int textureWidth = small ? 18 : 64;
-            g.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0.0F, 0.0F, width, height, 64 == textureWidth ? 64 : 18, 18, textureWidth, 18);
+            g.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0.0F, 0.0F, width, height, textureWidth, 18, textureWidth, 18);
             int color = active ? 0xFFFFE8AF : 0xFFB4B7BB;
             g.drawCenteredString(Minecraft.getInstance().font, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, color);
         }

@@ -25,6 +25,9 @@ public final class ConsoleDesktop {
     private final Path path;
     private final Timer save=new Timer(300,e->save()),update=new Timer(50,e->drain());
     private Feed.Mask active;
+    private final Timer heartbeat=new Timer(3000,e->{
+        try{messages.writeByte(3);messages.flush();}catch(IOException lost){stop();}
+    });
     private ConsoleDesktop(Path path){this.path=path;save.setRepeats(false);}
     private void save(){
         try{Layout.write(path,windows.stream().map(w->w.layout).toList());}
@@ -49,7 +52,7 @@ public final class ConsoleDesktop {
         if(windows.size()>=Layout.MAX_WINDOWS){answer(-2,false);return;}
         windows.add(new ConsoleWindow(layout,this::changed,w->{
             windows.remove(w);w.dispose();changed();
-            if(windows.isEmpty()){save.stop();save();stop();}
+            if(windows.isEmpty())stop();
         },restore));
     }
     private void create(){add(new Layout(windows.size()+1),false);changed();}
@@ -76,14 +79,15 @@ public final class ConsoleDesktop {
         try{
             lines.forEach((w,text)->w.append(text.toString()));
             for(long id:sent)answer(id,true);
-        }catch(RuntimeException failure){stop();}
+        }catch(RuntimeException failure){stop(2);}
     }
-    private void stop(){
+    private void stop(){stop(0);}
+    private void stop(int code){
         if(!stopped.compareAndSet(false,true))return;
         SwingUtilities.invokeLater(()->{
-            update.stop();save.stop();save();
+            heartbeat.stop();update.stop();save.stop();save();
             for(var window:windows)window.dispose();
-            System.exit(0);
+            System.exit(code);
         });
     }
     private void run(boolean low,boolean create) throws Exception {
@@ -93,7 +97,7 @@ public final class ConsoleDesktop {
             for(Layout layout:layouts)add(layout,true);
             if(create)create();
             if(windows.isEmpty()){stop();return;}
-            changed();update.start();
+            changed();update.start();heartbeat.start();
         });
         DataInputStream input=new DataInputStream(new BufferedInputStream(System.in));
         try{
@@ -109,8 +113,10 @@ public final class ConsoleDesktop {
         }finally{stop();}
     }
     public static void main(String[] args) throws Exception {
-        ProcessHandle.current().parent().ifPresent(p->p.onExit().thenRun(()->System.exit(0)));
+        var desktop=new ConsoleDesktop(Path.of(args[0]));
+        ProcessHandle.current().parent().ifPresent(p->p.onExit().thenRun(desktop::stop));
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        new ConsoleDesktop(Path.of(args[0])).run(Boolean.parseBoolean(args[1]),Boolean.parseBoolean(args[2]));
+        try{desktop.run(Boolean.parseBoolean(args[1]),Boolean.parseBoolean(args[2]));}
+        catch(Exception failure){failure.printStackTrace(System.err);System.exit(2);}
     }
 }

@@ -3,6 +3,9 @@ package net.goui.cosmicdungeon.console;
 import net.goui.cosmicdungeon.dungeon.DungeonLifecycleService;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.TamableAnimal;
+import net.goui.cosmicdungeon.mercenary.MercenaryEntity;
+import net.minecraft.world.entity.projectile.ThrownSplashPotion;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.bus.api.*;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -31,8 +34,12 @@ public final class AdventureEvents {
             emit(p,e.getOriginal().getHoverName().getString()+" broke.",BREAK);
     }
     @SubscribeEvent public static void equipment(LivingEquipmentChangeEvent e){
-        if(!(e.getEntity() instanceof ServerPlayer p)||!watching(p))return;
+        if(!(e.getEntity().level() instanceof ServerLevel)||!enabled())return;
         var a=e.getFrom();var b=e.getTo();
+        if(e.getEntity() instanceof MercenaryEntity hire&&a.isDamageableItem()&&b.is(a.getItem())
+                &&b.getDamageValue()<a.getDamageValue())
+            emit(CombatEvents.owner(hire),CombatEvents.name(hire)+" · "+b.getHoverName().getString()+" recovered durability.",HIRE_REPAIR);
+        if(!(e.getEntity() instanceof ServerPlayer p)||!watching(p))return;
         if(a.isDamageableItem()&&b.is(a.getItem())&&b.getDamageValue()!=a.getDamageValue())
             emit(p,b.getHoverName().getString()+" · "+(b.getMaxDamage()-b.getDamageValue())+"/"+b.getMaxDamage()+" durability.",DURABILITY);
     }
@@ -64,7 +71,26 @@ public final class AdventureEvents {
         var owner=CombatEvents.owner(e.getParentA());
         if(owner!=null)emit(owner,"Your pets bred a "+CombatEvents.name(e.getChild())+".",BREED);
     }
+    private static final java.util.Map<TamableAnimal,ServerPlayer> returning=new java.util.WeakHashMap<>();
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void petBefore(EntityTickEvent.Pre e){
+        if(!(e.getEntity() instanceof TamableAnimal pet)||!(pet.level() instanceof ServerLevel)||!enabled())return;
+        if(pet.getOwner() instanceof ServerPlayer p&&pet.distanceToSqr(p)>=144&&watching(p,REGROUP))
+            returning.put(pet,p);
+    }
+    @SubscribeEvent public static void petAfter(EntityTickEvent.Post e){
+        if(!(e.getEntity() instanceof TamableAnimal pet)||!(pet.level() instanceof ServerLevel)||returning.isEmpty())return;
+        var owner=returning.remove(pet);
+        if(owner!=null&&owner.level()==pet.level()&&pet.distanceToSqr(owner)<36)
+            emit(owner,"Your "+CombatEvents.name(pet)+" regrouped with you.",REGROUP);
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void rescue(LivingUseTotemEvent e){
+        if(e.getEntity() instanceof TamableAnimal pet&&pet.level() instanceof ServerLevel&&enabled())
+            emit(CombatEvents.owner(pet),"Your "+CombatEvents.name(pet)+" was saved by a totem.",RESCUE);
+    }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void summon(EntityJoinLevelEvent e){
+        if(e.getLevel() instanceof ServerLevel&&enabled()&&!e.loadedFromDisk()
+                &&e.getEntity() instanceof ThrownSplashPotion shot&&shot.getOwner() instanceof MercenaryEntity m)
+            emit(CombatEvents.owner(m), CombatEvents.name(m)+" threw "+shot.getItem().getHoverName().getString()+".",CAST);
         if(e.getLevel() instanceof ServerLevel&&enabled()&&!e.loadedFromDisk()
                 &&e.getEntity() instanceof TamableAnimal pet&&pet.tickCount==0&&!pet.isBaby()){
             var p=CombatEvents.owner(pet);

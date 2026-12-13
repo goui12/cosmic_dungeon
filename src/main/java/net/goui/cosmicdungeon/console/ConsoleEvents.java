@@ -29,12 +29,18 @@ public final class ConsoleEvents {
     static void subscribe(ServerPlayer player,Feed.Mask request){
         var mask=new Feed.Mask(request.low()&ALL.low(),request.high()&ALL.high());
         if(mask.equals(Feed.Mask.EMPTY)){
-            Session old=sessions.remove(player.getUUID());if(old!=null)restore(player,old);
+            Session old=sessions.remove(player.getUUID());
+            if(old!=null){CombatEvents.forget(player.getUUID());restore(player,old);}
         }else sessions.computeIfAbsent(player.getUUID(),k->new Session()).mask=mask;
     }
     static boolean enabled(){return !sessions.isEmpty();}
     public static boolean watching(ServerPlayer p){
         return p!=null&&sessions.containsKey(p.getUUID())&&!Authority.isDeveloper(p);
+    }
+    static boolean watching(ServerPlayer p,Feed tag){
+        if(p==null)return false;
+        var session=sessions.get(p.getUUID());
+        return session!=null&&session.mask.matches(Feed.Mask.of(tag))&&!Authority.isDeveloper(p);
     }
     private static boolean offer(ServerPlayer player,Feed.Mask mask,String text,Component original,boolean overlay){
         var s=sessions.get(player.getUUID());
@@ -80,6 +86,7 @@ public final class ConsoleEvents {
             if(s.allowed==null||s.allowed!=allowed){
                 PacketDistributor.sendToPlayer(player,new Lines(allowed,List.of()));
                 s.allowed=allowed;
+                if(!allowed)CombatEvents.forget(player.getUUID());
             }
             if(!allowed){restore(player,s);continue;}
             if(s.lost>0)s.queue.add(new Line(s.mask,++sequence,System.currentTimeMillis(),
@@ -92,7 +99,9 @@ public final class ConsoleEvents {
         }
     }
     @SubscribeEvent public static void leave(PlayerEvent.PlayerLoggedOutEvent e){
-        if(e.getEntity() instanceof ServerPlayer p)sessions.remove(p.getUUID());
+        if(e.getEntity() instanceof ServerPlayer p){
+            sessions.remove(p.getUUID());CombatEvents.forget(p.getUUID());
+        }
     }
     @SubscribeEvent public static void stopped(ServerStoppedEvent e){sessions.clear();CombatEvents.endTick();}
 }

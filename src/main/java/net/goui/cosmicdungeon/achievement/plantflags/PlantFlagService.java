@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.achievement.plantflags;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import net.goui.cosmicdungeon.achievement.CosmicAchievementIds;
 import net.goui.cosmicdungeon.achievement.CosmicAdvancementUtil;
 import net.goui.cosmicdungeon.dungeon.DungeonLifecycleService;
@@ -51,7 +54,8 @@ public final class PlantFlagService {
         data.markPlanted(run.runId(), sp.getUUID());
         TutorialAchievements.plantedFlag(sp);
         WatsonFlagPads.plantHiredFlags(sp, run, data);
-        sp.sendSystemMessage(Component.literal("Your " + ClassItemUtil.displayNameForClass(attunement.classId()) + " flag has been planted.").withStyle(ChatFormatting.GREEN));
+        ConsoleEvents.notice(sp, Component.literal("Your " + ClassItemUtil.displayNameForClass(attunement.classId())
+                + " flag has been planted.").withStyle(ChatFormatting.GREEN), false, Feed.FLAG, Feed.OBJECTIVE);
         completeIfReady(server, run.runId());
     }
 
@@ -99,7 +103,8 @@ public final class PlantFlagService {
             if (!data.planted(runId).contains(hire.id())) return false;
         }
         for (ServerPlayer sp : online) CosmicAdvancementUtil.grant(sp, CosmicAchievementIds.PLANT_FLAGS);
-        for(var member:online)member.sendSystemMessage(Component.literal("The planted banners stir. Gather near Watson.").withStyle(ChatFormatting.GOLD));
+        for(var member:online)ConsoleEvents.notice(member, Component.literal("The planted banners stir. Gather near Watson.")
+                .withStyle(ChatFormatting.GOLD), false, Feed.OBJECTIVE, Feed.FLAG, Feed.CHECKPOINT);
         data.setCompleted(runId, true);
         return true;
     }

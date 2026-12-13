@@ -2,6 +2,8 @@ package net.goui.cosmicdungeon.console;
 
 import java.util.*;
 import net.goui.cosmicdungeon.mercenary.MercenaryEntity;
+import net.goui.cosmicdungeon.mercenary.MercenaryPotions;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.goui.cosmicdungeon.playerclass.skill.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.damagesource.*;
@@ -23,7 +25,20 @@ public final class CombatEvents {
     private CombatEvents(){}
     private static final Map<Entity,Float> health=new IdentityHashMap<>();
     private static final Map<Entity,Entity> critical=new IdentityHashMap<>();
-    static void endTick(){health.clear();critical.clear();}
+    private static final Map<LivingEntity,Map<UUID,Integer>> contributors=new WeakHashMap<>();
+    static void endTick(){
+        health.clear();critical.clear();
+        if(!enabled())contributors.clear();
+    }
+    static void forget(UUID id){
+        contributors.values().forEach(set->set.remove(id));
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void missed(ProjectileImpactEvent e){
+        if(e.getProjectile() instanceof AbstractArrow arrow&&arrow.level() instanceof ServerLevel&&enabled()
+                &&e.getRayTraceResult() instanceof net.minecraft.world.phys.BlockHitResult
+                &&arrow.getPierceLevel()==0&&arrow.getOwner() instanceof ServerPlayer p)
+            emit(p,"Your arrow struck a block.",MISS);
+    }
     static ServerPlayer owner(Entity actor){
         if(actor instanceof ServerPlayer p)return p;
         if(actor instanceof OwnableEntity owned&&owned.getRootOwner() instanceof ServerPlayer p&&p.level()==actor.level())return p;
@@ -41,6 +56,8 @@ public final class CombatEvents {
         if(e.getEntity().level() instanceof ServerLevel&&enabled())health.put(e.getEntity(),e.getEntity().getHealth());
     }
     private static Entity attacker(DamageSource source,LivingEntity target){
+        var caster=MercenaryPotions.owner(source.getDirectEntity());
+        if(caster!=null)return caster;
         if(source.getEntity()!=null)return source.getEntity();
         var effect=source.is(DamageTypes.WITHER)?target.getEffect(MobEffects.WITHER):
                 source.is(DamageTypes.MAGIC)?target.getEffect(MobEffects.POISON):null;
@@ -64,7 +81,9 @@ public final class CombatEvents {
         boolean crit=(actor!=null&&source.getDirectEntity()==actor&&critical.remove(actor)==target)
                 ||source.getDirectEntity() instanceof AbstractArrow arrow&&arrow.isCritArrow();
         float amount=Math.max(0,e.getNewDamage());
-        if(before!=null)amount=Math.min(amount,before);
+        if(before!=null)amount=Math.min(amount,Math.max(0,before-target.getHealth()));
+        if(amount>0&&from!=null&&target instanceof Enemy&&watching(from,ASSIST))
+            contributors.computeIfAbsent(target,k->new HashMap<>()).put(from.getUUID(),target.tickCount);
         float blocked=e.getBlockedDamage(),absorbed=e.getReduction(Reduction.ABSORPTION);
         boolean resisted=e.getReduction(Reduction.MOB_EFFECTS)>0;
         if(amount<=0&&blocked<=0&&absorbed<=0&&!resisted)return;
@@ -104,6 +123,12 @@ public final class CombatEvents {
         if(!(dead.level() instanceof ServerLevel)||!enabled())return;
         Entity actor=attacker(e.getSource(),dead);
         var from=owner(actor);var to=owner(dead);
+        var helpers=contributors.remove(dead);
+        if(helpers!=null)for(var row:helpers.entrySet()){
+            var helper=dead.level().getServer().getPlayerList().getPlayer(row.getKey());
+            if(helper!=null&&helper!=from&&helper.level()==dead.level()&&dead.tickCount-row.getValue()<=100)
+                emit(helper,"You helped defeat "+name(dead)+".",ASSIST);
+        }
         if(from!=null&&from!=to)emit(from,(actor==from?"You":"Your "+name(actor))+" defeated "+name(dead)+".",
                 actor==from?KILL:hire(actor)?HIRE_HIT:PET_KILL);
         if(to!=null){
@@ -138,7 +163,7 @@ public final class CombatEvents {
     @SubscribeEvent public static void added(MobEffectEvent.Added e){
         boolean added=e.getOldEffectInstance()==null;
         effect(e.getEntity(),e.getEffectInstance(),added?BUFF:BUFF_RENEW,added?DEBUFF:DEBUFF_RENEW);
-        if(e.getEntity() instanceof ServerPlayer p&&enabled()&&e.getEffectSource() instanceof MercenaryEntity m)
+        if(e.getEntity() instanceof ServerPlayer p&&enabled()&&e.getEffectSource() instanceof MercenaryEntity m&&owner(m)!=p)
             emit(p,name(m)+" cast "+e.getEffectInstance().getEffect().value().getDisplayName().getString()+".",CAST);
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void removed(MobEffectEvent.Remove e){

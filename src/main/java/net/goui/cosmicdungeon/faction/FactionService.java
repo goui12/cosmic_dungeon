@@ -1,5 +1,8 @@
 package net.goui.cosmicdungeon.faction;
 
+import net.goui.cosmicdungeon.console.ConsoleEvents;
+import net.goui.cosmicdungeon.console.Feed;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -13,7 +16,14 @@ public final class FactionService {
 
     public static void setValue(ServerPlayer player, ResourceLocation factionId, int value) {
         if (player == null || factionId == null) return;
+        boolean watching = ConsoleEvents.watching(player);
+        int previous = watching ? getValue(player, factionId) : 0;
         PlayerFactionData.get(player.level().getServer()).setValue(player.getUUID(), factionId, value);
+        if (watching) {
+            int next = getValue(player, factionId);
+            if (next != previous) ConsoleEvents.emit(player, "Faction · " + factionId.getPath().replace('_', ' ')
+                    + " " + previous + " → " + next + ".", Feed.FACTION);
+        }
     }
 
     public static int adjust(ServerPlayer player, ResourceLocation factionId, int delta, String reason) {

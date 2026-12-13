@@ -32,9 +32,13 @@ public final class DragoonRepairSessionData {
     private static long nextWakeup=Long.MAX_VALUE;
     private static final Map<InviteKey, PendingInvite> invites = new HashMap<>(); private static final Map<UUID, RepairSession> sessions = new HashMap<>();
     private DragoonRepairSessionData() {}
-    public static void invite(ServerPlayer dragoon, ServerPlayer target) { cleanupExpiredInvites(dragoon.level().getServer()); if (!isDragoon(dragoon)) { dragoon.sendSystemMessage(Component.literal("Only Dragoons can start Repair Affinity.")); return; } if (target==null || dragoon.getUUID().equals(target.getUUID())) { dragoon.sendSystemMessage(Component.literal("Choose another online player to repair for.")); return; } if (!playersReady(dragoon,target)) { dragoon.sendSystemMessage(Component.literal("Both players must be alive, nearby, and in the same dimension.")); return; } if (isBusy(dragoon) || isBusy(target) || TradeSessionData.isBusy(dragoon) || TradeSessionData.isBusy(target)) { dragoon.sendSystemMessage(Component.literal("One of you is already busy.")); return; } long now=dragoon.level().getGameTime(); invites.put(new InviteKey(dragoon.getUUID(), target.getUUID()), new PendingInvite(dragoon.getUUID(), target.getUUID(), now)); target.sendSystemMessage(inviteMessage(dragoon.getGameProfile().name())); dragoon.sendSystemMessage(Component.literal("Repair invite sent to "+target.getName().getString()+".")); }
+    public static void invite(ServerPlayer dragoon, ServerPlayer target) { cleanupExpiredInvites(dragoon.level().getServer()); if (!isDragoon(dragoon)) { dragoon.sendSystemMessage(Component.literal("Only Dragoons can start Repair Affinity.")); return; } if (target==null || dragoon.getUUID().equals(target.getUUID())) { dragoon.sendSystemMessage(Component.literal("Choose another online player to repair for.")); return; } if (!playersReady(dragoon,target)) { dragoon.sendSystemMessage(Component.literal("Both players must be alive, nearby, and in the same dimension.")); return; } if (isBusy(dragoon) || isBusy(target) || TradeSessionData.isBusy(dragoon) || TradeSessionData.isBusy(target)) { dragoon.sendSystemMessage(Component.literal("One of you is already busy.")); return; } long now=dragoon.level().getGameTime(); invites.put(new InviteKey(dragoon.getUUID(), target.getUUID()), new PendingInvite(dragoon.getUUID(), target.getUUID(), now)); target.sendSystemMessage(inviteMessage(dragoon.getGameProfile().name())); ConsoleEvents.emit(target,dragoon.getName().getString()+" offers Repair Affinity.",Feed.REPAIR_REQUEST);
+        ConsoleEvents.notice(dragoon,Component.literal("Repair invite sent to "+target.getName().getString()+"."),false,Feed.REPAIR_REQUEST); }
     public static boolean acceptInvite(ServerPlayer target, ServerPlayer dragoon) { cleanupExpiredInvites(target.level().getServer()); if (dragoon==null) { target.sendSystemMessage(Component.literal("That Dragoon is no longer online.")); return false; } InviteKey key=new InviteKey(dragoon.getUUID(), target.getUUID()); PendingInvite inv=invites.remove(key); if (inv==null) { target.sendSystemMessage(Component.literal("No pending repair invite from "+dragoon.getName().getString()+".")); return false; } if (inv.isExpired(target.level().getGameTime())) { target.sendSystemMessage(Component.literal("That repair invite expired.")); return false; } if (!isDragoon(dragoon) || !playersReady(dragoon,target) || isBusy(dragoon) || isBusy(target) || TradeSessionData.isBusy(dragoon) || TradeSessionData.isBusy(target)) { target.sendSystemMessage(Component.literal("Unable to start Repair Affinity right now.")); return false; } if(!RepairTransactions.reconcile(dragoon)||!RepairTransactions.reconcile(target))return false; removePendingInvitesInvolving(dragoon.getUUID()); removePendingInvitesInvolving(target.getUUID()); RepairSession s=new RepairSession(dragoon,target); sessions.put(dragoon.getUUID(),s); sessions.put(target.getUUID(),s); if (!s.open()) { s.cancel("Unable to open Repair Affinity"); return false; } return true; }
-    public static boolean denyInvite(ServerPlayer target, ServerPlayer dragoon) { if (dragoon==null) return false; boolean ok=invites.remove(new InviteKey(dragoon.getUUID(), target.getUUID()))!=null; target.sendSystemMessage(Component.literal(ok?"Denied repair request.":"No pending repair request.")); if (ok) dragoon.sendSystemMessage(Component.literal(target.getName().getString()+" denied your repair request.")); return ok; }
+    public static boolean denyInvite(ServerPlayer target, ServerPlayer dragoon) { if (dragoon==null) return false; boolean ok=invites.remove(new InviteKey(dragoon.getUUID(), target.getUUID()))!=null; if(ok){
+            ConsoleEvents.notice(target,Component.literal("Denied repair request."),false,Feed.REPAIR_CANCEL);
+            ConsoleEvents.notice(dragoon,Component.literal(target.getName().getString()+" denied your repair request."),false,Feed.REPAIR_CANCEL);
+        }else target.sendSystemMessage(Component.literal("No pending repair request.")); return ok; }
     public static RepairSession get(ServerPlayer p) { return p==null?null:sessions.get(p.getUUID()); } public static boolean isBusy(ServerPlayer p) { return p!=null && (sessions.containsKey(p.getUUID()) || RepairCustody.pending(p)); }
     public static void clearAll() { Set<RepairSession> active = new HashSet<>(sessions.values()); for (RepairSession s : active) s.cancel("server stopping"); invites.clear(); sessions.clear(); nextWakeup=Long.MAX_VALUE; }
     public static void cancel(ServerPlayer player, String reason) {
@@ -176,6 +180,10 @@ public final class DragoonRepairSessionData {
                 if(!reservePayment()){
                     cancel("Reservation could not be verified");return;
                 }
+                var quote = "Repair quote · " + quotedItem.getHoverName().getString() + " · " + selectedUnits
+                        + " units for " + feeTrace + " Trace.";
+                for (var id : List.of(target, dragoon))
+                    ConsoleEvents.emit(server().getPlayerList().getPlayer(id), quote, Feed.REPAIR_QUOTE);
             }
             syncAll(targetReady&&dragoonReady?"Both ready. Dragoon: start within "
                     +(net.goui.cosmicdungeon.Config.REPAIR_READY_TICKS.get()/20.0)+" seconds.":"");
@@ -231,7 +239,10 @@ public final class DragoonRepairSessionData {
                 if ("Repair complete".equals(reason)) {
                     ConsoleEvents.notice(player, Component.literal(providerName + " repaired " + customerName + "’s ")
                             .append(quotedItem.getHoverName()).append("."), false, Feed.REPAIR);
-                } else player.sendSystemMessage(Component.literal("Repair ended: "+reason));
+                } else if ("Recovering saved repair decision".equals(reason) || "Reservation could not be verified".equals(reason)) {
+                    player.sendSystemMessage(Component.literal("Repair ended: "+reason));
+                    ConsoleEvents.emit(player, reason, Feed.RECOVERY, Feed.WARNING);
+                } else ConsoleEvents.notice(player, Component.literal("Repair ended: "+reason), false, Feed.REPAIR_CANCEL);
             }
         }
         private String lastDisplayStatus = "";
