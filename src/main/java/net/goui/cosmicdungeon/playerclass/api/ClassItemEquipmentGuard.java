@@ -38,7 +38,7 @@ public final class ClassItemEquipmentGuard {
             String classId = ClassItemUtil.normalizeClassId(bound.requiredClassId());
             return ClassItemUtil.isPlayableClass(classId) ? classId : null;
         }
-        return null;
+        return ClassChestLabel.required(stack);
     }
 
     public static String getPlayerClass(ServerPlayer player) {
@@ -83,7 +83,7 @@ public final class ClassItemEquipmentGuard {
         if (required == null) return true;
         if (wearing) {
             if (!isWearableEquipment(stack)) return true;
-        } else if (!isGuardedEquipment(stack) && !(stack.getItem() instanceof ClassBoundItem)) {
+        } else if (!ClassChestLabel.eligible(stack) && !isGuardedEquipment(stack)) {
             return true;
         }
         return required.equals(getPlayerClass(player));

@@ -25,7 +25,7 @@ public final class ItemMovementRules {
                     net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()) != null)
             return RESTRICTED;
         if (depth > MAX_DEPTH || --budget[0] < 0) return RESTRICTED;
-        boolean issued = ClassItemUtil.hasAnyAttunementMetadata(stack) || stack.getItem() instanceof ClassBoundItem
+        boolean issued = stack.has(ModDataComponents.CHEST_CLASS.get()) || ClassItemUtil.hasAnyAttunementMetadata(stack) || stack.getItem() instanceof ClassBoundItem
                 || stack.has(ModDataComponents.D1_ABILITY.get())
                 || net.goui.cosmicdungeon.playerclass.d1.D1AbilityIdentity.identify(stack) != null
                 || stack.is(ModTags.Items.CLASS_RESTRICTED_JUDICATOR) || stack.is(ModTags.Items.CLASS_RESTRICTED_BOGATYR)

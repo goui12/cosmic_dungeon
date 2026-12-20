@@ -1,4 +1,7 @@
 package net.goui.cosmicdungeon.block.entity;
+import net.minecraft.world.item.ItemStack;
+import net.goui.cosmicdungeon.playerclass.api.ClassChestLabel;
+
 
 import net.goui.cosmicdungeon.block.custom.ClassLocked;
 import net.goui.cosmicdungeon.block.custom.ClassLockedChestBlock;
@@ -159,6 +162,13 @@ public class ClassLockedChestBlockEntity extends RandomizableContainerBlockEntit
 
     @Override
     protected AbstractContainerMenu createMenu(int id, Inventory inv) {
+        // Expose the restriction before vanilla takes the first menu snapshot. This also
+        // covers a quick-move, which can drain the source without calling removeItem.
+        if (inv.player instanceof ServerPlayer && canOpen(inv.player)) {
+            boolean changed = false;
+            for (var stack : items) if (!stack.isEmpty()) changed |= label(stack);
+            if (changed) setChanged();
+        }
         return ChestMenu.threeRows(id, inv, this);
     }
 
@@ -266,5 +276,31 @@ public class ClassLockedChestBlockEntity extends RandomizableContainerBlockEntit
     @Override
     protected void setItems(NonNullList<net.minecraft.world.item.ItemStack> items) {
         this.items = items;
+    }
+
+    /** Reading a snapshot, assigning a chest owner and saving an unopened chest are lossless. */
+    private boolean label(ItemStack stack) {
+        return (level == null || !level.isClientSide()) && getBlockState().getBlock() instanceof ClassLocked locked
+                && ClassChestLabel.stamp(stack, locked.requiredClassId());
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        super.setItem(slot, stack);
+        if (level != null) label(items.get(slot));
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int count) {
+        var taken = super.removeItem(slot, count);
+        label(taken);
+        return taken;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        var taken = super.removeItemNoUpdate(slot);
+        label(taken);
+        return taken;
     }
 }

@@ -1,5 +1,10 @@
 # Cosmic Dungeon 1.9
 
+## Console, class gear and brewing • December 19
+
+[1.9.3 Beta 1 checks](../releases/fragments/cd-console-pouches-20261219.md) cover all ten changes. **TESTING** remains open for the two-client and two-machine steps, including the original blur crash, item recovery, real drops, developer controls and instance restart. Prior manual checks remain open.
+
+
 ## Console and encounters • December 12
 
 One integrated update covers the [eight areas](../releases/fragments/cd-console-encounters.md). **TESTING** requires real client interaction. Verify two roles at multiple GUI scales, full-inventory armor returns, disconnects, a protected spawner with both hands, a saved preset and a one-shot mob after reload, rotating 25-Trace splits, poison damage and visibility, party markers and existing bottle limits. Verify five windows on two monitors, paused scrolling, filter changes during combat, restoring after game exit and closing the helper via Performance. Check HUD and chat fallback on failure. Existing manual checks below still apply.

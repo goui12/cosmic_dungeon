@@ -53,10 +53,10 @@ public final class CosmicDungeonOptionsScreen extends Screen {
         }
         int consoleRow = y + (hasMap ? 5 : 4) * spacing;
         addRenderableWidget(Button.builder(Component.literal("New Console"), b -> ConsoleClient.open())
-                .bounds(centerX - 100, consoleRow, 98, 20)
-                .tooltip(Tooltip.create(Component.literal("Open a desktop window. The gear selects feeds and renames the window. Disabling consoles in Performance stops the shared helper and all console feeds."))).build());
-        addRenderableWidget(Button.builder(Component.literal("Performance"), b -> ConsoleClient.settings(this))
-                .bounds(centerX + 2, consoleRow, 98, 20)
+                .bounds(centerX - 100, consoleRow, 86, 20)
+                .tooltip(Tooltip.create(Component.literal("Open a desktop window. The gear sets feeds, appearance, text rules and the window name. Disabling consoles in Console Settings stops the shared helper and all console feeds."))).build());
+        addRenderableWidget(Button.builder(Component.literal("Console Settings"), b -> ConsoleClient.settings(this))
+                .bounds(centerX - 10, consoleRow, 110, 20)
                 .tooltip(Tooltip.create(Component.literal("Slower PC? Low cuts console refresh and history limits by 80%. Off removes the console helper. Disable mob auras to remove all extra aura particles. FPS impact varies."))).build());
         if (showRegion) {
             addRenderableWidget(Button.builder(Component.literal("Region Look"), button -> {

@@ -1,5 +1,7 @@
 // file: src/main/java/net/goui/cosmicdungeon/playerclass/api/ExtraInventoryMenu.java
 package net.goui.cosmicdungeon.playerclass.api;
+import net.goui.cosmicdungeon.inventory.BrewingPouchSlot;
+
 
 import net.goui.cosmicdungeon.menu.ModMenus;
 import net.minecraft.core.NonNullList;
@@ -117,6 +119,7 @@ public class ExtraInventoryMenu extends AbstractCraftingMenu {
             slotOffhand = this.addSlot(new Slot(inv, INV_OFFHAND, sx, sy)).index;
             this.addSlot(new net.goui.cosmicdungeon.inventory.CosmeticHat(inv));
             this.addSlot(new net.goui.cosmicdungeon.inventory.BrewingFuelSlot(inv));
+            for (int i = 0; i < BrewingPouchSlot.SIZE; i++) addSlot(new BrewingPouchSlot(inv, i));
         }
     }
 
@@ -191,6 +194,11 @@ public class ExtraInventoryMenu extends AbstractCraftingMenu {
             s.onQuickCraft(in, ret);
 
         } else if (idx >= PLAYER_START && idx < PLAYER_END_EXCL) {
+            var pouch = BrewingPouchSlot.destination(this.slots, in);
+            if (pouch != null) {
+                if (!this.moveItemStackTo(in, pouch.index, pouch.index + 1, false)) return ItemStack.EMPTY;
+                return finishQuickMove(s, p, in, ret);
+            }
             // From player inv/hotbar:
 
             // 1) Try offhand if item can equip there (shields, etc.)

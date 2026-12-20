@@ -44,7 +44,10 @@ public final class TradeItemTransfer {
         if (original.isEmpty()) return ItemStack.EMPTY;
         if (depth > 8 || --budget[0] < 0) throw new IllegalArgumentException("Trade item nesting exceeds inspection budget");
         var stack = original.copy();
-        if (ClassItemOwnership.present(stack) || ClassItemOwnership.attuned(stack))
+        if (net.goui.cosmicdungeon.playerclass.api.ClassChestLabel.transferable(stack)) {
+            if (ClassItemOwnership.owner(stack) != null)
+                CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(ClassItemOwnership.KEY));
+        } else if (ClassItemOwnership.present(stack) || ClassItemOwnership.attuned(stack))
             CustomData.update(DataComponents.CUSTOM_DATA, stack,
                     tag -> tag.putString(ClassItemOwnership.KEY, recipient.toString()));
         if (stack.has(ModDataComponents.CHOP_OWNER.get())) stack.set(ModDataComponents.CHOP_OWNER.get(), recipient);

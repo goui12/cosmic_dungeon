@@ -115,7 +115,9 @@ public final class AmmoSelectionGameTests {
                 f.check(f.player.getProjectile(bow)==attuned,"Matching class, owner and active dungeon admits real attuned stock");
                 var original=attuned.copy();
                 CustomData.update(DataComponents.CUSTOM_DATA,attuned,t->t.putString(ClassItemOwnership.KEY,UUID.randomUUID().toString()));
-                f.check(f.player.getProjectile(bow).isEmpty(),"Foreign ownership is revalidated at actual projectile use");
+                f.check(f.player.getProjectile(bow)==attuned,"Valid class gear no longer binds to a former recipient");
+                CustomData.update(DataComponents.CUSTOM_DATA,attuned,t->t.putString(ClassItemOwnership.KEY,"invalid"));
+                f.check(f.player.getProjectile(bow).isEmpty(),"Malformed legacy custody still fails closed");
                 inventory.setItem(9,original);var run=f.runs.remove(f.id);
                 f.check(f.player.getProjectile(bow).isEmpty(),"Ended run rejects still-stocked attuned ammunition");
                 f.runs.put(f.id,run);original.set(ModDataComponents.CLASS_ATTUNEMENT.get(),"venefex");

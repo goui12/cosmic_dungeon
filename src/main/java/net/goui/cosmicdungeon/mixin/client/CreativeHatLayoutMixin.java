@@ -1,4 +1,6 @@
 package net.goui.cosmicdungeon.mixin.client;
+import net.goui.cosmicdungeon.inventory.BrewingPouchSlot;
+
 
 import net.goui.cosmicdungeon.inventory.CosmeticHat;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -15,7 +17,7 @@ public abstract class CreativeHatLayoutMixin {
         if (args.get(0) instanceof CosmeticHat) {
             args.set(2, 35);
             args.set(3, 41);
-        } else if (args.get(0) instanceof net.goui.cosmicdungeon.inventory.BrewingFuelSlot) {
+        } else if (args.get(0) instanceof BrewingPouchSlot || args.get(0) instanceof net.goui.cosmicdungeon.inventory.BrewingFuelSlot) {
             args.set(2, -2000);
             args.set(3, -2000);
         }

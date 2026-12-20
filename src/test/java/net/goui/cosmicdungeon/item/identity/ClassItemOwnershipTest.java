@@ -1,4 +1,7 @@
 package net.goui.cosmicdungeon.item.identity;
+import net.goui.cosmicdungeon.playerclass.api.ClassChestLabel;
+import net.goui.cosmicdungeon.playerclass.api.ClassItemEquipmentGuard;
+
 
 import java.util.UUID;
 import net.goui.cosmicdungeon.component.ModDataComponents;
@@ -24,52 +27,53 @@ class ClassItemOwnershipTest {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString("authored", "preserve"));
         return stack;
     }
-    @Test void firstMatchingClassBindsOnceAndOtherPlayersCannotCollect() {
-        var stack = authored(1);
-        UUID owner = UUID.randomUUID(), other = UUID.randomUUID();
-        assertFalse(ClassItemOwnership.bind(stack, other, "judicator"));
-        assertFalse(ClassItemOwnership.present(stack));
-        assertTrue(ClassItemOwnership.bind(stack, owner, "bogatyr"));
-        assertFalse(ClassItemOwnership.bind(stack, other, "bogatyr"));
-        assertTrue(ClassItemOwnership.mayAcquire(stack, owner, "judicator"));
-        assertFalse(ClassItemOwnership.mayAcquire(stack, other, "bogatyr"));
-        assertEquals(owner, ClassItemOwnership.owner(stack));
-    }
-    @Test void onlyOwnershipChangesAndNativeCodecPreservesIt() {
-        var original = authored(1);
-        var stack = original.copy();
-        UUID owner = UUID.randomUUID();
-        assertTrue(ClassItemOwnership.bind(stack, owner, "bogatyr"));
-        var ops = RegistryOps.create(NbtOps.INSTANCE,
-                RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
-        var encoded = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow();
-        var restored = ItemStack.CODEC.parse(ops, encoded).getOrThrow();
-        assertTrue(ItemStack.matches(stack, restored));
-        assertEquals(owner, ClassItemOwnership.owner(restored));
-        ClassItemOwnership.unbindRemainder(restored, owner);
-        assertTrue(ItemStack.matches(original, restored));
-    }
-    @Test void partialPickupLeavesUncollectedRemainderUnbound() {
-        var stack = new ItemStack(Items.ARROW, 30);
-        ClassItemUtil.attune(stack, "bogatyr", 1, 3, 0);
-        UUID owner = UUID.randomUUID();
-        assertTrue(ClassItemOwnership.bind(stack, owner, "bogatyr"));
-        var inserted = stack.split(7);
-        ClassItemOwnership.unbindRemainder(stack, owner);
-        assertEquals(7, inserted.getCount());
-        assertEquals(owner, ClassItemOwnership.owner(inserted));
-        assertEquals(23, stack.getCount());
-        assertFalse(ClassItemOwnership.present(stack));
-    }
-    @Test void inventoryFailureRestoresExactOriginalAndOtherOwnerIsNeverRemoved() {
+    @Test void classItemTradesWithoutBindingOrRewritingLegacyGear() {
         var stack = authored(1);
         var before = stack.copy();
-        UUID owner = UUID.randomUUID();
-        assertTrue(ClassItemOwnership.bind(stack, owner, "bogatyr"));
-        ClassItemOwnership.unbindRemainder(stack, UUID.randomUUID());
-        assertEquals(owner, ClassItemOwnership.owner(stack));
-        ClassItemOwnership.unbindRemainder(stack, owner);
+        assertFalse(ClassItemOwnership.bind(stack, UUID.randomUUID(), "bogatyr"));
+        assertTrue(ClassItemOwnership.mayAcquire(stack, UUID.randomUUID(), "judicator"));
+        assertTrue(ItemTransferRules.tradeEligible(stack));
+        assertFalse(ClassChestLabel.stamp(stack, "judicator"));
+        assertEquals("bogatyr", ClassItemEquipmentGuard.getRequiredClass(stack));
         assertTrue(ItemStack.matches(before, stack));
+    }
+    @Test void chestLabelSurvivesSplitAndNativeCodecWithoutFabricatingTiers() {
+        var stack = new ItemStack(Items.ARROW, 30);
+        assertTrue(ClassChestLabel.stamp(stack, "venefex"));
+        var split = stack.split(7);
+        assertFalse(ClassChestLabel.stamp(split, "theurgist"));
+        assertFalse(ClassItemOwnership.bind(split, UUID.randomUUID(), "venefex"));
+        assertTrue(ClassItemOwnership.mayAcquire(split, UUID.randomUUID(), "theurgist"));
+        assertTrue(ItemTransferRules.tradeEligible(split));
+        assertFalse(ClassItemUtil.hasAnyAttunementMetadata(split));
+        var ops = RegistryOps.create(NbtOps.INSTANCE, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        var restored = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, split).getOrThrow()).getOrThrow();
+        assertTrue(ItemStack.matches(split, restored));
+        assertEquals("venefex", ClassItemEquipmentGuard.getRequiredClass(restored));
+        assertEquals(23, stack.getCount());
+        assertEquals(7, restored.getCount());
+        var other = new ItemStack(Items.ARROW);
+        assertTrue(ClassChestLabel.stamp(other, "theurgist"));
+        assertFalse(ItemStack.isSameItemSameComponents(stack, other));
+    }
+    @Test void ignoreOnlyValidLegacyOwnerForClassGear() {
+        var gear = authored(1);
+        var owner = UUID.randomUUID();
+        CustomData.update(DataComponents.CUSTOM_DATA, gear, tag -> tag.putString(ClassItemOwnership.KEY,owner.toString()));
+        assertTrue(ClassItemOwnership.mayAcquire(gear, UUID.randomUUID(), "theurgist"));
+        assertEquals(owner, ClassItemOwnership.owner(gear));
+        ClassItemUtil.clearAttunement(gear);
+        assertFalse(ClassItemOwnership.mayAcquire(gear, UUID.randomUUID(), "theurgist"));
+    }
+    @Test void componentsStaySharedAndOnlyChestPotionsAreRestricted() {
+        var water = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER);
+        for (var item : java.util.List.of(water, new ItemStack(Items.TURTLE_HELMET),new ItemStack(Items.SPIDER_EYE)))
+            assertFalse(ClassChestLabel.stamp(item,"venefex"));
+        var potion = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.SPLASH_POTION, net.minecraft.world.item.alchemy.Potions.HARMING);
+        assertNull(ClassItemEquipmentGuard.getRequiredClass(potion));
+        assertTrue(ClassChestLabel.stamp(potion,"venefex"));
+        assertEquals("venefex",ClassItemEquipmentGuard.getRequiredClass(potion));
+        assertEquals("venefex",ClassItemEquipmentGuard.getRequiredClass(new ItemStack(net.goui.cosmicdungeon.item.ModItems.PESTIS.get())));
     }
     @Test void malformedOwnerAndMalformedAttunementFailClosed() {
         var stack = authored(1);
@@ -82,16 +86,35 @@ class ClassItemOwnershipTest {
         malformed.set(ModDataComponents.CLASS_ATTUNEMENT.get(), "unknown_future_class");
         assertFalse(ClassItemOwnership.mayAcquire(malformed, UUID.randomUUID(), "bogatyr"));
     }
-    @Test void attunedDropsStayPrivateAndCannotBeTraded() {
+    @Test void loadingAndResavingAnUnopenedChestIsLosslessAndRemovalLabelsOnlyTheTransfer() {
+        var block = net.goui.cosmicdungeon.block.ModBlocks.VENEFEX_CHEST.get().defaultBlockState();
+        var pos = net.minecraft.core.BlockPos.ZERO;
+        var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var source = new net.goui.cosmicdungeon.block.entity.ClassLockedChestBlockEntity(pos, block);
+        var ammo = new ItemStack(Items.ARROW, 30);
+        ammo.set(DataComponents.CUSTOM_NAME, Component.literal("Keep the original name"));
+        source.setItem(0, ammo);
+        source.setItem(1, new ItemStack(Items.NETHER_WART, 5));
+        var before = source.saveWithoutMetadata(lookup);
+        var chest = new net.goui.cosmicdungeon.block.entity.ClassLockedChestBlockEntity(pos, block);
+        chest.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, lookup, before));
+        assertEquals(before, chest.saveWithoutMetadata(lookup));
+        assertNull(ClassItemEquipmentGuard.getRequiredClass(chest.getItem(0)));
+        var taken = chest.removeItem(0, 3);
+        assertEquals("venefex", ClassItemEquipmentGuard.getRequiredClass(taken));
+        assertEquals("Keep the original name", taken.getHoverName().getString());
+        assertEquals(3, taken.getCount());
+        assertEquals(27, chest.getItem(0).getCount());
+        assertEquals("venefex", ClassItemEquipmentGuard.getRequiredClass(chest.removeItemNoUpdate(0)));
+        assertNull(ClassItemEquipmentGuard.getRequiredClass(chest.removeItemNoUpdate(1)));
+    }
+
+    @Test void classDropsStillUseProtectedStorageWhileTradeIsAllowed() {
         var stack = authored(1);
         assertFalse(ItemMovementRules.flags(stack).noDrop());
         assertTrue(ItemMovementRules.flags(stack).privateStorage());
-        assertTrue(ClassItemOwnership.bind(stack, UUID.randomUUID(), "bogatyr"));
-        assertFalse(ItemTransferRules.tradeEligible(stack));
-        ClassItemUtil.clearAttunement(stack);
-        assertTrue(ClassItemOwnership.present(stack));
-        assertTrue(ItemMovementRules.flags(stack).privateStorage());
-        assertTrue(ItemTransferRules.tradeEligible(stack)); // Cleared explicit attunement may trade with custody transfer.
+        assertTrue(ItemTransferRules.tradeEligible(stack));
     }
     @Test void ordinaryQuestNoDropAndOrdinaryLootKeepTheirRules() {
         var ordinary = new ItemStack(Items.APPLE);

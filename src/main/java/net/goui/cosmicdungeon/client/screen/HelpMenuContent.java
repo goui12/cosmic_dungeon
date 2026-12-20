@@ -37,10 +37,11 @@ public final class HelpMenuContent {
             HelpBlock.heading("Choose Your Class"),
             HelpBlock.paragraph("Your class controls access to class chests and class-attuned weapons, tools, armor and special gear."),
             HelpBlock.bullet("Enabled: Theurgist, Pyroclast, Bogatyr, Dragoon, Venefex and Judicator. Metalmancer and Deadeye remain unavailable."),
-            HelpBlock.bullet("The first eligible acquisition binds attuned gear to its owner. Dungeon, tier and Trace labels do not change its class."),
+            HelpBlock.bullet("Check the colored class name at the bottom of an item tooltip. Class chests label equipment, ammo and potions. Shared ingredients stay available to everyone."),
             HelpBlock.bullet("Gear, including class ammunition, can be manually dropped and drops on death. Only its owner can recover player drops; dropping does not transfer ownership."),
-            HelpBlock.paragraph(Component.literal("Use authorized ").append(link("Trading", "trading")).append(" to exchange eligible items. All potions trade; explicitly class-attuned non-potions do not.")),
+            HelpBlock.paragraph(Component.literal("Use authorized ").append(link("Trading", "trading")).append(" to pass gear, ammo and potions to another player. The required class stays with the item.")),
             HelpBlock.bullet("Class flags remain placeable where the dungeon expects them. Authored items keep their actual components and restrictions."),
+            HelpBlock.bullet("Brewing spends pouch stock first, then inventory, then consenting party supplies. Class changes return ingredients. Use /d1 recover for overflow."),
             HelpBlock.heading("Actions and Passive Skills"),
             HelpBlock.bullet("Bogatyr uses inventory Skills for Patrol, Stay and Feed Pack. Theurgist uses the inventory Potions list and Resurrect...; Venefex uses the same Potions list."),
             HelpBlock.bullet("Shared Skills slots appear for all six classes, alongside the Potions list for brewers. Requests, Brewing Supplies and Kibble are retired."),
@@ -78,7 +79,7 @@ public final class HelpMenuContent {
             HelpBlock.command("Deny", "/trade deny <player>"),
             HelpBlock.command("Cancel", "/trade cancel"),
             HelpBlock.bullet("Look at a nearby player and press CAPS LOCK to invite them or accept their incoming request. Invites expire after 30 seconds."),
-            HelpBlock.bullet("All potions are tradable, even when your class cannot craft them. Other inventory items may trade except explicitly class-attuned non-potions."),
+            HelpBlock.bullet("You can receive an item for another class. Only the class shown at the bottom of its tooltip can use it."),
             HelpBlock.bullet("Ordinary price, quest and ability labels are not blanket bans. Ownership and transaction checks still apply."),
             HelpBlock.bullet("Offer items and whole currency denominations. Offered currency immediately reduces the available displayed balance."),
             HelpBlock.bullet("Click your checkmark once after reviewing both offers. The second player’s checkmark completes the trade. Changing items or currency clears both checkmarks."),
@@ -221,6 +222,8 @@ public final class HelpMenuContent {
             HelpBlock.tip("Exact value ranges can vary by faction; rely on the tier shown to you in-game.")));
 
     public static final Page TELEPORTATION = page("teleportation", "Travel", true, List.of(
+            HelpBlock.heading("Scrolls"),
+            HelpBlock.bullet("Right-click a Scroll in either hand. Use the wheel or scrollbar to read. In a dungeon instance, Done or Esc consumes it immediately. You can reread it in the developer world."),
             HelpBlock.heading("Potion of Companionship"),
             HelpBlock.bullet("Drink inside your active dungeon with no travel cooldown and no unfinished item handoff."),
             HelpBlock.bullet("Opens Teleport to a Dungeoneer with eligible online companions inside the same active run."),
@@ -262,7 +265,9 @@ public final class HelpMenuContent {
     public static final Page REFERENCES = page("references", "References", true, List.of(
             HelpBlock.heading("Cosmic Console"),
             HelpBlock.bullet("Options → Cosmic Dungeon → New Console opens a desktop window. Use the gear to rename it and choose Dungeoneer feeds. Repeat for more windows. Open windows return next session."),
-            HelpBlock.bullet("Performance starts on High. Hover each setting for its impact. Low cuts refresh and history limits by 80%. Off stops all consoles. Disable spawner mob auras to skip those particles."),
+            HelpBlock.bullet("Console Settings sets the default font, size and color. Under the gear, Appearance sets window overrides and Text Rules styles specific words. A rule for blaze changes just that word in This console or All consoles."),
+            HelpBlock.bullet("Open Config Folder shows your profile. Close the game before copying its .windows and .properties files to the same folder on another PC."),
+            HelpBlock.bullet("Console performance starts on High. Hover each setting for its impact. Low cuts refresh and history limits by 80%. Off stops all consoles. Disable spawner mob auras to skip those particles."),
             HelpBlock.heading("Controls"),
             HelpBlock.paragraph(Component.literal("Hover for your saved bindings: ")
                     .append(key("Patrol", "bogatyr_patrol")).append(", ")
@@ -303,6 +308,7 @@ public final class HelpMenuContent {
     public static final Page THEURGIST = page("class.theurgist", "Theurgist", true, List.of(
             HelpBlock.heading("Healer and Alchemist"),
             HelpBlock.paragraph("Once a battlefield medic, the Theurgist combines chemistry and measured restoration to sustain the living and recall the fallen."),
+            HelpBlock.bullet("You start with the Bloomgrave Sling. Scroll the pouch beside Potions and Shift-click ingredients to store them. It takes plain water and components. Powder uses the fuel slot. Brewed potions stay in inventory."),
             HelpBlock.bullet("Use Theurgist-attuned gear and class chests. Mace, bow and potion progression is passive; useful healing and support can earn the appropriate skill."),
             HelpBlock.bullet("Mending Sting and Verdant Jolt give regenerative aid. The authored arrows Scintilla Vitalis and Lux Vitalis heal living targets and harm undead; the new max-health potions are separate items."),
             HelpBlock.heading("Potions"),
@@ -420,6 +426,7 @@ public final class HelpMenuContent {
             HelpBlock.heading("Inventory Crafting"),
             HelpBlock.bullet("Open inventory for the opaque Potions list on its right. Every legal Normal, Strong and Extended harmful potion has its own row. Scroll with the wheel or scrollbar. Outside a dungeon the recipes remain visible but disabled."),
             HelpBlock.examples("harming_potions"),
+            HelpBlock.bullet("You start with the Bloom-Cracked Burden. Hover or scroll through the ingredient silhouettes beside Potions. Shift-click components or plain water to store them. Use the fuel slot for powder. Finished potions stay in inventory."),
             HelpBlock.bullet("Venefex cannot craft Infestation or Turtle Master. The list shows ingredients in brewing order, starting with water when no intermediate is available."),
             HelpBlock.examples("turtle_master"),
             HelpBlock.bullet("Click crafts one onto the cursor, stacking identical potions to 16. Water bottles stack to 99. Shift-click crafts one into inventory, hotbar first. Full/incompatible destinations spend nothing."),

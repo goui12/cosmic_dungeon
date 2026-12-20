@@ -1,4 +1,6 @@
 package net.goui.cosmicdungeon.crafting;
+import net.goui.cosmicdungeon.inventory.BrewingPouchSlot;
+
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -178,7 +180,10 @@ public final class SharedCrafting {
         if (recipe.potionSource() != null) {
             var debit = allocation.debits().stream().filter(d -> d.ingredient().equals(recipe.potionSource())).findFirst().orElseThrow();
             var requirement = recipe.requirements().stream().filter(r -> r.key().equals(recipe.potionSource())).findFirst().orElseThrow();
-            var source = inventories.get(debit.owner()).stream().filter(s -> !s.isEmpty() && requirement.matches().test(s)).findFirst().orElseThrow();
+            var supply = inventories.get(debit.owner());
+            var source = java.util.stream.IntStream.range(0, supply.size())
+                    .mapToObj(i -> supply.get(BrewingPouchSlot.brewingIndex(i, supply.size())))
+                    .filter(s -> !s.isEmpty() && requirement.matches().test(s)).findFirst().orElseThrow();
             if (!net.goui.cosmicdungeon.trade.TradeItemTransfer.mayOffer(source, debit.owner())) return null;
             var owned = net.goui.cosmicdungeon.trade.TradeItemTransfer.forRecipient(source, debit.owner(), player.getUUID());
             produced = PotionStacks.brewed(owned, produced);
@@ -192,7 +197,8 @@ public final class SharedCrafting {
             for (var debit : allocation.debits()) if (debit.owner().equals(id)) {
                 var requirement = recipe.requirements().stream().filter(r -> r.key().equals(debit.ingredient())).findFirst().orElseThrow();
                 int remaining = debit.count();
-                for (int slot = 0; slot < after.size() && remaining > 0; slot++) {
+                for (int ordinal = 0; ordinal < after.size() && remaining > 0; ordinal++) {
+                    int slot = recipe.potionSource() != null ? BrewingPouchSlot.brewingIndex(ordinal, after.size()) : ordinal;
                     if (slot == net.goui.cosmicdungeon.inventory.CosmeticHat.INVENTORY_INDEX) continue;
                     var stack = after.get(slot); if (stack.isEmpty() || !requirement.matches().test(stack)) continue;
                     int count = Math.min(remaining, stack.getCount()); var row = new CompoundTag();

@@ -24,8 +24,11 @@ public final class ClassNbtUtil {
 
         CompoundTag root = getOrCreateRoot(player);
         if (!classId.equals(root.getStringOr(ClassData.KEY_CLASS_ID, ClassKeys.CLASS_ID_NONE))
-                && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
+                && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            if (net.goui.cosmicdungeon.inventory.BrewingFuelSlot.brewer(player))
+                net.goui.cosmicdungeon.inventory.BrewingPouchSlot.returnContents(serverPlayer);
             net.goui.cosmicdungeon.ammunition.AmmoSelectionService.invalidate(serverPlayer);
+        }
         root.putString(ClassData.KEY_CLASS_ID, classId);
     }
 

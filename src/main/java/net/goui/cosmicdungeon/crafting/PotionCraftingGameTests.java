@@ -1,4 +1,6 @@
 package net.goui.cosmicdungeon.crafting;
+import net.goui.cosmicdungeon.inventory.BrewingPouchSlot;
+
 
 import com.mojang.authlib.GameProfile;
 import java.io.IOException;
@@ -211,6 +213,53 @@ public final class PotionCraftingGameTests {
         }
     }
 
+
+    public static void brewingPouches(GameTestHelper h) {
+        try (var f = new Fixture(h, Long.MAX_VALUE - 4917)) {
+            var p = f.p(0);
+            var menu = p.inventoryMenu;
+            var inventory = p.getInventory();
+            for (int i = net.goui.cosmicdungeon.inventory.BrewingFuelSlot.INVENTORY_INDEX; i < inventory.getContainerSize(); i++)
+                f.check(inventory.getItem(i) == ItemStack.EMPTY, "Every brewing slot starts empty before clearing or loading inventory");
+            f.check(inventory.isEmpty(), "Fresh player inventory can be inspected before first load");
+            var slots = menu.slots.stream().filter(BrewingPouchSlot.class::isInstance).map(BrewingPouchSlot.class::cast).toList();
+            f.check(slots.size() == BrewingPouchSlot.SIZE, "Exactly one pouch of native slots");
+            for (String role : List.of("venefex", "theurgist")) {
+                f.classId(0, role);
+                var expected = new java.util.HashSet<Item>();
+                expected.add(Items.POTION);
+                var catalog = PotionCrafting.catalog(p);
+                for (var target : catalog.targets()) if (target.classes().contains(role))
+                    for (var route : catalog.routes(target)) expected.addAll(route.ingredients());
+                expected.remove(Items.BLAZE_POWDER);
+                var actual = slots.stream().filter(BrewingPouchSlot::isActive).map(s -> s.silhouette().getItem()).toList();
+                f.check(actual.size() == expected.size() && expected.containsAll(actual), "One slot per route ingredient for " + role);
+                var finished = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, Potions.HEALING);
+                f.check(slots.stream().noneMatch(s -> s.mayPlace(finished)), "Reject a finished potion");
+            }
+            f.clear();
+            f.healing(0,1);
+            inventory.getItem(0).set(DataComponents.CUSTOM_NAME, Component.literal("Pouch water"));
+            for (int index : new int[]{36,39,40,41,42}) menu.clicked(index,0,net.minecraft.world.inventory.ClickType.QUICK_MOVE,p);
+            f.check(java.util.stream.IntStream.range(0,36).allMatch(i -> inventory.getItem(i).isEmpty()), "Shift-click stores each reagent");
+            String healing = "minecraft:healing_splash";
+            f.check(PotionCrafting.quote(p,f.run,healing).own() == 1, "Pouch alone supplies the preview");
+            f.potion(0,0,Items.POTION,Potions.WATER);
+            f.item(0,1,Items.NETHER_WART,2);
+            var encoded = f.inventory(0);
+            f.check(ChopTravelRecovery.encode(p,ChopTravelRecovery.decode(p,encoded)).equals(encoded), "Pouch inventory round-trip");
+            f.check(PotionCrafting.craft(p,f.run,healing) && f.charges(0) == 17, "Pouch craft charges once");
+            f.check(inventory.getItem(0).is(Items.POTION) && inventory.getItem(1).getCount() == 2
+                    && slots.stream().noneMatch(BrewingPouchSlot::hasItem), "Pouch supplies are spent before loose inventory");
+            f.check(ChopTravelRecovery.inventory(p).stream().anyMatch(s -> s.is(Items.SPLASH_POTION)
+                    && s.getHoverName().getString().equals("Pouch water")), "Debited bottle and projected bottle agree");
+            menu.clicked(37,0,net.minecraft.world.inventory.ClickType.QUICK_MOVE,p);
+            net.goui.cosmicdungeon.playerclass.api.ClassNbtUtil.setClassId(p, "venefex");
+            f.check(f.count(0, Items.NETHER_WART)==2 && slots.stream().noneMatch(BrewingPouchSlot::hasItem),
+                    "Switching between brewers returns contents once");
+        }
+        h.succeed();
+    }
 
     public static void transactions(GameTestHelper h) {
         try(var f=new Fixture(h,Long.MAX_VALUE-3201)) {

@@ -183,7 +183,7 @@ public final class SpawnerEditorGameTests {
                 f.level.removeBlock(be.getBlockPos(),false);f.spawner(0,1,3);
                 var replaced=(CosmicSpawnerBlockEntity)f.level.getBlockEntity(be.getBlockPos());
                 SpawnerEditorService.request(f.player,new Request(session.session(),Kind.APPLY,cap(session.draft(),9)));
-                f.check(view(f).status()==Status.CLOSED&&replaced.getSpawnerMobCap()==0,"Replacement identity invalidates the session");
+                f.check(view(f).status()==Status.CLOSED&&replaced.getSpawnerMobCap()==10,"Replacement identity invalidates the session");
                 SpawnerEditorService.hover(f.player,replaced.getBlockPos());
                 f.check(f.packets.stream().anyMatch(p->p instanceof ClientboundCustomPayloadPacket c&&c.payload() instanceof HoverView),
                         "Actual Developer hover needs no toggle");

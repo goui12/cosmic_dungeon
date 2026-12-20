@@ -1,4 +1,6 @@
 package net.goui.cosmicdungeon.item.identity;
+import net.goui.cosmicdungeon.playerclass.api.ClassChestLabel;
+
 
 import java.util.UUID;
 import net.goui.cosmicdungeon.auth.AccessPolicy;
@@ -8,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
-/** First eligible inventory acquisition binds only ownership; authored item components stay intact. */
+/** Legacy custody is still enforced for unrelated items and invalid owners. Class gear travels freely. */
 public final class ClassItemOwnership {
     public static final String KEY = "cosmicdungeon_attuned_owner_v1";
     private ClassItemOwnership() {}
@@ -17,7 +19,8 @@ public final class ClassItemOwnership {
     }
     public static boolean present(ItemStack stack) {
         var data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && data.contains(KEY);
+        return data != null && data.contains(KEY)
+                && (owner(stack) == null || !ClassChestLabel.transferable(stack));
     }
     public static UUID owner(ItemStack stack) {
         var data = stack.get(DataComponents.CUSTOM_DATA);
@@ -28,7 +31,7 @@ public final class ClassItemOwnership {
     public static boolean mayAcquire(ItemStack stack, UUID player, String playerClass) {
         if (present(stack)) return player.equals(owner(stack)); // Malformed owners fail closed.
         String required = ClassItemEquipmentGuard.getRequiredClass(stack);
-        if (required != null) return required.equals(playerClass);
+        if (required != null) return ClassChestLabel.eligible(stack) || required.equals(playerClass);
         return !net.goui.cosmicdungeon.playerclass.api.ClassItemUtil.hasAnyAttunementMetadata(stack);
     }
     public static boolean mayAcquire(ServerPlayer player, ItemStack stack) {
@@ -39,7 +42,7 @@ public final class ClassItemOwnership {
                 && bind(stack, player.getUUID(), ClassItemEquipmentGuard.getPlayerClass(player));
     }
     public static boolean bind(ItemStack stack, UUID player, String playerClass) {
-        if (stack.isEmpty() || !attuned(stack) || present(stack) || !mayAcquire(stack, player, playerClass))
+        if (stack.isEmpty() || !attuned(stack) || ClassChestLabel.eligible(stack) || present(stack) || !mayAcquire(stack, player, playerClass))
             return false;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(KEY, player.toString()));
         return true;

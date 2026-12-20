@@ -20,7 +20,7 @@ public record SpawnerEditorDraft(String entityId, String name, boolean captain, 
         this(entityId, name, captain, boss, cap, minDelay, maxDelay, silent, noAi, invulnerable,
                 persistent, nameVisible, SpawnerMobScale.DEFAULT);
     }
-    public static final int MAX_CAP = 32767, MAX_DELAY = 32767, MAX_NAME = 128;
+    public static final int MAX_CAP = net.goui.cosmicdungeon.block.entity.SpawnerCap.MAX, MAX_DELAY = 32767, MAX_NAME = 128;
     public SpawnerEditorDraft {
         if (entityId == null || entityId.length() > 256 || name == null || name.length() > MAX_NAME)
             throw new IllegalArgumentException("Oversized spawner draft");
@@ -32,7 +32,7 @@ public record SpawnerEditorDraft(String entityId, String name, boolean captain, 
         if (ResourceLocation.tryParse(entityId) == null) return "Choose a valid entity registry ID.";
         if (name.codePoints().anyMatch(Character::isISOControl)) return "Names cannot contain control characters.";
         if (captain && !entityId.equals("minecraft:pillager")) return "Illager captain uses the pillager entity.";
-        if (cap < 0 || cap > MAX_CAP) return "Cap must be between 0 (uncapped) and " + MAX_CAP + ".";
+        if (cap < 0 || cap > MAX_CAP) return "Cap must be between 0 (uses 10) and " + MAX_CAP + ".";
         if (minDelay < 1 || maxDelay < minDelay || maxDelay > MAX_DELAY)
             return "Delays must satisfy 1 <= minimum <= maximum <= " + MAX_DELAY + " ticks.";
         if (!SpawnerMobScale.valid(mobScale)) return SpawnerMobScale.ERROR;

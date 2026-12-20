@@ -16,7 +16,7 @@
 
 ## Safety and server authority
 
-Potions are tradable even when the recipient cannot brew them. Class-attuned non-potions, retired physical currency and managed death drops cannot be offered. The server checks contents inside containers and applies ownership rules. A Farrow’s Chop transfer must leave each player within the one-Chop limit. Trading a bound Chop never grants access to another player’s stored inventory.
+Trade class gear, ammo and potions freely. The colored class requirement still applies to the recipient. Retired physical currency and managed death drops cannot be offered. The server checks contents inside containers and applies ownership rules. A Farrow’s Chop transfer must leave each player within the one-Chop limit. Trading a bound Chop never grants access to another player’s stored inventory.
 
 The server rechecks the current offers, both players’ inventories, available funds and account capacity before completing the exchange. A disconnect or invalid session cancels an unfinished trade. If a transaction was interrupted, its recovery record protects the items and funds. Check the result before repeating the exchange.
 

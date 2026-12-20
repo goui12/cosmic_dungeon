@@ -29,7 +29,8 @@ public final class ItemTransferRules {
         // Potions are explicitly exempt, including authored attuned/legacy potions.
         // Pricing, ability/class tags and old no_trade markers govern other services, not barter.
         if (!(stack.getItem() instanceof net.minecraft.world.item.PotionItem)
-                && ClassItemUtil.hasAnyAttunementMetadata(stack)) return false;
+                && ClassItemUtil.hasAnyAttunementMetadata(stack)
+                && !net.goui.cosmicdungeon.playerclass.api.ClassChestLabel.transferable(stack)) return false;
         var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle != null) for (var child : bundle.items())
             if (!tradeEligible(child, depth + 1, budget)) return false;
@@ -55,7 +56,7 @@ public final class ItemTransferRules {
                 repair, repair && net.goui.cosmicdungeon.playerclass.dragoon.repair.RepairComponents.key(stack) != null);
     }
     private static boolean commonProtected(ItemStack stack) {
-        if (net.goui.cosmicdungeon.item.identity.ClassItemOwnership.present(stack)) return true;
+        if (stack.has(ModDataComponents.CHEST_CLASS.get()) || net.goui.cosmicdungeon.item.identity.ClassItemOwnership.present(stack)) return true;
         if (stack.isEmpty() || stack.has(ModDataComponents.D1_ABILITY.get()) || net.goui.cosmicdungeon.playerclass.d1.D1AbilityIdentity.identify(stack)!=null
                 || ClassItemUtil.hasAnyAttunementMetadata(stack) || stack.getItem() instanceof ClassBoundItem
                 || stack.has(ModDataComponents.DUNGEON_RETURN_TARGET.get())) return true;

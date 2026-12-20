@@ -43,14 +43,39 @@ public final class ConsoleClient {
         if(link!=null&&link.add())return;
         start(true);
     }
-    private static void start(boolean create){
+    static void appearance(){
+        init();
+        if(quality==Quality.OFF){warn("Select HIGH or LOW to edit global appearance.");return;}
+        if(link==null)start(false,true);
+        else if(!link.settings())warn("Console is busy. Try again.");
+    }
+    static void reveal(){
+        init();
+        Path file=layout.toAbsolutePath();
+        Thread.ofPlatform().daemon().name("Cosmic Console folder").start(()->{
+            try {
+                Files.createDirectories(file.getParent());
+                // A fresh profile may not have opened a console yet. Never replace an existing profile.
+                try { Files.createFile(file); }
+                catch(FileAlreadyExistsException exists){if(!Files.isRegularFile(file))throw exists;}
+                String os=System.getProperty("os.name","").toLowerCase(Locale.ROOT);
+                if(os.startsWith("windows"))new ProcessBuilder("explorer.exe","/select,",file.toString()).start();
+                else if(os.contains("mac"))new ProcessBuilder("open","-R",file.toString()).start();
+                else new ProcessBuilder("xdg-open",file.getParent().toString()).start();
+            } catch(IOException|SecurityException error){
+                Minecraft.getInstance().execute(()->warn("Cannot open config/cosmicdungeon/console/"));
+            }
+        });
+    }
+    private static void start(boolean create){start(create,false);}
+    private static void start(boolean create,boolean showSettings){
         if(quality==Quality.OFF||link!=null)return;
-        status="Opening Cosmic Console…";link=new DesktopLink(layout,quality==Quality.LOW,create);
+        status="Opening Cosmic Console…";link=new DesktopLink(layout,quality==Quality.LOW,create,showSettings);
     }
     private static void resume(){
         if(quality==Quality.OFF||!Files.isRegularFile(layout))return;
         try(var in=Files.newInputStream(layout)){
-            if(Files.size(layout)>262144)throw new IOException("Layout is too large");
+            if(Files.size(layout)>1_048_576)throw new IOException("Layout is too large");
             var props=new Properties();props.load(in);
             if(!props.getProperty("open","").isBlank())start(false);
         }catch(IOException|IllegalArgumentException ex){warn("Console layout could not be restored.");}
@@ -105,8 +130,9 @@ public final class ConsoleClient {
     }
     static void ack(DesktopLink source,long id,boolean accepted){
         if(link!=source)return;
-        if(id==-1){warn("Could not save console layout.");return;}
+        if(id==-1){warn("Could not save console settings. Check the profile folder.");return;}
         if(id==-2){warn("Close a console before opening another.");return;}
+        if(id==-3){warn("Restore or forget a closed console before creating more.");return;}
         var line=awaiting.remove(id);if(line!=null&&!accepted)fallback(line);
     }
     private static void warn(String message){

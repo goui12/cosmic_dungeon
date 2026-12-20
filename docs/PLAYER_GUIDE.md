@@ -18,7 +18,11 @@ Choose **Options → Cosmic Dungeon → New Console** for each desktop window. D
 
 Selected gameplay notices move from Minecraft to matching windows. Chat, invitations and essential warnings stay in the game. Windows keep their names, positions, sizes and selections for your next session. Event text stays in memory. Closing Minecraft closes the shared helper.
 
-Under **Options → Cosmic Dungeon → Performance**, hover each control for its impact. **High** is the default. **Low** reduces both the refresh limit (20 to 4 per second) and history (2,500 to 500 lines per window) by 80%. Individual hits stay separate. **Off** stops the console helper and subscriptions and keeps your saved layout. Turn off **Spawner mob auras** to skip all added ambient spawner particles on this computer. This leaves combat effects and game rules unchanged. Actual frame rate depends on your PC and the scene.
+Use **Console Settings → Global Appearance / Restore** to choose the default font, point size and color. The gear’s **Appearance** tab overrides individual fields in one window. **Text Rules** has highest priority. Set *blaze* to yellow at 12 pt. Both matches in “Blaze hit another blaze” change while the rest keeps the window style. Choose **This console** or **All consoles**. Window rules win overlaps, then the first listed match for each property wins.
+
+**Open Config Folder** locates your profile under `config/cosmicdungeon/console/`. Close Minecraft before copying your `.windows` and `.properties` files to the same folder on another computer. A fallback displays until any missing font is installed.
+
+Under **Options → Cosmic Dungeon → Console Settings**, hover each control for its impact. **High** is the default. **Low** reduces both the refresh limit (20 to 4 per second) and history (2,500 to 500 lines per window) by 80%. Individual hits stay separate. **Off** stops the console helper and subscriptions and keeps your saved layout. Turn off **Spawner mob auras** to skip all added ambient spawner particles on this computer. This leaves combat effects and game rules unchanged. Actual frame rate depends on your PC and the scene.
 
 ## Party, readiness, and sharing
 
@@ -46,17 +50,21 @@ The separate healing rule observes each recipient. Repeated accepted injuries no
 
 ## Gear, ownership, and trading
 
-Class-attuned gear and class chests require the matching class. The first eligible acquisition binds attuned gear to its owner; picking up another player's discarded gear does not transfer ownership. You may manually drop gear, including class ammunition, and gear drops on death. Only its owner can collect those player drops. Ground drops remain vulnerable to normal environmental loss; dropping an item is not a way to give it to a friend.
+Look at the colored class name at the bottom of the tooltip. Equipment, ammo and potions from a class chest keep that class requirement through trades. A Theurgist can receive an Arrow of Pestis labeled **VENEFEX** but only a Venefex can fire it. Shared components and plain water stay shareable. Assigned class chests stay private. Only the owner can collect their tossed gear and death drops.
 
 Use `/trade <player>` or the **CAPS LOCK** trade-request default while looking at an eligible nearby player. If that player has already invited you, the same key accepts their request. Requests expire after 30 seconds. You can also accept with `/trade accept <player>`, decline with `/trade deny <player>`, or end the exchange with `/trade cancel`.
 
-You may trade potions even when your class cannot brew them. Class-attuned non-potions, retired physical currency and managed death drops cannot be offered. The currency preview shows what you would have left after the trade. Editing the offer does not spend currency.
+You may trade class gear, ammo and potions. Retired physical currency and managed death drops cannot be offered. The currency preview shows what you would have left after the trade. Editing the offer does not spend currency.
 
 Check both offers and click the checkmark once. The trade completes when both players accept the same offers. Any change clears both checkmarks. Canceling or disconnecting before completion returns the held items. See the [trading guide](Trading/Trading_Guide.md) for currency controls, ownership and recovery.
 
 Wear one block in the skull-marked **Hat** slot between your character preview and effects. Other players and your inventory preview see the hat. Your equipped helmet still provides armor and enchantments and takes normal wear. Equipping your first hat awards **Anonymity**.
 
 ## Potion crafting, fuel, and stacks
+
+Venefex start with the **Bloom-Cracked Burden** and Theurgists with the **Bloomgrave Sling**. Scroll over the pouch beside **Potions** to see more rows. Hover an empty silhouette to identify the ingredient. Click to split or move a stack, or Shift-click an ingredient to put it away. Store one stack per component, including plain water. Keep finished potions in inventory. Blaze powder uses the existing fuel slot.
+
+Recipes spend your pouch stock first, then loose ingredients, then consenting party members’ supplies. Switching classes returns the ingredients to your inventory. If you run out of space, make room and use `/d1 recover`.
 
 Inside an active Dungeon 1 run, a **Theurgist** or **Venefex** opens inventory to the always-visible **Potions** list on its right. Theurgists craft beneficial vanilla-brewable splash potions; Venefex craft harmful ones. Theurgists alone can craft mixed-effect **drinkable Turtle Master**. Its splash and lingering forms are not offered. Luck has no vanilla brewing recipe and is not a craft tile. Existing potions remain usable/tradable according to their item rules even when absent from this palette.
 
@@ -204,6 +212,10 @@ You discover visible rooms and corridors within 16 blocks, including while the c
 Open **Cosmic Dungeon Settings → Cosmic Minimap** to change visibility, shape, position or size. Drag the interior to move the map, an edge to resize one axis, or a corner to resize both. Apply keeps the displayed map, group HUD and draggable Skills panel placements. Cancel discards the preview.
 
 ## Dungeon objectives, doors, and progression
+
+Right-click a **Scroll** in either hand. Read down the continuous sheet with the wheel or scrollbar. In an active instance, **Done** or **Esc** consumes the Scroll even if you have only read part of it. In the developer world you can reread it.
+
+Every new instance starts with its doors closed. Locked doors require the matching key. Cosmic Spawners support up to ten living mobs each. A one-shot boss spawner holds one encounter at a time.
 
 Follow the dungeon's current messages, route clues, keys, and assigned objectives. Keep keys available for their matching locks; a renamed ordinary item is not a key. Class flags remain usable where the dungeon expects them.
 

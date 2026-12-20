@@ -163,7 +163,7 @@ public final class CosmicSpawnerHoverOverlay {
     }
 
     private static String formatCap(int cap) {
-        return cap <= 0 ? "uncapped" : Integer.toString(cap);
+        return Integer.toString(net.goui.cosmicdungeon.block.entity.SpawnerCap.resolve(false, cap));
     }
 
     private interface Row {

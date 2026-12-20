@@ -40,6 +40,10 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> CLASS_ATTUNEMENT =
             register("class_attunement", b -> b.persistent(Codec.STRING));
 
+    /** Class-chest use restriction, independent of legacy tier and Trace metadata. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> CHEST_CLASS =
+            register("chest_class", b -> b.persistent(Codec.STRING));
+
     /** Dungeon number for attuned class gear, stored as an integer (for example, d1 -> 1). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CLASS_ITEM_DUNGEON =
             register("class_item_dungeon", b -> b.persistent(Codec.INT));

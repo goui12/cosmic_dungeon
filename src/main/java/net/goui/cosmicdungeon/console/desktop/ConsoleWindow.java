@@ -16,8 +16,19 @@ final class ConsoleWindow {
     private static final Color INK = new Color(0xe1e7e5), GOLD=new Color(0xffd28c),
             BACKGROUND=new Color(0x10171c), PANEL=new Color(0x223239);
     static int history=2500;
+    // A one-letter color rule can otherwise create hundreds of styled runs on each line.
+    static int segmentBudget=25000;
+    private int segments;
     private final JFrame frame=new JFrame();
-    private final JTextArea log=new JTextArea();
+    private final JTextPane log=new JTextPane(){
+        @Override public boolean getScrollableTracksViewportWidth(){return true;}
+    };
+    private final Layout.Profile profile;
+    private final Runnable styleChanged;
+    private ConsoleSettings preferences;
+    private ConsoleText renderer;
+    private ConsoleText.Style defaults, local;
+    private List<ConsoleText.Rule> activeRules;
     private final JLabel title=new JLabel();
     private final Runnable changed;
     private final Set<Integer> expanded=new HashSet<>();
@@ -28,8 +39,11 @@ final class ConsoleWindow {
     final Layout layout;
     Feed.Mask mask;
 
-    ConsoleWindow(Layout l,Runnable changed,Consumer<ConsoleWindow> close,boolean restore) {
+    ConsoleWindow(Layout l,Runnable changed,Consumer<ConsoleWindow> close,boolean restore,
+                  Layout.Profile profile,Runnable styleChanged) {
+        this.profile=profile;this.styleChanged=styleChanged;
         layout=l;this.changed=changed;mask=Feed.Mask.of(l.filters);
+        stylesChanged();
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.setAutoRequestFocus(!restore);
         frame.addWindowListener(new WindowAdapter(){
@@ -50,12 +64,12 @@ final class ConsoleWindow {
         }));
         buttons.add(button("Clear",this::clear));
         var gear=button("\u2699",this::settings);
-        if(!gear.getFont().canDisplay('\u2699'))gear.setText("Filters");
-        gear.setToolTipText("Rename window and choose feeds");buttons.add(gear);
+        if(!gear.getFont().canDisplay('\u2699'))gear.setText("Settings");
+        gear.setToolTipText("Rename, choose feeds and style text");buttons.add(gear);
         top.add(title,BorderLayout.CENTER);top.add(buttons,BorderLayout.EAST);frame.add(top,BorderLayout.NORTH);
         log.setEditable(false);log.setBackground(BACKGROUND);log.setForeground(INK);
         log.setFont(new Font(Font.MONOSPACED,Font.PLAIN,13));
-        log.setLineWrap(true);log.setWrapStyleWord(true);log.setMargin(new Insets(7,8,7,8));
+        log.setMargin(new Insets(7,8,7,8));
         ((DefaultCaret)log.getCaret()).setUpdatePolicy(DefaultCaret.NEVER_UPDATE);
         frame.add(new JScrollPane(log),BorderLayout.CENTER);
         rename(l.name);
@@ -93,19 +107,53 @@ final class ConsoleWindow {
         title.setText(layout.name);frame.setTitle(layout.name+" — Cosmic Console");
     }
     void dispose(){frame.dispose();}
-    void clear(){log.setText("");}
+    void clear(){log.setText("");segments=0;}
     private void follow(){log.setCaretPosition(log.getDocument().getLength());}
     void append(String text){
-        log.append(text);
+        var root=log.getDocument().getDefaultRootElement();
+        int first=root.getElementCount()-1;
+        renderer.append(log.getStyledDocument(),text);
+        for(int i=first;i<root.getElementCount()-1;i++)segments+=root.getElement(i).getElementCount();
         trim();
         if(!paused)follow();
     }
     void trim(){
-        int excess=log.getLineCount()-history-1;
-        if(excess>0){
-            try{log.replaceRange("",0,log.getLineStartOffset(excess));}
-            catch(javax.swing.text.BadLocationException ignored){}
+        var doc=log.getStyledDocument();
+        var root=doc.getDefaultRootElement();
+        int excess=0;
+        while(excess<root.getElementCount()-1&&(excess<root.getElementCount()-history-1||segments>segmentBudget)){
+            segments-=root.getElement(excess++).getElementCount();
         }
+        if(excess>0){
+            try {doc.remove(0,root.getElement(excess).getStartOffset());}
+            catch(javax.swing.text.BadLocationException unexpected){throw new IllegalStateException(unexpected);}
+        }
+    }
+
+    void stylesChanged(){
+        var rules=ConsoleText.applicable(profile.rules,layout.id);
+        if(profile.global.equals(defaults)&&layout.style.equals(local)&&rules.equals(activeRules))return;
+        defaults=profile.global;local=layout.style;activeRules=rules;
+        renderer=new ConsoleText(defaults,local,rules,layout.id);
+        if(preferences!=null)preferences.refresh();
+        // Repaint existing lines only on an explicit change to this window's styling.
+        if(log.getDocument().getLength()==0)return;
+        String lines;
+        try {lines=log.getDocument().getText(0,log.getDocument().getLength());}
+        catch(javax.swing.text.BadLocationException unexpected){throw new IllegalStateException(unexpected);}
+        int mark=log.getCaret().getMark(),dot=log.getCaretPosition();
+        log.setStyledDocument(new javax.swing.text.DefaultStyledDocument());
+        segments=0;
+        // Rebuild in line-aligned batches so a newly added high-frequency rule stays bounded.
+        for(int offset=0;offset<lines.length();){
+            int newline=lines.indexOf('\n',Math.min(lines.length(),offset+8192));
+            int end=newline<0?lines.length():newline+1;
+            append(lines.substring(offset,end));
+            offset=end;
+        }
+        int removed=lines.length()-log.getDocument().getLength();
+        log.setCaretPosition(Math.max(0,mark-removed));log.moveCaretPosition(Math.max(0,dot-removed));
+        if(!paused&&dot==mark)follow();
     }
     private static JButton button(String name,Runnable run){
         var button=new JButton(name);button.setMargin(new Insets(3,7,3,7));button.addActionListener(e->run.run());return button;
@@ -131,15 +179,23 @@ final class ConsoleWindow {
             public void removeUpdate(DocumentEvent e){rebuild();}
             public void changedUpdate(DocumentEvent e){rebuild();}
         });
-        dialog.add(top,BorderLayout.NORTH);
+        var tabs=new JTabbedPane();dialog.add(tabs,BorderLayout.CENTER);
+        var feeds=new JPanel(new BorderLayout());feeds.add(top,BorderLayout.NORTH);
+        tabs.addTab("Feeds",feeds);
+        preferences=new ConsoleSettings(profile,layout,styleChanged);
+        tabs.addTab("Appearance",preferences.appearance());
+        tabs.addTab("Text Rules",preferences.rules());
         groups.setLayout(new BoxLayout(groups,BoxLayout.Y_AXIS));var scroller=new JScrollPane(groups);
-        scroller.getVerticalScrollBar().setUnitIncrement(20);dialog.add(scroller,BorderLayout.CENTER);
+        scroller.getVerticalScrollBar().setUnitIncrement(20);feeds.add(scroller,BorderLayout.CENTER);
         var bottom=new JPanel();
         bottom.add(button("All",()->set(List.of(Feed.values()),true)));
         bottom.add(button("None",()->set(List.of(Feed.values()),false)));
-        bottom.add(button("Done",()->{apply.doClick();dialog.setVisible(false);}));dialog.add(bottom,BorderLayout.SOUTH);
+        feeds.add(bottom,BorderLayout.SOUTH);
+        var done=new JPanel();
+        done.add(button("Done",()->{apply.doClick();dialog.setVisible(false);}));dialog.add(done,BorderLayout.SOUTH);
         expanded.add(0);rebuild();
-        dialog.setSize(410,Math.min(600,frame.getGraphicsConfiguration().getBounds().height-70));
+        dialog.setMinimumSize(new Dimension(440,360));
+        dialog.setSize(520,Math.min(600,frame.getGraphicsConfiguration().getBounds().height-70));
         dialog.setLocationRelativeTo(frame);dialog.setVisible(true);
     }
     private void rebuild(){

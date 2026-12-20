@@ -45,6 +45,19 @@ public final class DoorLockHandler {
         DoorLockData.LockInfo info = data.getLock(level, pos);
         if (info == null) return; // not locked
 
+        // Inspecting a build must not spend a matching key or change lock ownership.
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
+                && DoorRedstoneBlocker.testing(player)) {
+            if (event.getHand() == InteractionHand.MAIN_HAND) {
+                BlockState lower = level.getBlockState(pos);
+                if (lower.getBlock() instanceof DoorBlock door)
+                    door.setOpen(player, level, lower, pos, !lower.getValue(DoorBlock.OPEN));
+            }
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
+
         // Check both hands for a matching key
         UUID need = info.lockId;
         InteractionHand matchingHand = null;

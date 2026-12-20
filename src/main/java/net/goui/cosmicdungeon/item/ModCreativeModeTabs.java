@@ -35,6 +35,7 @@ public class ModCreativeModeTabs {
                                 output.accept(ModItems.BROODING_FORK);
                                 output.accept(ModItems.REGION_WAND);
                                 output.accept(ModItems.POTION_OF_COMPANIONSHIP);
+                                output.accept(ModItems.SCROLL);
                                 output.accept(ModItems.RAW_FARROWS_CHOP);
                                 output.accept(ModItems.FARROWS_CHOP);
                                 output.accept(ModBlocks.CLASS_SELECTOR_BLOCK);
