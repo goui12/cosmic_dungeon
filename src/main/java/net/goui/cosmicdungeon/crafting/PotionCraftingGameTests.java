@@ -219,6 +219,9 @@ public final class PotionCraftingGameTests {
             var p = f.p(0);
             var menu = p.inventoryMenu;
             var inventory = p.getInventory();
+            for (int i = net.goui.cosmicdungeon.inventory.BrewingFuelSlot.INVENTORY_INDEX; i < inventory.getContainerSize(); i++)
+                f.check(inventory.getItem(i) == ItemStack.EMPTY, "Every brewing slot starts empty before clearing or loading inventory");
+            f.check(inventory.isEmpty(), "Fresh player inventory can be inspected before first load");
             var slots = menu.slots.stream().filter(BrewingPouchSlot.class::isInstance).map(BrewingPouchSlot.class::cast).toList();
             f.check(slots.size() == BrewingPouchSlot.SIZE, "Exactly one pouch of native slots");
             for (String role : List.of("venefex", "theurgist")) {

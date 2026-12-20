@@ -23,10 +23,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Inventory.class)
 public abstract class CosmeticHatInventoryMixin {
     @Shadow @Final public Player player;
-    @Unique private ItemStack cosmicdungeon$fuel = ItemStack.EMPTY;
+    @Unique private ItemStack cosmicdungeon$fuel;
+    @Unique private net.minecraft.core.NonNullList<ItemStack> cosmicdungeon$pouch;
 
-    @Unique private final net.minecraft.core.NonNullList<ItemStack> cosmicdungeon$pouch =
-            net.minecraft.core.NonNullList.withSize(BrewingPouchSlot.SIZE, ItemStack.EMPTY);
+    // Fresh players can be inspected or saved before Inventory.load or clearContent.
+    // Initialize both fields explicitly in the transformed Inventory constructor.
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void cosmicdungeon$initBrewingStorage(CallbackInfo state) {
+        cosmicdungeon$fuel = ItemStack.EMPTY;
+        cosmicdungeon$pouch = net.minecraft.core.NonNullList.withSize(BrewingPouchSlot.SIZE, ItemStack.EMPTY);
+    }
 
     @Unique private boolean cosmicdungeon$extra(int index) {
         return index == CosmeticHat.INVENTORY_INDEX || index == BrewingFuelSlot.INVENTORY_INDEX || BrewingPouchSlot.contains(index);
