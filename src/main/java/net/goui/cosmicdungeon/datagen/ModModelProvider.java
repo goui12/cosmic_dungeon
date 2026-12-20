@@ -82,6 +82,7 @@ public class ModModelProvider extends ModelProvider {
         pottedCrossPlant(blockModels, itemModels, ModBlocks.POTTED_BLOOM_OF_ELEGY.get());
 
         // ===== Flat/simple items =====
+        registerExternalItem(itemModels, ModItems.SCROLL.get(), ResourceLocation.withDefaultNamespace("item/paper"));
         registerExternalItem(itemModels, ModItems.POTION_OF_COMPANIONSHIP.get(), ResourceLocation.withDefaultNamespace("item/potion"));
         FLAT.accept(ModItems.BARNACLED_PEARL.get());
         FLAT.accept(ModItems.LEATHER_PATCH.get());

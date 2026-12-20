@@ -39,6 +39,10 @@ public final class ModNetworkClient {
 
     private ModNetworkClient() {}
 
+    public static void onScroll(net.goui.cosmicdungeon.scroll.ScrollPayloads.Open payload) {
+        net.goui.cosmicdungeon.scroll.client.ScrollScreen.open(payload);
+    }
+
     public static void onDeveloperView(net.goui.cosmicdungeon.network.DeveloperViewPayload payload) {
         net.goui.cosmicdungeon.client.developer.DeveloperViewClient.accept(payload);
     }

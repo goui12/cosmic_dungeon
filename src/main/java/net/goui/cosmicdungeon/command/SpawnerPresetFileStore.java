@@ -63,7 +63,7 @@ public final class SpawnerPresetFileStore {
             for(String key:source.keySet())if(!TRANSIENT.contains(key))out.put(key,source.get(key).copy());
             out.putBoolean("BossHasSpawned",false);out.putInt("Delay",out.getIntOr("MinSpawnDelay",200));
             out.remove(FILE_METADATA);if(!metadata.isEmpty())out.putString(FILE_METADATA,GSON.toJson(metadata));
-            if (out.getBooleanOr("BossOneShot", false)) out.putInt("SpawnerMobCap", 1);
+            SpawnerCap.normalize(out);
             CosmicSpawnDataRules.detach(out);
             return out;
         }
@@ -81,7 +81,7 @@ public final class SpawnerPresetFileStore {
         String extras=saved.getStringOr(FILE_METADATA,"");
         if(!extras.isBlank())JsonParser.parseString(extras).getAsJsonObject().entrySet().forEach(e->{if(!FILE_KEYS.contains(e.getKey()))root.add(e.getKey(),e.getValue().deepCopy());});
         var config=saved.copy();for(String key:TRANSIENT)config.remove(key);
-        if (config.getBooleanOr("BossOneShot", false)) config.putInt("SpawnerMobCap", 1);
+        SpawnerCap.normalize(config);
         CosmicSpawnDataRules.detach(config);
         root.addProperty("format","cosmicdungeon_spawner_preset");root.addProperty("formatVersion",FORMAT_VERSION);
         root.addProperty("blockEntitySnbt",config.toString());
@@ -130,6 +130,7 @@ public final class SpawnerPresetFileStore {
                     config.put("SpawnerPreset",CompoundTag.CODEC.parse(JsonOps.INSTANCE,root.get("spawnerPresetNbt")).getOrThrow());
             }
             validate(config);
+            SpawnerCap.normalize(config);
             var extras=root.deepCopy();for(String key:FILE_KEYS)extras.remove(key);
             return new LoadedPreset(config,complete,extras);
         }catch(IllegalArgumentException ex){throw ex;}
@@ -144,7 +145,7 @@ public final class SpawnerPresetFileStore {
             throw new IllegalArgumentException("Unknown preset entity.");
         if (!SpawnerMobScale.valid(SpawnerMobScale.read(config))) throw new IllegalArgumentException(SpawnerMobScale.ERROR);
         int min=config.getIntOr("MinSpawnDelay",200),max=config.getIntOr("MaxSpawnDelay",800),cap=config.getIntOr("SpawnerMobCap",0);
-        if(min<1||max<min||max>32767||cap<0||cap>32767)throw new IllegalArgumentException("Invalid preset spawn limits.");
+        if(min<1||max<min||max>32767||cap<0)throw new IllegalArgumentException("Invalid preset spawn limits.");
         String problem = SpawnerSaveShape.problem(config);
         if (!problem.isEmpty()) throw new IllegalArgumentException("Unsupported or malformed " + problem + " is read-only.");
         for(String key:List.of("SpawnCount","MaxNearbyEntities","SpawnRange"))

@@ -28,7 +28,12 @@ final class SpawnerLootRuleScreen extends SpawnerEditorChildScreen {
         panel = SpawnerEditorLayout.fit(width, height);
         int x = x(), y = panel.y() + 30, half = (w() - 8) / 2;
         itemButton = button("     " + font.plainSubstrByWidth(stack().getHoverName().getString(), w() - 32), x, y, w(),
-                () -> minecraft.setScreen(new SpawnerLootItemScreen(owner, this, selected -> { if (!selected.equals(item)) template = new net.minecraft.nbt.CompoundTag(); item = selected; })),
+                () -> minecraft.setScreen(new SpawnerLootItemScreen(owner, this, selected -> {
+                    var replacement = SpawnerLootChoices.select(new Rule(id, item, 1, 1, kind, template),
+                            selected, minecraft.level.registryAccess());
+                    item = replacement.itemId();
+                    template = replacement.template();
+                })),
                 "Choose the item for this row. No inventory items are granted.");
         itemButton.setTooltip(null); // Preserve the native item tooltip instead of a competing widget tooltip.
         field(x, y + 64, half, chance, "Drop chance (percent 0–100)", value -> chance = value);

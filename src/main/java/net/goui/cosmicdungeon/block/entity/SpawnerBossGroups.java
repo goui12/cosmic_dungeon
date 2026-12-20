@@ -59,7 +59,7 @@ public final class SpawnerBossGroups extends SavedData {
     static boolean active(ResourceKey<Level> dimension, int slot, DungeonRunState state) {
         return state == DungeonRunState.ACTIVE && DungeonInstanceSlots.slotOf(dimension).filter(id -> id == slot).isPresent();
     }
-    static boolean activeRun(ServerLevel level) {
+    public static boolean activeRun(ServerLevel level) {
         return DungeonRunRegistryData.get(level.getServer()).findRunForInstanceDimension(level.dimension())
                 .filter(run -> active(level.dimension(), run.instanceSlot(), run.stateEnum())).isPresent();
     }

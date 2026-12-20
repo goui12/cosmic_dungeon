@@ -8,7 +8,7 @@
 
 The stored class determines access to guarded equipment. Explicit stack attunement takes precedence over intrinsic item rules. Dungeon, tier and Trace labels describe progression or value. The Satchel of Samples has an intrinsic Metalmancer restriction even without those labels. Players can still place class banners for Plant Flags.
 
-Class access and item ownership are separate. Eligible acquisition binds attuned equipment to its owner. Dropping it does not transfer ownership. [Trading](../Trading/Trading_Guide.md) permits potions, even ones the receiving class cannot craft, but rejects explicitly class-attuned non-potions. See [vendor rules](../Vendor.md) and [currency](../Economy/Economy_and_Currency.md) for valuation.
+A class chest labels equipment, ammo and potions with its class. An existing valid restriction stays with the item. Shared brewing and repair ingredients stay shareable. Check the colored uppercase footer before equipping, shooting, drinking or throwing an item. A class label never binds the item to its first recipient. Use [Trading](../Trading/Trading_Guide.md) to hand it to someone else. Player drops and personal class chests retain their separate protections. See [vendor rules](../Vendor.md) and [currency](../Economy/Economy_and_Currency.md) for valuation.
 
 ## Dragoon anvil access
 

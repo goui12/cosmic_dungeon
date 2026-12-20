@@ -40,7 +40,7 @@ public final class PotionPaletteComponent {
     private static void fill(GuiGraphics g, Rect rect, int color) {
         if (rect.width() > 0 && rect.height() > 0) g.fill(rect.x(), rect.y(), rect.right(), rect.bottom(), color);
     }
-    private static void bevel(GuiGraphics g, Rect r, int face, int top, int bottom) {
+    static void bevel(GuiGraphics g, Rect r, int face, int top, int bottom) {
         if (r.width() < 2 || r.height() < 2) return;
         fill(g, r, bottom);
         g.fill(r.x(), r.y(), r.right() - 1, r.bottom() - 1, top);
@@ -76,7 +76,7 @@ public final class PotionPaletteComponent {
             add(lines, "Click to brew onto your cursor. Shift-click to brew into your inventory.", ChatFormatting.YELLOW);
         return lines;
     }
-    private static void label(GuiGraphics g, Font font, String text, int x, int y, int width, float scale, int color) {
+    static void label(GuiGraphics g, Font font, String text, int x, int y, int width, float scale, int color) {
         if (width <= 0) return;
         g.pose().pushMatrix();
         g.pose().translate(x, y);

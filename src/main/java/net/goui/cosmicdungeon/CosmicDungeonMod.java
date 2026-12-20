@@ -76,6 +76,7 @@ public class CosmicDungeonMod {
 
         ModCreativeModeTabs.register(modEventBus);
         ModItems.register(modEventBus);
+        net.goui.cosmicdungeon.door.InstanceDoors.register(modEventBus);
         ModMobEffects.register(modEventBus);
         net.goui.cosmicdungeon.potion.ModPotions.register(modEventBus);
         ModDataComponents.register(modEventBus);

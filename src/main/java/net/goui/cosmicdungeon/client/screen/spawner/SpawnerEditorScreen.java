@@ -241,27 +241,22 @@ public final class SpawnerEditorScreen extends Screen {
         for (Slot slot : Slot.values()) {
             int column = slot.ordinal() % 2, row = slot.ordinal() / 2;
             String label = "     " + slotName(slot);
-            boolean armor = slot.equipmentSlot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR;
-            int addWidth = armor ? Math.min(64, w / 2) : 0;
+            int addWidth = Math.min(64, w / 2);
             Button button = addRenderableWidget(Button.builder(Component.literal(label), b -> {
                 equipmentEditor = new SpawnerEquipmentScreen(this, slot, originalEquipment(slot), held, state.equipment().get(slot));
                 minecraft.setScreen(equipmentEditor);
             }).bounds(x + column * (w + 8), y + row * 24, w - addWidth, 20).build());
-            if (armor) {
-                var stack = draftEquipment(slot);
-                var add = addRenderableWidget(Button.builder(Component.literal("Add drop"), b -> {
-                    var loot = new SpawnerLootState(lootSnapshot, state.loot());
-                    var rule = new SpawnerLootDraft.Rule(SpawnerLootState.newId(), BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
-                            1f, Math.min(64,stack.getCount()), net.goui.cosmicdungeon.block.entity.CosmicSpawnerPreset.IntrinsicDropRule.Kind.CUSTOM_ADDITION,
-                            net.goui.cosmicdungeon.block.entity.SpawnerLootStack.encode(stack,minecraft.level.registryAccess()));
-                    minecraft.setScreen(new SpawnerLootRuleScreen(this,this,rule,edited -> {
-                        if (loot.save(edited)) saveLoot(loot.draft());
-                    }, () -> {}));
-                }).bounds(x + column * (w + 8) + w - addWidth + 2,y + row * 24,addWidth - 2,20).build());
-                int ruleCount = state.loot().replaceRules() ? state.loot().rules().size() : lootSnapshot.rules().size();
-                if (stack.isEmpty() || ruleCount >= SpawnerLootDraft.MAX_RULES) unavailableDrops.add(add);
-                add.setTooltip(Tooltip.create(Component.literal("Copy this exact armor item into a drop row and edit its chance and count.")));
-            }
+            var stack = draftEquipment(slot);
+            var add = addRenderableWidget(Button.builder(Component.literal("Add Drop"), b -> {
+                var loot = new SpawnerLootState(lootSnapshot, state.loot());
+                var rule = SpawnerLootChoices.fromEquipment(stack, minecraft.level.registryAccess());
+                minecraft.setScreen(new SpawnerLootRuleScreen(this,this,rule,edited -> {
+                    if (loot.save(edited)) saveLoot(loot.draft());
+                }, () -> {}));
+            }).bounds(x + column * (w + 8) + w - addWidth + 2,y + row * 24,addWidth - 2,20).build());
+            int ruleCount = state.loot().replaceRules() ? state.loot().rules().size() : lootSnapshot.rules().size();
+            if (stack.isEmpty() || ruleCount >= SpawnerLootDraft.MAX_RULES) unavailableDrops.add(add);
+            add.setTooltip(Tooltip.create(Component.literal("Copy this exact item into a drop row and edit its chance and count.")));
             equipmentButtons.add(new EquipmentButton(button, slot));
         }
     }
@@ -271,7 +266,7 @@ public final class SpawnerEditorScreen extends Screen {
                 "Size of newly spawned mobs, from 0.0625 to 4. Enter 0.5 for half size or 1 for the authored size.");
         captions.add(new Caption("Living mob cap", x + w + 10, y));
         field(x + w + 10, y + 12, w, state.cap(), state.boss() ? "A boss group takes one slot. Disable boss mode to edit."
-                : "Living mobs from this block only. Zero means unlimited.", 10, state::cap).setEditable(!state.boss());
+                : "Living mobs from this block only. Zero uses the maximum of 10.", 10, state::cap).setEditable(!state.boss());
         number("Min delay (ticks)", x, y + 40, w, state.minDelay(), state::minDelay,
                 "Lower bound of the spawn delay in ticks. Twenty ticks is one second.");
         number("Max delay (ticks)", x + w + 10, y + 40, w, state.maxDelay(), state::maxDelay,

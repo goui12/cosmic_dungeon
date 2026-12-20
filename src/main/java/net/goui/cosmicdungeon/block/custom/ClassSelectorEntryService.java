@@ -213,6 +213,7 @@ public final class ClassSelectorEntryService {
             }
 
             if (!validRoster.getAsBoolean()) return false;
+            net.goui.cosmicdungeon.door.InstanceDoors.pasted(dungeonLevel);
             finalParty.forEach(ServerPlayer::closeContainer);
             long registrationStart=net.goui.cosmicdungeon.dungeon.DungeonStartupTiming.start();
             String err;

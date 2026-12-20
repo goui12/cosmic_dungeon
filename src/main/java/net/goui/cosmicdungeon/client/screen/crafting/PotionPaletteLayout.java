@@ -16,6 +16,11 @@ public record PotionPaletteLayout(Rect panel, Rect fuel, Rect fuelSlot, List<Rec
     }
     public static PotionPaletteLayout of(int width, int height, int left, int top, int inventoryWidth,
                                         int count, int offset, int maxMaterials) {
+        return of(width, height, left, top, inventoryWidth, count, offset, maxMaterials, false);
+    }
+    public static PotionPaletteLayout of(int width, int height, int left, int top, int inventoryWidth,
+                                        int count, int offset, int maxMaterials, boolean withPouch) {
+        int header = HEADER + (withPouch ? 50 : 0);
         int sw = Math.max(1, width), sh = Math.max(1, height);
         int x = Math.clamp(left + inventoryWidth + 3, 0, sw);
         int w = Math.min(212, Math.max(0, sw - x - 3));
@@ -24,12 +29,12 @@ public record PotionPaletteLayout(Rect panel, Rect fuel, Rect fuelSlot, List<Rec
         int tileWidth = Math.max(0, w - 12);
         int ingredientRows = Math.ceilDiv(maxMaterials, columns(tileWidth));
         int row = nameBottom(tileWidth) + 5 + Math.max(11, ingredientRows * CELL + (inline(tileWidth) ? 0 : 10));
-        int capacity = Math.max(0, (h - HEADER - 3) / row);
+        int capacity = Math.max(0, (h - header - 3) / row);
         int shown = Math.min(Math.max(0, count), capacity);
         int max = Math.max(0, count - shown), first = Math.clamp(offset, 0, max);
         var rows = new ArrayList<Rect>();
-        for (int i = 0; i < shown; i++) rows.add(new Rect(x + 3, y + HEADER + i * row, tileWidth, row - 2));
-        var track = new Rect(x + Math.max(0, w - 7), y + HEADER, Math.min(4, w), Math.max(0, shown * row - 2));
+        for (int i = 0; i < shown; i++) rows.add(new Rect(x + 3, y + header + i * row, tileWidth, row - 2));
+        var track = new Rect(x + Math.max(0, w - 7), y + header, Math.min(4, w), Math.max(0, shown * row - 2));
         int thumbH = max == 0 ? track.height() : Math.min(track.height(), Math.max(10, track.height() * shown / Math.max(1, count)));
         int travel = track.height() - thumbH;
         var thumb = new Rect(track.x(), track.y() + (max == 0 ? 0 : first * travel / max), track.width(), thumbH);

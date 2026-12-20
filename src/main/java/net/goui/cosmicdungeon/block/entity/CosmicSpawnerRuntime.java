@@ -94,7 +94,7 @@ final class CosmicSpawnerRuntime {
             boolean boss = owner.isBossOneShot();
             int cost = boss ? 1 : (int) members.stream().filter(Entity::isAlive).count();
             int cap = owner.getSpawnerMobCap();
-            if ((cap > 0 && !fitsCap(cap, CosmicSpawnerEntities.count(level, owner.oneShotSpawnTag()), cost))
+            if ((!fitsCap(cap, CosmicSpawnerEntities.count(level, owner.oneShotSpawnTag()), cost))
                     || (boss && !SpawnerBossGroups.maySpawn(level, owner))) {
                 if (spawned) delay(owner, spawner, level, pos);
                 else owner.deferPlacement(level.getGameTime());
@@ -125,7 +125,7 @@ final class CosmicSpawnerRuntime {
         else owner.deferPlacement(level.getGameTime());
     }
     static boolean fitsCap(int cap, int existing, int incoming) {
-        return cap <= 0 || (long) existing + incoming <= cap;
+        return (long) existing + incoming <= SpawnerCap.resolve(false, cap);
     }
     private static void delay(CosmicSpawnerBlockEntity owner, BaseSpawner spawner, ServerLevel level, BlockPos pos) {
         var before = owner.currentSpawnData();

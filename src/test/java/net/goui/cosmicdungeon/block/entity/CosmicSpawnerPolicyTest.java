@@ -127,7 +127,19 @@ class CosmicSpawnerPolicyTest {
         assertFalse(CosmicSpawnerAwareness.detects(4,false,true));
         assertFalse(CosmicSpawnerAwareness.detects(4,true,false));
     }
-    @Test void legacyNearbyNumbersRoundTripWithoutLimitingUnlimitedSpawns() {
+    @Test void normalizeOldCapsBeforeFirstSpawnAndOnSave() {
+        for (int cap : new int[]{0,1,7,10,11,25,Integer.MAX_VALUE}) {
+            var saved = spawner().saveWithoutMetadata(lookup());
+            saved.putInt("SpawnerMobCap", cap);
+            var restored = spawner();
+            load(restored, saved);
+            int expected = cap == 0 || cap > 10 ? 10 : cap;
+            assertEquals(expected, restored.getSpawnerMobCap());
+            assertEquals(expected, restored.saveWithoutMetadata(lookup()).getIntOr("SpawnerMobCap", -1));
+        }
+    }
+
+    @Test void legacyNearbyNumbersRoundTripIndependentlyOfTenMobLimit() {
         var saved = spawner().saveWithoutMetadata(lookup());
         saved.remove(CosmicSpawnerBlockEntity.DATA_VERSION_KEY);
         saved.putInt("SpawnerMobCap", 0);
@@ -139,7 +151,8 @@ class CosmicSpawnerPolicyTest {
         load(restored, be.saveWithoutMetadata(lookup()));
         assertEquals(6, restored.getSpawnerMaxNearbyEntities());
         assertEquals(9, restored.getSpawnerSpawnRange());
-        assertTrue(CosmicSpawnerRuntime.fitsCap(restored.getSpawnerMobCap(), 1000, 4));
+        assertEquals(10, restored.getSpawnerMobCap());
+        assertFalse(CosmicSpawnerRuntime.fitsCap(restored.getSpawnerMobCap(), 1000, 4));
         restored.setSpawnerMaxNearbyEntities(0);
         assertTrue(CosmicSpawnerRuntime.fitsCap(restored.getSpawnerMobCap(), 0, 4));
         restored.setSpawnerMobCap(5);
@@ -222,7 +235,10 @@ class CosmicSpawnerPolicyTest {
         assertTrue(CosmicSpawnerRuntime.fitsCap(5,3,2));
         assertFalse(CosmicSpawnerRuntime.fitsCap(5,4,2));
         assertFalse(CosmicSpawnerRuntime.fitsCap(5,5,1));
-        assertTrue(CosmicSpawnerRuntime.fitsCap(0,500,4));
+        assertFalse(CosmicSpawnerRuntime.fitsCap(0,500,4));
+        assertTrue(CosmicSpawnerRuntime.fitsCap(0,9,1));
+        assertFalse(CosmicSpawnerRuntime.fitsCap(0,9,2));
+        assertFalse(CosmicSpawnerRuntime.fitsCap(25,10,1));
         assertFalse(CosmicSpawnerRuntime.fitsCap(Integer.MAX_VALUE,Integer.MAX_VALUE,1));
     }
     @Test void freshAwarenessIsIndependentAndSurvivesNativeNbtCopy() {

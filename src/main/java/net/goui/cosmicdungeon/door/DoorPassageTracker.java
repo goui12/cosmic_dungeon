@@ -59,6 +59,7 @@ public final class DoorPassageTracker {
 
                 BlockPos inside = findOpenDoorBaseIntersecting(level, p);
                 if (inside != null) {
+                    if (DoorLockData.get(level).getLock(level, inside) != null && DoorRedstoneBlocker.testing(p)) continue;
                     Entry prev = RECENT.get(p.getUUID());
                     if (prev == null || !prev.dimensionId().equals(dimId) || !prev.lowerDoorPos().equals(inside)) {
                         DoorPassageData data = DoorPassageData.get(level);

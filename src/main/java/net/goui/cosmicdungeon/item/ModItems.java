@@ -70,6 +70,8 @@ public class ModItems {
     public static final DeferredItem<Item> ATTUNEMENT_CROWN = ITEMS.registerSimpleItem("attunement_crown");
     public static final DeferredItem<Item> ATTUNEMENT_ANCHOR = ITEMS.registerSimpleItem("attunement_anchor");
 
+    public static final DeferredItem<net.goui.cosmicdungeon.scroll.ScrollItem> SCROLL =
+            ITEMS.registerItem("scroll", net.goui.cosmicdungeon.scroll.ScrollItem::new);
     public static final DeferredItem<PotionOfCompanionshipItem> POTION_OF_COMPANIONSHIP =
             ITEMS.registerItem("potion_of_companionship", PotionOfCompanionshipItem::new);
 

@@ -28,6 +28,7 @@ public final class PotionCraftClient {
     private static String role = "";
     private static PotionFavorites favorites;
     private static BrewingFuelSlot fuelSlot;
+    private static BrewingPouchPanel pouch;
     private static Frame frame;
     private record Frame(PotionPaletteLayout geometry, List<Entry> entries, long run, long revision) {}
 
@@ -65,6 +66,7 @@ public final class PotionCraftClient {
             STATE.favorites(favorites.keys());
             fuelSlot = screen.getMenu().slots.stream().filter(BrewingFuelSlot.class::isInstance)
                     .map(BrewingFuelSlot.class::cast).findFirst().orElse(null);
+            pouch = new BrewingPouchPanel(screen.getMenu(), id);
             var flags = mc.level.enabledFeatures();
             if (catalog == null || !flags.equals(catalogFlags)) {
                 catalog = PotionRecipeCatalog.classRecipes(flags); catalogFlags = flags;
@@ -82,12 +84,12 @@ public final class PotionCraftClient {
         return STATE.ensureOpen();
     }
     private static void resetScreen() {
-        screen = null; role = ""; fuelSlot = null; favorites = null; frame = null;
+        screen = null; role = ""; fuelSlot = null; pouch = null; favorites = null; frame = null;
         pressedButtons = retryTicks = 0; scrollGrab = -1;
     }
     private static void close() { STATE.close(); resetScreen(); }
     private static PotionPaletteLayout layout() {
-        var geometry = PotionPaletteLayout.of(screen.width, screen.height, screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), STATE.entries().size(), STATE.first(), STATE.maxMaterials());
+        var geometry = PotionPaletteLayout.of(screen.width, screen.height, screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), STATE.entries().size(), STATE.first(), STATE.maxMaterials(), true);
         STATE.first(geometry.first()); return geometry;
     }
     public static boolean inputCaptured(Screen candidate) { return candidate == screen && pressedButtons != 0; }
@@ -102,6 +104,7 @@ public final class PotionCraftClient {
         boolean suppressTooltip = dragging(screen) || scrollGrab >= 0 || !screen.getMenu().getCarried().isEmpty();
         var fuel = fuelSlot != null && fuelSlot.isActive() ? fuelSlot.getItem() : ItemStack.EMPTY;
         PotionPaletteComponent.draw(graphics, geometry, STATE, role, fuel, suppressTooltip ? -1 : mx, suppressTooltip ? -1 : my);
+        pouch.draw(graphics, geometry.panel(), suppressTooltip ? -1 : mx, suppressTooltip ? -1 : my);
         frame = new Frame(geometry, STATE.entries(), STATE.view().run(), STATE.view().revision());
         screen.renderCarriedItem(graphics, mx, my);
     }
@@ -115,6 +118,14 @@ public final class PotionCraftClient {
         double x = event.getMouseX(), y = event.getMouseY();
         var geometry = layout();
         var mc = Minecraft.getInstance();
+        if (pouch.contains(geometry.panel(), x, y)) {
+            if ((button == 0 || button == 1) && mc.gameMode != null) {
+                var slot = pouch.press(geometry.panel(), x, y);
+                if (slot != null && slot.isActive()) mc.gameMode.handleInventoryMouseClick(screen.getMenu().containerId,
+                        slot.index, button, mc.hasShiftDown() ? ClickType.QUICK_MOVE : ClickType.PICKUP, mc.player);
+            }
+            return;
+        }
         if (geometry.fuelSlot().contains(x, y)) {
             if ((button == 0 || button == 1) && fuelSlot != null && fuelSlot.isActive() && mc.gameMode != null) {
                 ClickType type = mc.hasShiftDown() ? ClickType.QUICK_MOVE : ClickType.PICKUP;
@@ -170,8 +181,12 @@ public final class PotionCraftClient {
     public static void scroll(ScreenEvent.MouseScrolled.Pre event) {
         if (!ownsInput(event.getScreen(), event.getMouseX(), event.getMouseY())) return;
         event.setCanceled(true);
-        if (!dragging(screen) && event.getScrollDeltaY() != 0)
-            STATE.first(Math.clamp(STATE.first() + (event.getScrollDeltaY() > 0 ? -1 : 1), 0, layout().maxFirst()));
+        if (!dragging(screen) && event.getScrollDeltaY() != 0) {
+            int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
+            var geometry = layout();
+            if (pouch.contains(geometry.panel(), event.getMouseX(), event.getMouseY())) pouch.scroll(geometry.panel(), delta);
+            else STATE.first(Math.clamp(STATE.first() + delta, 0, geometry.maxFirst()));
+        }
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (screen != null && Minecraft.getInstance().screen != screen) { close(); return; }

@@ -31,7 +31,7 @@ public final class ModNetwork {
     private ModNetwork() {}
 
     public static void registerPayloadHandlers(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("47");
+        final PayloadRegistrar registrar = event.registrar("48");
         registrar.playToClient(DeveloperViewPayload.TYPE, DeveloperViewPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientNetworkDispatch.dispatch("onDeveloperView", payload)));
         registrar.playToClient(QuestAcceptedPayload.TYPE, QuestAcceptedPayload.CODEC,
@@ -101,6 +101,7 @@ public final class ModNetwork {
          * RF (central registration; feature-local packet definitions)
          * ===================================================================================== */
         RfNet.register(registrar);
+        net.goui.cosmicdungeon.scroll.ScrollPayloads.register(registrar);
 
         /* ===================== SHAKE ===================== */
 

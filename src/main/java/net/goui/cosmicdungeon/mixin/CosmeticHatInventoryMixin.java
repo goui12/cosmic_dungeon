@@ -1,4 +1,6 @@
 package net.goui.cosmicdungeon.mixin;
+import net.goui.cosmicdungeon.inventory.BrewingPouchSlot;
+
 
 import net.goui.cosmicdungeon.inventory.CosmeticHat;
 import net.goui.cosmicdungeon.inventory.BrewingFuelSlot;
@@ -23,22 +25,27 @@ public abstract class CosmeticHatInventoryMixin {
     @Shadow @Final public Player player;
     @Unique private ItemStack cosmicdungeon$fuel = ItemStack.EMPTY;
 
+    @Unique private final net.minecraft.core.NonNullList<ItemStack> cosmicdungeon$pouch =
+            net.minecraft.core.NonNullList.withSize(BrewingPouchSlot.SIZE, ItemStack.EMPTY);
+
     @Unique private boolean cosmicdungeon$extra(int index) {
-        return index == CosmeticHat.INVENTORY_INDEX || index == BrewingFuelSlot.INVENTORY_INDEX;
+        return index == CosmeticHat.INVENTORY_INDEX || index == BrewingFuelSlot.INVENTORY_INDEX || BrewingPouchSlot.contains(index);
     }
 
     @Unique private ItemStack cosmicdungeon$read(int index) {
+        if (BrewingPouchSlot.contains(index)) return cosmicdungeon$pouch.get(index - BrewingPouchSlot.FIRST);
         return index == CosmeticHat.INVENTORY_INDEX ? CosmeticHat.get(player) : cosmicdungeon$fuel;
     }
 
     @Unique private void cosmicdungeon$write(int index, ItemStack stack) {
         if (index == CosmeticHat.INVENTORY_INDEX) CosmeticHat.store(player, stack);
+        else if (BrewingPouchSlot.contains(index)) cosmicdungeon$pouch.set(index - BrewingPouchSlot.FIRST, stack);
         else cosmicdungeon$fuel = stack;
     }
 
     @Inject(method = "getContainerSize", at = @At("RETURN"), cancellable = true)
     private void cosmicdungeon$hatSize(CallbackInfoReturnable<Integer> state) {
-        state.setReturnValue(state.getReturnValueI() + 2);
+        state.setReturnValue(state.getReturnValueI() + 2 + BrewingPouchSlot.SIZE);
     }
 
     @Inject(method = "getItem", at = @At("HEAD"), cancellable = true)
@@ -72,21 +79,32 @@ public abstract class CosmeticHatInventoryMixin {
     private void cosmicdungeon$removeHatReference(ItemStack stack, CallbackInfo state) {
         if (!stack.isEmpty() && CosmeticHat.get(player) == stack) CosmeticHat.store(player, ItemStack.EMPTY);
         if (cosmicdungeon$fuel == stack) cosmicdungeon$fuel = ItemStack.EMPTY;
+        if (!stack.isEmpty()) for (int i = 0; i < BrewingPouchSlot.SIZE; i++)
+            if (cosmicdungeon$pouch.get(i) == stack) cosmicdungeon$pouch.set(i, ItemStack.EMPTY);
     }
 
     @Inject(method = "isEmpty", at = @At("RETURN"), cancellable = true)
     private void cosmicdungeon$hasHat(CallbackInfoReturnable<Boolean> state) {
-        if (state.getReturnValueZ() && (!CosmeticHat.get(player).isEmpty() || !cosmicdungeon$fuel.isEmpty())) state.setReturnValue(false);
+        if (state.getReturnValueZ() && (!CosmeticHat.get(player).isEmpty() || !cosmicdungeon$fuel.isEmpty()
+                || cosmicdungeon$pouch.stream().anyMatch(item -> !item.isEmpty()))) state.setReturnValue(false);
     }
 
     @Inject(method = "clearContent", at = @At("TAIL"))
     private void cosmicdungeon$clearHat(CallbackInfo state) {
         cosmicdungeon$fuel = ItemStack.EMPTY;
+        cosmicdungeon$pouch.clear();
         CosmeticHat.store(player, ItemStack.EMPTY);
     }
 
     @Inject(method = "dropAll", at = @At("TAIL"))
     private void cosmicdungeon$dropHat(CallbackInfo state) {
+        for (int i = 0; i < BrewingPouchSlot.SIZE; i++) {
+            var item = cosmicdungeon$pouch.get(i);
+            if (!item.isEmpty()) {
+                player.drop(item, true, false);
+                cosmicdungeon$pouch.set(i, ItemStack.EMPTY);
+            }
+        }
         if (!cosmicdungeon$fuel.isEmpty()) {
             player.drop(cosmicdungeon$fuel, true, false);
             cosmicdungeon$fuel = ItemStack.EMPTY;
@@ -102,6 +120,10 @@ public abstract class CosmeticHatInventoryMixin {
     private void cosmicdungeon$saveHat(ValueOutput.TypedOutputList<ItemStackWithSlot> output, CallbackInfo state) {
         var hat = CosmeticHat.get(player);
         if (!cosmicdungeon$fuel.isEmpty()) output.add(new ItemStackWithSlot(BrewingFuelSlot.INVENTORY_INDEX, cosmicdungeon$fuel));
+        for (int i = 0; i < BrewingPouchSlot.SIZE; i++) {
+            var item = cosmicdungeon$pouch.get(i);
+            if (!item.isEmpty()) output.add(new ItemStackWithSlot(BrewingPouchSlot.FIRST + i, item));
+        }
         if (!hat.isEmpty()) output.add(new ItemStackWithSlot(CosmeticHat.INVENTORY_INDEX, hat));
     }
 
@@ -109,6 +131,7 @@ public abstract class CosmeticHatInventoryMixin {
     private void cosmicdungeon$loadHat(ValueInput.TypedInputList<ItemStackWithSlot> input, CallbackInfo state) {
         CosmeticHat.store(player, ItemStack.EMPTY);
         cosmicdungeon$fuel = ItemStack.EMPTY;
+        cosmicdungeon$pouch.clear();
         for (var entry : input) {
             if (cosmicdungeon$extra(entry.slot())) cosmicdungeon$write(entry.slot(), entry.stack());
         }

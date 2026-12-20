@@ -23,7 +23,7 @@ public final class CompanionshipTeleportScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(x + 65, rowY + 8, 100, 20).build());
     }
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
+        // Screen renders its background before calling render().
         int panelW = 230, panelH = 78 + players.size() * 22 + 38, x = (width - panelW) / 2, y = height / 2 - 78;
         g.fill(x, y, x + panelW, y + panelH, 0xE0101018);
         drawOutline(g, x, y, panelW, panelH, 0xFFB0BEC5);

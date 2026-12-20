@@ -26,9 +26,15 @@ final class DesktopLink {
     }
     private static void copyDesktop(Path target) throws IOException {
         try(var jar=new JarOutputStream(Files.newOutputStream(target))){
-            for(String suffix:new String[]{"Feed","Feed$Mask","desktop/Layout","desktop/ConsoleDesktop",
-                    "desktop/ConsoleDesktop$Item","desktop/ConsoleWindow","desktop/ConsoleWindow$1",
-                    "desktop/ConsoleWindow$2","desktop/ConsoleWindow$3"}){
+            for(String suffix:new String[]{
+                    "Feed$Mask","Feed","desktop/ConsoleDesktop$1",
+                    "desktop/ConsoleDesktop$Item","desktop/ConsoleDesktop","desktop/ConsoleSettings$1",
+                    "desktop/ConsoleSettings","desktop/ConsoleText$Fonts","desktop/ConsoleText$Match",
+                    "desktop/ConsoleText$Painter","desktop/ConsoleText$Rule","desktop/ConsoleText$Style",
+                    "desktop/ConsoleText","desktop/ConsoleWindow$1","desktop/ConsoleWindow$2",
+                    "desktop/ConsoleWindow$3","desktop/ConsoleWindow$4","desktop/ConsoleWindow",
+                    "desktop/Layout$Profile","desktop/Layout","desktop/StyleFields$Swatch",
+                    "desktop/StyleFields"}){
                 String name="net/goui/cosmicdungeon/console/"+suffix+".class";
                 try(var entry=DesktopLink.class.getResourceAsStream("/"+name)){
                     if(entry==null)throw new FileNotFoundException(name);
@@ -49,14 +55,16 @@ final class DesktopLink {
         }catch(InterruptedException stop){Thread.currentThread().interrupt();}
     }
     private final Path layout;
-    private final boolean low,create;
+    private final boolean low,create,showSettings;
     private record Command(int kind,Line line,boolean low){}
-    DesktopLink(Path layout,boolean low,boolean create){
+    DesktopLink(Path layout,boolean low,boolean create,boolean showSettings){
+        this.showSettings=showSettings;
         this.layout=layout;this.low=low;this.create=create;
         Thread.ofPlatform().daemon().name("Cosmic Console manager").start(this::run);
     }
     boolean send(Line line){return !closed&&writes.offer(new Command(1,line,false));}
     boolean add(){return !closed&&writes.offer(new Command(2,null,false));}
+    boolean settings(){return !closed&&writes.offer(new Command(5,null,false));}
     void clear(){
         writes.removeIf(cmd->cmd.kind==1);
         if(!writes.offer(new Command(3,null,false)))close();
@@ -102,7 +110,7 @@ final class DesktopLink {
             if(closed)return;
             Process child=new ProcessBuilder(java.toString(),"-Djava.awt.headless=false","-Xms8m","-Xmx128m","-cp",jar.toString(),
                     MAIN,layout.toAbsolutePath().toString(),
-                    Boolean.toString(low),Boolean.toString(create)).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+                    Boolean.toString(low),Boolean.toString(create),Boolean.toString(showSettings)).redirectError(ProcessBuilder.Redirect.INHERIT).start();
             process=child;heartbeat=System.nanoTime();
             Thread.ofPlatform().daemon().name("Cosmic Console watchdog").start(()->monitor(child));
             writer=Thread.ofPlatform().daemon().name("Cosmic Console output").start(()->write(child));

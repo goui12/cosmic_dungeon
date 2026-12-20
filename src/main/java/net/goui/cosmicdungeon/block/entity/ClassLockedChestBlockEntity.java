@@ -243,6 +243,7 @@ public class ClassLockedChestBlockEntity extends RandomizableContainerBlockEntit
         super.loadAdditional(input);
         this.items = NonNullList.withSize(SIZE, net.minecraft.world.item.ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, this.items);
+        labelContents();
         readSlotOwner(input);
     }
 
@@ -266,5 +267,22 @@ public class ClassLockedChestBlockEntity extends RandomizableContainerBlockEntit
     @Override
     protected void setItems(NonNullList<net.minecraft.world.item.ItemStack> items) {
         this.items = items;
+        labelContents();
+    }
+
+    private void labelContents() {
+        if (level != null && level.isClientSide()) return;
+        if (getBlockState().getBlock() instanceof ClassLocked locked) {
+            for (var stack : items) if (!stack.isEmpty())
+                net.goui.cosmicdungeon.playerclass.api.ClassChestLabel.stamp(stack, locked.requiredClassId());
+        }
+    }
+
+    @Override
+    public void setItem(int slot, net.minecraft.world.item.ItemStack stack) {
+        // Vanilla clicks can pass the cursor object directly. Stamp only the deposited stack.
+        super.setItem(slot, stack);
+        if (level != null && !level.isClientSide() && getBlockState().getBlock() instanceof ClassLocked locked)
+            net.goui.cosmicdungeon.playerclass.api.ClassChestLabel.stamp(items.get(slot), locked.requiredClassId());
     }
 }

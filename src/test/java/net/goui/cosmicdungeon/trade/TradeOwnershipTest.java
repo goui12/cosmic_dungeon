@@ -23,7 +23,7 @@ class TradeOwnershipTest {
             });
             assertTrue(ItemTransferRules.tradeEligible(stack),item.toString());
             ClassItemUtil.attune(stack,"theurgist",1,1,0);
-            assertFalse(ItemTransferRules.tradeEligible(stack));
+            assertEquals(item != Items.STICK, ItemTransferRules.tradeEligible(stack));
             ClassItemUtil.clearAttunement(stack);
             assertTrue(ItemTransferRules.tradeEligible(stack));
         }
@@ -37,7 +37,7 @@ class TradeOwnershipTest {
             assertTrue(ItemTransferRules.tradeEligible(stack));
         }
     }
-    @Test void portableCannotSmuggleAttunedGearAndTransfersNestedOwners() {
+    @Test void nestedClassGearTradesWithoutCreatingARecipientLock() {
         var owner=UUID.randomUUID();var recipient=UUID.randomUUID();
         var item=new ItemStack(Items.ARROW,7);
         CustomData.update(DataComponents.CUSTOM_DATA,item,t->{
@@ -54,10 +54,13 @@ class TradeOwnershipTest {
         assertArrayEquals(new byte[]{1,-1,127},nested.get(DataComponents.CUSTOM_DATA).copyTag().getByteArray("future").orElseThrow());
         ClassItemUtil.attune(item,"theurgist",1,1,0);
         bundle.set(DataComponents.BUNDLE_CONTENTS,new BundleContents(List.of(item)));
-        assertFalse(ItemTransferRules.tradeEligible(bundle));
+        assertTrue(ItemTransferRules.tradeEligible(bundle));
         var shulker=new ItemStack(Items.SHULKER_BOX);
         shulker.set(DataComponents.CONTAINER,ItemContainerContents.fromItems(List.of(ItemStack.EMPTY,item)));
-        assertFalse(ItemTransferRules.tradeEligible(shulker));
+        assertTrue(ItemTransferRules.tradeEligible(shulker));
+        var gear=TradeItemTransfer.forRecipient(shulker,owner,recipient).get(DataComponents.CONTAINER).nonEmptyItems().iterator().next();
+        assertEquals("theurgist",ClassItemUtil.getClassAttunement(gear));
+        assertNull(ClassItemOwnership.owner(gear));
     }
     @Test void transferChangesOnlyKnownCustodyAndKeepsOriginalImmutable() {
         var owner=UUID.randomUUID();var recipient=UUID.randomUUID();

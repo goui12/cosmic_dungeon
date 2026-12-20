@@ -51,7 +51,7 @@ public final class SpawnerLootGameTests {
                 for(var bad:List.of(rule("bad","bone",Float.NaN,1,IntrinsicDropRule.Kind.CUSTOM_ADDITION),
                     rule("bad","bone",1,65,IntrinsicDropRule.Kind.CUSTOM_ADDITION),
                     rule("bad","missing_batch16_item",1,1,IntrinsicDropRule.Kind.CUSTOM_ADDITION))){
-                    SpawnerEditorService.request(f.player,new Request(v.session(),Kind.APPLY,cap(v.draft(),12),SpawnerEquipmentDraft.unchanged(),
+                    SpawnerEditorService.request(f.player,new Request(v.session(),Kind.APPLY,cap(v.draft(),10),SpawnerEquipmentDraft.unchanged(),
                         new SpawnerLootDraft(Collections.nCopies(6,-1f),true,List.of(bad))));
                     f.check(view(f).status()==Status.INVALID&&before.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Invalid loot cannot partially apply core fields");
                 }
@@ -218,18 +218,18 @@ public final class SpawnerLootGameTests {
             String name="batch16_test_"+UUID.randomUUID().toString().replace("-","");var server=f.level.getServer();
             try{
                 var be=setup(f);SpawnerEditorService.open(f.player);var v=view(f);var before=be.saveWithoutMetadata(f.level.registryAccess());
-                var q=action(f,v,LibraryKind.SAVE,name,cap(v.draft(),12),0);
+                var q=action(f,v,LibraryKind.SAVE,name,cap(v.draft(),10),0);
                 f.check(reply(f).success()&&SpawnerPresetFileStore.listPresetNames(server).contains(name),"Save creates named file");
                 f.check(before.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Save never applies live draft");
                 SpawnerEditorService.library(f.player,q);f.check(reply(f).success(),"Duplicate save operation replays success without writing twice");
                 action(f,v,LibraryKind.LOAD,name,v.draft(),0);var loaded=view(f);
-                f.check(loaded.presetLoaded()&&!loaded.session().equals(v.session())&&loaded.draft().cap()==12,"Load creates independent dirty draft and new nonce");
+                f.check(loaded.presetLoaded()&&!loaded.session().equals(v.session())&&loaded.draft().cap()==10,"Load creates independent dirty draft and new nonce");
                 f.check(before.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Load alone leaves live configuration unchanged");
                 SpawnerEditorService.request(f.player,new Request(loaded.session(),Kind.CANCEL,loaded.draft()));
                 f.check(before.equals(be.saveWithoutMetadata(f.level.registryAccess())),"Cancel after Load preserves target");
                 SpawnerEditorService.open(f.player);v=view(f);action(f,v,LibraryKind.LOAD,name,v.draft(),0);loaded=view(f);
                 SpawnerEditorService.request(f.player,new Request(loaded.session(),Kind.APPLY,loaded.draft()));
-                f.check(view(f).status()==Status.APPLIED&&be.getSpawnerMobCap()==12,"Explicit Apply commits loaded configuration");
+                f.check(view(f).status()==Status.APPLIED&&be.getSpawnerMobCap()==10,"Explicit Apply commits loaded configuration");
                 SpawnerEditorService.open(f.player);v=view(f);
                 for(int i=1;i<=5;i++)action(f,v,LibraryKind.BIND,name,v.draft(),i);
                 f.check(SpawnerCommand.presetShortcuts(f.player).equals(Collections.nCopies(5,name)),"All existing five shortcuts bind named preset");
@@ -239,10 +239,10 @@ public final class SpawnerLootGameTests {
                         && be.getSpawnerMobCap()==3,"A different target at packet arrival must cancel the shortcut");
                 f.check(SpawnerCommand.loadPresetFromKeybind(f.player,5,net.minecraft.world.level.Level.NETHER.location(),be.getBlockPos()) == 0
                         && be.getSpawnerMobCap()==3,"Cross-dimension shortcuts are rejected");
-                f.check(SpawnerCommand.loadPresetFromKeybind(f.player,5,dimension,be.getBlockPos())==1&&be.getSpawnerMobCap()==12,"Existing shortcut executes the full saved configuration");
+                f.check(SpawnerCommand.loadPresetFromKeybind(f.player,5,dimension,be.getBlockPos())==1&&be.getSpawnerMobCap()==10,"Existing shortcut executes the full saved configuration");
                 SpawnerEditorService.open(f.player);v=view(f);
                 action(f,v,LibraryKind.DELETE,name,v.draft(),0);
-                f.check(reply(f).success()&&!SpawnerPresetFileStore.listPresetNames(server).contains(name)&&be.getSpawnerMobCap()==12,"Delete removes file only");
+                f.check(reply(f).success()&&!SpawnerPresetFileStore.listPresetNames(server).contains(name)&&be.getSpawnerMobCap()==10,"Delete removes file only");
                 legacyOverlay(f,be,name);
                 SpawnerEditorService.open(f.player);v=view(f);
                 RankStore.get(f.level).clearRank(f.player.getUUID());

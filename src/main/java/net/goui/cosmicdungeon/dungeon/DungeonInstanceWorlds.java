@@ -1,4 +1,6 @@
 package net.goui.cosmicdungeon.dungeon;
+import net.goui.cosmicdungeon.door.InstanceDoors;
+
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
@@ -67,9 +69,11 @@ public final class DungeonInstanceWorlds {
                 try{
                     files.copyFresh(snapshotRoot.resolve(DungeonWorldSnapshotService.sanitizeDimensionId(pair.getKey())),
                             DungeonWorldSnapshotService.getDimensionFolder(server, pair.getValue()));
+                    Files.createFile(DungeonWorldSnapshotService.getDimensionFolder(server, pair.getValue())
+                            .resolve(InstanceDoors.MARKER));
                 }finally{DungeonStartupTiming.record(DungeonStartupTiming.Phase.SNAPSHOT_COPY,copyStart,1);}
             }
-            restore(reservation);
+            restore(reservation, true);
             net.goui.cosmicdungeon.rift.RiftRegistryData.get(server).copyTemplatePortals(mapping);
             LOGGER.info("[DungeonInstance] Prepared run {} from saved snapshot {} in {}", reservation.runId(), snapshot,
                     reservation.dungeonDimensionIds());
@@ -83,6 +87,10 @@ public final class DungeonInstanceWorlds {
 
     /** Restart recovery resumes an existing run from its files; it never recaptures the template. */
     public void restore(DungeonRunRegistryData.RunRecord run) throws IOException {
+        restore(run, false);
+    }
+
+    private void restore(DungeonRunRegistryData.RunRecord run, boolean fresh) throws IOException {
         if (DungeonRunRegistryData.get(server).retiring(run.runId())) return;
         var definition = DungeonDefinitions.byId(run.dungeonId()).orElseThrow();
         var mapping = DungeonInstanceSlots.mapping(definition, run);
@@ -93,7 +101,7 @@ public final class DungeonInstanceWorlds {
         for (var pair : mapping.entrySet()) {
             if (server.getLevel(pair.getValue()) == null) {
                 long openStart=DungeonStartupTiming.start();
-                try{open(pair.getKey(),pair.getValue(),mapping);}
+                try{open(pair.getKey(),pair.getValue(),mapping, fresh && pair.getKey().equals(definition.primaryDimension()));}
                 finally{DungeonStartupTiming.record(DungeonStartupTiming.Phase.WORLD_OPEN,openStart,1);}
             }
         }
@@ -101,11 +109,11 @@ public final class DungeonInstanceWorlds {
 
     @SuppressWarnings("deprecation")
     void open(ResourceKey<Level> template, ResourceKey<Level> physical) throws IOException {
-        open(template, physical, Map.of(template,physical));
+        open(template, physical, Map.of(template,physical), false);
     }
 
     private void open(ResourceKey<Level> template, ResourceKey<Level> physical,
-                      Map<ResourceKey<Level>, ResourceKey<Level>> mapping) throws IOException {
+                      Map<ResourceKey<Level>, ResourceKey<Level>> mapping, boolean preparing) throws IOException {
         if (closing.containsKey(physical)) throw new IOException("Instance close is still pending: " + physical.location());
         var access = (DungeonServerAccess) server;
         var stem = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM)
@@ -118,6 +126,8 @@ public final class DungeonInstanceWorlds {
                 new DerivedLevelData(worldData, worldData.overworldData()), physical, isolatedStem,
                 worldData.isDebugWorld(), BiomeManager.obfuscateSeed(worldData.worldGenOptions().seed()),
                 List.of(), false, server.overworld().getRandomSequences());
+        if (Files.isRegularFile(DungeonWorldSnapshotService.getDimensionFolder(server, physical)
+                .resolve(InstanceDoors.MARKER), LinkOption.NOFOLLOW_LINKS)) InstanceDoors.enable(level, preparing);
         server.forgeGetWorldMap().put(physical, level);
         server.markWorldsDirty();
         net.goui.cosmicdungeon.block.entity.CosmicSpawnerEntities.openedInstance(level, mapping);

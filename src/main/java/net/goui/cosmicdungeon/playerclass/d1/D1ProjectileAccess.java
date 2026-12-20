@@ -43,7 +43,8 @@ public final class D1ProjectileAccess {
                 &&net.goui.cosmicdungeon.mercenary.MercenaryInventory.permitted(stack,mercenary.contract());
         }
         boolean metadata = ClassItemUtil.hasAnyAttunementMetadata(stack);
-        boolean bound = D1AmmunitionCatalog.bindingAllowed(id, metadata,
+        String required = net.goui.cosmicdungeon.playerclass.api.ClassItemEquipmentGuard.getRequiredClass(stack);
+        boolean bound = (required == null || required.equals(cls)) && D1AmmunitionCatalog.bindingAllowed(id, metadata,
                 ClassItemUtil.hasCompleteValidAttunement(stack), ClassItemUtil.getClassAttunement(stack),
                 ClassItemUtil.getDungeon(stack), ClassItemUtil.getTier(stack))
                 && (!metadata || cls.equals(ClassItemUtil.getClassAttunement(stack)))

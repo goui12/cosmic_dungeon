@@ -14,6 +14,10 @@ Player resurrection costs no items or currency and starts a **180-second cooldow
 
 ## Inventory brewing
 
+You start with the **Bloomgrave Sling**. Scroll over its slots to find ghast tears, golden carrots and turtle shells. Hover a silhouette for the ingredient name. Shift-click to store one stack per ingredient, including water bottles. The fuel slot holds blaze powder. Keep brewed potions in your normal inventory.
+
+Your recipes consume pouch stock first, then loose ingredients, then consenting party supplies. A class switch returns your items. Make room and use `/d1 recover` for overflow.
+
 Theurgists and Venefex craft from the **Potions** list during an active Dungeon 1 run. Hover a potion for effects, duration and custom stat bonuses. Hover a small icon for the ingredient’s name. Each row lists the starting bottle, ingredients in brewing order and any fresh fuel for **one** brew. If you have a usable intermediate potion, the recipe can skip completed steps. If you lack that bottle, check the full recipe from water.
 
 | Ingredient count | Meaning |

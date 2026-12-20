@@ -73,7 +73,8 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
 
     // Persisted: max living mobs that this individual spawner may have active at one time.
     // A value <= 0 means uncapped. Spawned mobs are tracked with this spawner's unique entity tag.
-    private int spawnerMobCap = 0;
+    private int spawnerMobCap = SpawnerCap.MAX;
+    private boolean needsCapSave;
 
     // Client-side spin
     private float renderSpin;
@@ -307,7 +308,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     }
 
     public void setSpawnerMobCap(int cap) {
-        this.spawnerMobCap = bossOneShot ? 1 : Math.max(0, cap);
+        this.spawnerMobCap = SpawnerCap.resolve(bossOneShot, cap);
         this.setChanged();
         if (this.level != null && !this.level.isClientSide()) {
             markUpdated();
@@ -386,7 +387,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
     }
 
     public boolean needsDevelopmentUpgrade(){
-        return !isReadOnly() && (loadedDataVersion<CURRENT_DATA_VERSION
+        return !isReadOnly() && (needsCapSave || loadedDataVersion<CURRENT_DATA_VERSION
                 ||spawnerPreset!=null&&spawnerPreset.needsDevelopmentUpgrade());
     }
     void upgradeDevelopmentData(){
@@ -397,6 +398,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         if (spawnerPreset != null) spawnerPreset.upgradeDevelopmentData();
         loadedDataVersion = CURRENT_DATA_VERSION;
         savedDataVersionPresent = true;
+        needsCapSave = false;
         setChanged(); // Persist with the main world's normal save; never publishes a dungeon snapshot.
     }
 
@@ -509,7 +511,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
             if (stored.getCompoundOrEmpty("SpawnerPreset").getIntOr("presetVersion", 0) > CosmicSpawnerPreset.PRESET_VERSION)
                 input.child("SpawnerPreset").ifPresent(child -> this.spawnerPreset = CosmicSpawnerPreset.load(child));
             this.bossOneShot = this.bossHasSpawned = false;
-            this.spawnerMobCap = 0;
+            this.spawnerMobCap = SpawnerCap.MAX;
             return;
         }
         input.child("SpawnerPreset").ifPresent(child -> this.spawnerPreset=CosmicSpawnerPreset.load(child,
@@ -519,7 +521,9 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         // Boss one-shot persisted flags
         this.bossOneShot = input.getBooleanOr("BossOneShot", false);
         this.bossHasSpawned = input.getBooleanOr("BossHasSpawned", false);
-        this.spawnerMobCap = bossOneShot ? 1 : Math.max(0, input.getIntOr("SpawnerMobCap", 0));
+        int storedCap = input.getIntOr("SpawnerMobCap", 0);
+        this.spawnerMobCap = SpawnerCap.resolve(bossOneShot, storedCap);
+        needsCapSave = storedCap != spawnerMobCap;
         this.clientSpawnerDirty = true;
 
         // Native load restores SpawnData and weighted SpawnPotentials, previously omitted here.
@@ -726,8 +730,8 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         if (!CosmicSpawnDataRules.canTag(be.spawner.currentSpawnData.getEntityToSpawn())) return;
 
         CosmicSpawnerEntities.request(be, sl, be.oneShotSpawnTag());
-        int before = be.spawnerMobCap == 0 ? 0 : be.countTaggedEntities(sl);
-        if (be.spawnerMobCap > 0 && before >= be.spawnerMobCap) {
+        int before = be.countTaggedEntities(sl);
+        if (before >= be.spawnerMobCap) {
             return;
         }
 
@@ -738,7 +742,7 @@ public class CosmicSpawnerBlockEntity extends BlockEntity implements Spawner {
         if (be.bossOneShot) {
             spawnLimit = Math.min(spawnLimit, 1);
         }
-        if (be.spawnerMobCap > 0 && originalSpawnCount > 0) {
+        if (originalSpawnCount > 0) {
             int remaining = Math.max(0, be.spawnerMobCap - before);
             if (remaining <= 0) {
                 return;

@@ -53,7 +53,7 @@ public final class SpawnerEditorConfig {
         if (!before.traits().equals(after.traits())) after.traits().write(out);
         if (before.mobScale() != after.mobScale()) SpawnerMobScale.write(out, after.mobScale());
         if (after.boss()) out.putInt("SpawnerMobCap", 1);
-        else if (before.cap() != after.cap() || before.boss()) out.putInt("SpawnerMobCap", after.cap());
+        else if (before.cap() != after.cap() || before.boss()) out.putInt("SpawnerMobCap", net.goui.cosmicdungeon.block.entity.SpawnerCap.resolve(false, after.cap()));
         if(before.minDelay()!=after.minDelay())out.putInt("MinSpawnDelay",after.minDelay());
         if(before.maxDelay()!=after.maxDelay())out.putInt("MaxSpawnDelay",after.maxDelay());
         boolean entityChanged=!before.entityId().equals(after.entityId());

@@ -12,6 +12,10 @@ The D1 arsenal includes the Tree Viper, Bushmaster, and Fer-de-Lance poison fami
 
 ## Inventory brewing
 
+You start with the **Bloom-Cracked Burden**. Scroll over its slots to find spider eyes, fermented spider eyes and glistering melon slices. Hover a silhouette for the ingredient name. Shift-click to store one stack per ingredient, including water bottles. The fuel slot holds blaze powder. Keep brewed potions in your normal inventory.
+
+Your recipes consume pouch stock first, then loose ingredients, then consenting party supplies. A class switch returns your items. Make room and use `/d1 recover` for overflow.
+
 Click a recipe for one potion on your cursor or Shift-click to place one in inventory. A full or incompatible destination costs nothing. The selector shows ingredients in brewing order, uses saved fuel first and draws from your own supplies before eligible party contributions. Matching potions stack to **16** and ordinary water bottles to **99**.
 
 Use the star to pin a favorite for this profile and class. See [inventory brewing](Theurgist_Help_Guide.md#inventory-brewing) for ingredient colors, intermediate potions, blaze powder and fuel recovery.

@@ -54,9 +54,12 @@ public final class BrewingFuelSlot extends Slot {
 
     /** Use only physically available room, even with creative infinite materials. */
     public static void returnInactive(ServerPlayer player) {
-        if (brewer(player)) return;
+        if (!brewer(player)) BrewingPouchSlot.returnContents(player);
+    }
+
+    static void returnSlot(ServerPlayer player, int index) {
         var inventory = player.getInventory();
-        var stored = inventory.getItem(INVENTORY_INDEX);
+        var stored = inventory.getItem(index);
         if (stored.isEmpty()) return;
         ProtectedItemRecovery.validateSerializable(player, stored);
         var rest = stored.copy();
@@ -65,7 +68,7 @@ public final class BrewingFuelSlot extends Slot {
             ProtectedItemRecovery.queueDetached(player, rest, ProtectedItemRecovery.scope(player));
             ProtectedItemRecovery.notifyPending(player);
         }
-        inventory.setItem(INVENTORY_INDEX, ItemStack.EMPTY);
+        inventory.setItem(index, ItemStack.EMPTY);
         inventory.setChanged();
     }
 }

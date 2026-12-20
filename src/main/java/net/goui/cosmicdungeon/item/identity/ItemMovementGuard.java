@@ -108,6 +108,6 @@ public final class ItemMovementGuard {
     // Protected cursor/forced-unequip returns now use ProtectedItemRecovery in the player's
     // own save and explicit dungeon inventory scope. Only guarded currency/unknown nested contents refuse voluntary toss before removal.
     // TODO(M10/M114, licensed TEST): verify every live container/prediction path and installed
-    // capability adapter. Explicitly attuned non-potions cannot trade; successful ordinary trades transfer custody.
+    // capability adapter. Trade escrow validates custody independently of class use.
     // Keep normal droppable gear's environmental loss and intentional failed-run inventory resets.
 }

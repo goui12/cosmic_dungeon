@@ -77,7 +77,7 @@ public final class PartyInspectionScreen extends Screen {
     }
     private int content(PartyHealthLayout box){return lines(box).size()*12;}
     @Override public void render(GuiGraphics g,int mx,int my,float partialTick) {
-        renderBackground(g,mx,my,partialTick);
+        // Screen renders its background before calling render().
         var box=box();var lines=lines(box);int total=lines.size()*12;
         scroll=box.clampScroll(scroll,total);
         Component heading=view!=null&&view.allowed()?PartySkillPresentation.identity(view.name(),ClassSelectorScreen.className(view.classId()),view.vitals().skills(),false):title;

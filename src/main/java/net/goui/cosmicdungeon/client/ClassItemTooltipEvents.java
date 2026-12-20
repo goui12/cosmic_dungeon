@@ -8,10 +8,10 @@ public final class ClassItemTooltipEvents {
     private ClassItemTooltipEvents() {}
 
     public static void onItemTooltip(ItemTooltipEvent event) {
-        String classId = ClassItemUtil.getClassAttunement(event.getItemStack());
+        String classId = net.goui.cosmicdungeon.playerclass.api.ClassItemEquipmentGuard.getRequiredClass(event.getItemStack());
         if (classId == null) return;
 
-        event.getToolTip().add(Component.literal(ClassItemUtil.displayNameForClass(classId))
+        event.getToolTip().add(Component.literal(ClassItemUtil.displayNameForClass(classId).toUpperCase(java.util.Locale.ROOT))
                 .withStyle(style -> style
                         .withColor(ClassItemUtil.colorForClass(classId))
                         .withBold(true)
