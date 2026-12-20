@@ -86,6 +86,30 @@ class ClassItemOwnershipTest {
         malformed.set(ModDataComponents.CLASS_ATTUNEMENT.get(), "unknown_future_class");
         assertFalse(ClassItemOwnership.mayAcquire(malformed, UUID.randomUUID(), "bogatyr"));
     }
+    @Test void loadingAndResavingAnUnopenedChestIsLosslessAndRemovalLabelsOnlyTheTransfer() {
+        var block = net.goui.cosmicdungeon.block.ModBlocks.VENEFEX_CHEST.get().defaultBlockState();
+        var pos = net.minecraft.core.BlockPos.ZERO;
+        var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var source = new net.goui.cosmicdungeon.block.entity.ClassLockedChestBlockEntity(pos, block);
+        var ammo = new ItemStack(Items.ARROW, 30);
+        ammo.set(DataComponents.CUSTOM_NAME, Component.literal("Keep the original name"));
+        source.setItem(0, ammo);
+        source.setItem(1, new ItemStack(Items.NETHER_WART, 5));
+        var before = source.saveWithoutMetadata(lookup);
+        var chest = new net.goui.cosmicdungeon.block.entity.ClassLockedChestBlockEntity(pos, block);
+        chest.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, lookup, before));
+        assertEquals(before, chest.saveWithoutMetadata(lookup));
+        assertNull(ClassItemEquipmentGuard.getRequiredClass(chest.getItem(0)));
+        var taken = chest.removeItem(0, 3);
+        assertEquals("venefex", ClassItemEquipmentGuard.getRequiredClass(taken));
+        assertEquals("Keep the original name", taken.getHoverName().getString());
+        assertEquals(3, taken.getCount());
+        assertEquals(27, chest.getItem(0).getCount());
+        assertEquals("venefex", ClassItemEquipmentGuard.getRequiredClass(chest.removeItemNoUpdate(0)));
+        assertNull(ClassItemEquipmentGuard.getRequiredClass(chest.removeItemNoUpdate(1)));
+    }
+
     @Test void classDropsStillUseProtectedStorageWhileTradeIsAllowed() {
         var stack = authored(1);
         assertFalse(ItemMovementRules.flags(stack).noDrop());
