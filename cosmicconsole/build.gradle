@@ -1,0 +1,38 @@
+plugins { id 'java-library' }
+
+group = rootProject.group
+// Release independently. A core-only patch does not create a new desktop build.
+version = '1.9.4-beta.1'
+base.archivesName = 'CosmicConsole'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories { mavenCentral() }
+sourceSets.main.compileClasspath += rootProject.sourceSets.main.compileClasspath
+
+dependencies {
+    compileOnly rootProject.sourceSets.main.output
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The JDK-only child has no game classpath. Relocate the wire vocabulary at build
+// time so its masks and saved feed names come from one source, without split packages.
+def desktopFeed = tasks.register('desktopFeed', Copy) {
+    from(rootProject.file('src/main/java/net/goui/cosmicdungeon/console/Feed.java'))
+    into(layout.buildDirectory.dir('generated/sources/desktopFeed'))
+    filteringCharset = 'UTF-8'
+    filter { line -> line.replace('package net.goui.cosmicdungeon.console;', 'package net.goui.cosmicconsole.desktop;') }
+}
+sourceSets.main.java.srcDir(desktopFeed)
+tasks.test { useJUnitPlatform() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.processResources {
+    def variables = [version: version.toString(), neo: rootProject.neo_version,
+                     minecraft: rootProject.minecraft_version, authors: rootProject.mod_authors]
+    inputs.properties(variables)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(variables) }
+}
+tasks.jar {
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+    manifest.attributes('Implementation-Version': project.version.toString(), 'FMLModType': 'MOD')
+}

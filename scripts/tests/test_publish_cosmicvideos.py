@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import publish_cosmicvideos as publisher
 import curseforge_release
+import release_cosmicvideos as release
 
 
 VERSION = "1.8.17-beta.1"
@@ -86,6 +87,80 @@ class PackageTests(unittest.TestCase):
             with self.subTest(source=field), self.assertRaises(ValueError):
                 evidence = dict(receipt, mp4=dict(receipt["mp4"], **{field: value}))
                 publisher.verify_package(self.jar, evidence, asset, VERSION)
+
+    def test_reduced_media_requires_verified_master_and_matching_decode_checks(self):
+        receipt, asset, fields = self.package(property_changes={'width': '1280', 'height': '720'})
+        del receipt['mp4']
+        stream = dict(width=1280, height=720, frames=30, fps='30/1', duration=1.0, aspect='16:9',
+                      channels=2, sample_rate=48000, audio_codec='aac', video_codec='h264', bytes=len(self.original))
+        receipt.update(media=fields, master_sha256=publisher.MASTER_SHA,
+                       checks=dict(original=dict(stream, width=3840, height=2160, bytes=1000),
+                                   distribution=stream, audio='SHA256=' + 'a' * 64, full_decode=True))
+        self.assertEqual(publisher.verify_package(self.jar, receipt, asset, VERSION, 720), self.media_digest)
+        for broken in (dict(receipt, master_sha256='1' * 64),
+                       dict(receipt, checks=dict(receipt['checks'], full_decode=False)),
+                       dict(receipt, media=dict(fields, sha256='2' * 64))):
+            with self.assertRaises(ValueError):
+                publisher.verify_package(self.jar, broken, asset, VERSION, 720)
+        with self.assertRaises(ValueError):
+            publisher.verify_package(self.jar, receipt, asset, VERSION)
+
+
+class DistributionTests(unittest.TestCase):
+    def test_only_explicit_size_rejection_allows_a_retry(self):
+        for reason in ('HTTP 413', 'HTTP 400 (API 42): File is too large', 'HTTP 422: Upload size exceeds the limit'):
+            self.assertTrue(publisher.size_rejection('CurseForge returned ' + reason))
+        for reason in ('HTTP 403', 'HTTP 400: Invalid upload', 'HTTP 503: file is too large',
+                       'HTTP 400: manual review', 'HTTP 429: too many requests', 'connection failed'):
+            self.assertFalse(publisher.size_rejection('CurseForge returned ' + reason))
+
+    def test_approved_ladder_stops_after_one_acceptance_or_uncertain_outcome(self):
+        for results in ([123], [False, 32], [False, False, False, 987],
+                        [RuntimeError('ambiguous')], [None], [False, False, False, False]):
+            with patch.object(release, 'publish', side_effect=results) as submit, patch('builtins.print'):
+                if type(results[-1]) is int:
+                    release.release('v1.9.4-beta.1', Path('test'))
+                else:
+                    with self.assertRaises(RuntimeError):
+                        release.release('v1.9.4-beta.1', Path('test'))
+                self.assertEqual([call.kwargs['height'] for call in submit.call_args_list],
+                                 [720, 540, 480, 360][:len(results)])
+        with patch.object(release, 'publish') as submit, self.assertRaises(ValueError):
+            release.release('v1.8.17-beta.1', Path('test'))
+        submit.assert_not_called()
+
+
+    def test_live_journal_size_decision_is_idempotent(self):
+        tag, sha = 'v1.9.4-beta.1', 'a' * 40
+        assets = {'curseforge-receipt.json': {'commit': sha, 'version': tag[1:], 'status': 'submitted',
+                                              'files': {'main': {'project_id': 1326805, 'file_id': 12}}}}
+        stem = 'CosmicVideos-' + tag[1:]
+        assets[stem + '.jar'] = dict(state='uploaded', digest='sha256:hash', id=1, name=stem + '.jar', size=10)
+        assets[stem + '-receipt.json'] = dict(git_sha=sha, sha256='hash', id=2, digest='sha256:proof')
+
+        def git(operation, *args):
+            return {'cat-file': 'tag', 'rev-parse': sha, 'show': 'mod_version=1.9.4-beta.1\n'
+                    'curseforgeProjectId=1326805\nminecraft_version=1.21.10'}.get(operation, '')
+
+        def save(command, check):
+            path = Path(command[4])
+            self.assertNotIn(path.name, assets)
+            assets[path.name] = json.loads(path.read_text())
+
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, CURSEFORGE_API_TOKEN='sample'), \
+                patch.object(publisher, 'git', git), patch.object(publisher, 'load_json', lambda d, a: a), \
+                patch.object(publisher, 'published_release', return_value=({'id': 5}, assets)), \
+                patch.object(publisher, 'download_asset'), patch.object(publisher, 'verify_package'), \
+                patch.object(publisher, 'game_version_names'), patch.object(publisher, 'MultipartFile'), \
+                patch.object(publisher.subprocess, 'run', save), \
+                patch.object(publisher, 'request', side_effect=[[], RuntimeError('CurseForge returned HTTP 413')]) as request:
+            self.assertIs(publisher.publish(tag, Path(directory), height=720), False)
+            self.assertIs(publisher.publish(tag, Path(directory), height=720), False)
+            self.assertEqual(request.call_count, 2)
+            assets.pop('cosmicvideos-curseforge-rejected.json')
+            with self.assertRaisesRegex(ValueError, 'earlier upload'):
+                publisher.publish(tag, Path(directory), height=720)
+            self.assertEqual(request.call_count, 2)
 
 
 class UploadTests(unittest.TestCase):

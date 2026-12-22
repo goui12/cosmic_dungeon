@@ -70,6 +70,20 @@ jobs:
       - name: Clean build
         if: steps.checkpoint.outputs.full == 'true'
         run: ./gradlew --no-daemon clean build --stacktrace
+      - name: Verify launcher isolation and client bundle
+        if: steps.checkpoint.outputs.full == 'true'
+        run: |
+          python - <<'PY'
+          import sys, zipfile
+          sys.path.insert(0, 'scripts')
+          import curseforge_release as publisher
+          from publish_cosmicconsole import verify, ROOT
+          version = publisher.properties()['mod_version']
+          with zipfile.ZipFile(ROOT / f"build/libs/cosmicdungeon-{version}.jar") as jar:
+              publisher.exclude_console_addon(jar)
+          console = next((ROOT / 'cosmicconsole/build/libs').glob('CosmicConsole-*.jar'))
+          print('Console SHA-256', verify(console, console.stem.removeprefix('CosmicConsole-')))
+          PY
       - name: Run GameTests
         if: steps.checkpoint.outputs.full == 'true'
         run: ./gradlew --no-daemon runGameTestServer --stacktrace
@@ -98,6 +112,8 @@ jobs:
             build/libs/*.jar
             cosmicminimap/build/libs/*.jar
             cosmicminimap/build/test-results/**
+            cosmicconsole/build/libs/*.jar
+            cosmicconsole/build/test-results/**
             build/reports/**
             build/test-results/**
             run/logs/**

@@ -1,10 +1,10 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
 import java.awt.*;
 import java.util.List;
 import java.util.*;
 import javax.swing.*;
-import net.goui.cosmicdungeon.console.desktop.ConsoleText.Style;
+import net.goui.cosmicconsole.desktop.ConsoleText.Style;
 
 /** Shared controls for defaults, window overrides and string rules. */
 final class StyleFields extends JPanel {

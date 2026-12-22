@@ -1,6 +1,5 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
-import net.goui.cosmicdungeon.console.Feed;
 import javax.swing.*;
 import javax.swing.event.*;
 import javax.swing.text.DefaultCaret;

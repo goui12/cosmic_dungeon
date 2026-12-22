@@ -1,5 +1,9 @@
 # Cosmic Dungeon 1.9
 
+## Optional client companions • December 21
+
+**TESTING** remains open for the [1.9.4 Beta 1 client and co-op checklist](../releases/fragments/cd-194-optional-console.md), including the original desktop profiles, fallback, role restrictions, video playback and optional installs. Server delivery is manual for this release.
+
 ## Console, class gear and brewing • December 19
 
 [1.9.3 Beta 1 checks](../releases/fragments/cd-console-pouches-20261219.md) cover all ten changes. **TESTING** remains open for the two-client and two-machine steps, including the original blur crash, item recovery, real drops, developer controls and instance restart. Prior manual checks remain open.

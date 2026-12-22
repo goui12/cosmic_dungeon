@@ -1,4 +1,4 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
 import java.awt.*;
 import java.util.*;
@@ -6,8 +6,8 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import net.goui.cosmicdungeon.console.desktop.ConsoleText.Rule;
-import net.goui.cosmicdungeon.console.desktop.Layout.Profile;
+import net.goui.cosmicconsole.desktop.ConsoleText.Rule;
+import net.goui.cosmicconsole.desktop.Layout.Profile;
 
 /** UI changes stay in the shared profile on the Swing event thread. */
 final class ConsoleSettings {

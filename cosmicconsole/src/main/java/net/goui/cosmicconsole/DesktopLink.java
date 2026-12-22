@@ -1,4 +1,4 @@
-package net.goui.cosmicdungeon.console.client;
+package net.goui.cosmicconsole;
 
 import java.io.*;
 import java.nio.file.*;
@@ -15,7 +15,7 @@ final class DesktopLink {
     private volatile Process process;
     private volatile boolean closed;
     private volatile long heartbeat;
-    private static final String MAIN="net.goui.cosmicdungeon.console.desktop.ConsoleDesktop";
+    private static final String MAIN="net.goui.cosmicconsole.desktop.ConsoleDesktop";
     private static final String ENTRY=MAIN.replace('.', '/')+".class";
     // Packaged NeoForge uses the resolved mod file. Dev and nested mod paths can be virtual.
     private static boolean directlyRunnable(Path path){
@@ -27,7 +27,7 @@ final class DesktopLink {
     private static void copyDesktop(Path target) throws IOException {
         try(var jar=new JarOutputStream(Files.newOutputStream(target))){
             for(String suffix:new String[]{
-                    "Feed$Mask","Feed","desktop/ConsoleDesktop$1",
+                    "desktop/Feed$Mask","desktop/Feed","desktop/ConsoleDesktop$1",
                     "desktop/ConsoleDesktop$Item","desktop/ConsoleDesktop","desktop/ConsoleSettings$1",
                     "desktop/ConsoleSettings","desktop/ConsoleText$Fonts","desktop/ConsoleText$Match",
                     "desktop/ConsoleText$Painter","desktop/ConsoleText$Rule","desktop/ConsoleText$Style",
@@ -35,7 +35,7 @@ final class DesktopLink {
                     "desktop/ConsoleWindow$3","desktop/ConsoleWindow$4","desktop/ConsoleWindow",
                     "desktop/Layout$Profile","desktop/Layout","desktop/StyleFields$Swatch",
                     "desktop/StyleFields"}){
-                String name="net/goui/cosmicdungeon/console/"+suffix+".class";
+                String name="net/goui/cosmicconsole/"+suffix+".class";
                 try(var entry=DesktopLink.class.getResourceAsStream("/"+name)){
                     if(entry==null)throw new FileNotFoundException(name);
                     jar.putNextEntry(new JarEntry(name));entry.transferTo(jar);jar.closeEntry();
@@ -102,7 +102,7 @@ final class DesktopLink {
         try{
             Path runtime=Path.of(System.getProperty("java.home"),"bin");
             Path java=Files.exists(runtime.resolve("javaw.exe"))?runtime.resolve("javaw.exe"):runtime.resolve("java");
-            Path jar=ModList.get().getModFileById("cosmicdungeon").getFile().getFilePath().toAbsolutePath();
+            Path jar=ModList.get().getModFileById("cosmicconsole").getFile().getFilePath().toAbsolutePath();
             if(!directlyRunnable(jar)){
                 temporary=Files.createTempFile("cosmic-console-", ".jar");
                 copyDesktop(temporary);jar=temporary;

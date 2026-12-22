@@ -1,8 +1,8 @@
 plugins { id 'java-library' }
 
 group = rootProject.group
-// CosmicVideos ships independently and retains the version of its submitted 4K artifact.
-version = '1.8.17-beta.1'
+// Independently shipped client add-on. The 1.9.4 beta uses the matching gameplay version.
+version = '1.9.4-beta.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories {
     mavenCentral()
@@ -104,6 +104,11 @@ def configurePackage = { Exec task, media, target, boolean fixture ->
             '--runtime', rootRuntime.get().archiveFile.get().asFile, '--media', media.getOrElse(''),
             '--ffprobe', probe.get(), '--output', target.get().asFile]
     if (fixture) arguments.add('--fixture')
+    if (!fixture) {
+        def height = providers.gradleProperty('cosmicVideoHeight').orElse('0')
+        task.inputs.property('cosmicVideoHeight', height)
+        arguments.addAll(['--distribution-height', height.get()])
+    }
     arguments.add('--dependencies')
     task.commandLine(arguments)
     task.argumentProviders.add(decoderArguments)
@@ -111,7 +116,7 @@ def configurePackage = { Exec task, media, target, boolean fixture ->
 
 tasks.register('releaseJar', Exec) { task ->
     group = 'build'
-    description = 'Build and verify the distributable CosmicVideos client JAR from an external 4K MP4.'
+    description = 'Build and verify the distributable CosmicVideos client JAR from an external master or checked distribution MP4.'
     def media = providers.gradleProperty('cosmicVideo').orElse(providers.environmentVariable('COSMIC_INTRO_MP4'))
     configurePackage(task, media, layout.buildDirectory.file("libs/CosmicVideos-${version}.jar"), false)
 }

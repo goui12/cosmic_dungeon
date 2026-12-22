@@ -1,8 +1,7 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
 import java.nio.file.*;
 import java.util.*;
-import net.goui.cosmicdungeon.console.Feed;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;

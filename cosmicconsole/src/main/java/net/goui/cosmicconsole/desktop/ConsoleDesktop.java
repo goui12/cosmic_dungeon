@@ -1,4 +1,4 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
 import java.io.*;
 import java.nio.file.*;
@@ -9,7 +9,6 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.*;
 import javax.swing.Timer;
-import net.goui.cosmicdungeon.console.Feed;
 
 /**
  * Entry point of the single desktop child. Minecraft explicitly sets java.awt.headless=true.
