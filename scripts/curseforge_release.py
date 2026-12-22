@@ -51,6 +51,14 @@ def exclude_video_addon(jar):
             raise ValueError(f"Optional CosmicVideos content in {Path(jar.filename).name}: {entry}")
 
 
+def exclude_console_addon(jar):
+    for name in jar.namelist():
+        if (name.startswith(("net/goui/cosmicconsole/", "net/goui/cosmicdungeon/console/desktop/"))
+                or name.endswith(("/DesktopLink.class", "/ConsoleDesktop.class"))
+                or name.endswith(".class") and b"java/lang/ProcessBuilder" in jar.read(name)):
+            raise ValueError(f"Optional console code in shared gameplay JAR: {name}")
+
+
 def validate(tag, root=ROOT, expected_minimap_sha256=None):
     props = properties(root)
     version = props["mod_version"].strip()
@@ -62,6 +70,7 @@ def validate(tag, root=ROOT, expected_minimap_sha256=None):
              "minimap": root / f"cosmicminimap/build/libs/CosmicDungeonMinimap-{version}.jar"}
     with zipfile.ZipFile(files["main"]) as jar:
         exclude_video_addon(jar)
+        exclude_console_addon(jar)
         metadata = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
         mods = [mod for mod in metadata["mods"] if mod["modId"] == "cosmicdungeon"]
         if len(mods) != 1 or mods[0]["version"] != version:

@@ -1,4 +1,4 @@
-package net.goui.cosmicdungeon.console.client;
+package net.goui.cosmicconsole;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;

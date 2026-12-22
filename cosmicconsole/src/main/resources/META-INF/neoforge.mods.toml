@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="cosmicconsole"
+version="${version}"
+displayName="Cosmic Console"
+authors="${authors}"
+description="Optional desktop windows for Cosmic Dungeon events. Uses a local Java helper for console windows and settings."
+
+[[dependencies.cosmicconsole]]
+modId="neoforge"
+type="required"
+versionRange="[${neo},)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.cosmicconsole]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.cosmicconsole]]
+modId="cosmicdungeon"
+type="required"
+versionRange="[1.9.4-beta.1,2.0.0)"
+ordering="AFTER"
+side="CLIENT"

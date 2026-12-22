@@ -147,7 +147,16 @@ An unacknowledged upload can be retained outside the mods directory by restoring
 and then starting a fresh transaction. If neither exact file arrangement matches,
 preserve the pending journal, remote stages and backups for manual reconciliation.
 
+## Cosmic Console distribution
+
+Project `1893331` is the optional desktop client. The 1.9.4 Beta 1 release validates the shared JAR for launcher leakage and checks the standalone desktop classes. A separate job submits the client only after GitHub has published gameplay. Its receipt files are `cosmicconsole-attempt.json` and `cosmicconsole-accepted.json`. Reconcile a missing result in the author dashboard before any retry. Do not install the client on a dedicated server.
+
+The console project pins its own version and requires a compatible core with the v1 client interface. A later core-only tag leaves existing console uploads alone. For a new companion release, update the pinned version and the release selection in the tag workflow together.
+
 ## CosmicVideos distribution
+
+For `v1.9.4-beta.1` the separate video job retrieves the verified original from the 1.8.17 Beta 1 GitHub release. It encodes a 720p copy, checks the full decode, frame count, duration, aspect ratio and audio packets, then packages the client. Only a definite upload size refusal advances to 540p, 480p or 360p. Each attempt has its own record. Pending moderation, a timeout or an unclear response never triggers another submission. A manual video-only dispatch on this tag uses the same receipts. The archival packaging instructions below cover older releases.
+
 
 Project `1838591` distributes the optional CosmicVideos client mod. Upload the verified
 `CosmicVideos-<version>.jar` and `CosmicVideos-<version>-receipt.json` as release assets

@@ -1,8 +1,7 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
-import net.goui.cosmicdungeon.console.Feed;
-import net.goui.cosmicdungeon.console.desktop.ConsoleText.Rule;
-import net.goui.cosmicdungeon.console.desktop.ConsoleText.Style;
+import net.goui.cosmicconsole.desktop.ConsoleText.Rule;
+import net.goui.cosmicconsole.desktop.ConsoleText.Style;
 import java.awt.Color;
 import java.io.*;
 import java.nio.file.*;

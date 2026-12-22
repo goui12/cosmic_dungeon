@@ -11,7 +11,12 @@ import tomllib
 import uuid
 import zipfile
 
-from curseforge_release import REPO, channel, digest, game_version_names, git, request
+from curseforge_release import REPO, ROOT, channel, digest, game_version_names, git, request
+
+sys.path.insert(0, str(ROOT / 'cosmicvideos' / 'packaging'))
+from distribution import PROFILES, validate
+
+MASTER_SHA = '02e9bdbed4373ca700f17e107a70cae637f4dc3842a6bd571f98724c94af4a2a'
 
 PROJECT = 1838591
 GAME = 1326805
@@ -27,8 +32,14 @@ def verify_asset(path, asset):
         raise ValueError(f'GitHub asset identity or SHA-256 mismatch for {path.name}')
 
 
-def verify_package(jar, source_receipt, asset, version):
-    if not 0 < jar.stat().st_size < LIMIT or jar.name != f'CosmicVideos-{version}.jar':
+def candidate_suffix(height):
+    if height is not None and height not in PROFILES:
+        raise ValueError('Unsupported CosmicVideos profile')
+    return '' if height in (None, 720) else f'-{height}p'
+
+
+def verify_package(jar, source_receipt, asset, version, profile=None):
+    if not 0 < jar.stat().st_size < LIMIT or jar.name != f'CosmicVideos-{version}{candidate_suffix(profile)}.jar':
         raise ValueError('Unexpected JAR version or size')
     verify_asset(jar, asset)
     if (source_receipt['filename'] != jar.name or source_receipt['bytes'] != asset['size']
@@ -43,15 +54,28 @@ def verify_package(jar, source_receipt, asset, version):
         props = dict(line.split('=', 1) for line in archive.read(PROPERTIES).decode('ascii').splitlines())
         entry = archive.getinfo(MP4)
         width, height = sorted((int(props['width']), int(props['height'])), reverse=True)
+        if profile is None:
+            if width < 3840 or height < 2160:
+                raise ValueError('Expected original 4K media')
+        else:
+            checks = source_receipt['checks']
+            copy = checks['distribution']
+            validate(checks['original'], copy, profile)
+            if (source_receipt['master_sha256'] != MASTER_SHA or checks['full_decode'] is not True
+                    or not re.fullmatch(r'SHA256=[a-f0-9]{64}', checks['audio'])
+                    or props != media or (width, height) != (copy['width'], profile)
+                    or width != 2 * round(profile * 8 / 9) or entry.file_size != copy['bytes']
+                    or props['video_codec'] != 'h264' or props['audio_codec'] != 'aac'):
+                raise ValueError('Distribution checks or archived metadata do not match the verified copy')
         if ([i.filename for i in archive.infolist() if i.filename.lower().endswith('.mp4')] != [MP4]
                 or entry.compress_type != zipfile.ZIP_STORED or not entry.file_size
                 or entry.file_size != int(props['size']) or entry.file_size != int(media.get('bytes', media.get('size')))
-                or width < 3840 or height < 2160 or not props['audio_codec']):
+                or not props['audio_codec']):
             raise ValueError('Unexpected embedded movie, stream metadata or byte length')
         with archive.open(entry) as stream:
             embedded_sha = hashlib.file_digest(stream, 'sha256').hexdigest()
         if embedded_sha != props['sha256'] or embedded_sha != media['sha256']:
-            raise ValueError('Embedded MP4 does not match the original media SHA-256')
+            raise ValueError('Embedded MP4 does not match the selected media SHA-256')
     return embedded_sha
 
 
@@ -110,7 +134,22 @@ def load_json(directory, asset):
     return json.loads(path.read_text())
 
 
-def publish(tag, directory):
+def size_rejection(reason):
+    # The shared request wrapper only exposes HTTP status and bounded, redacted API fields.
+    return bool(re.match(r'CurseForge returned HTTP 413\b', reason) or
+                (re.match(r'CurseForge returned HTTP (?:400|422)\b', reason) and
+                 re.search(r'(?:file|payload|upload|request)(?: size| entity)? (?:is )?(?:too large|too big|exceeds (?:the )?(?:maximum|limit))',
+                           reason, re.IGNORECASE)))
+
+
+def published_release(tag, kind):
+    release = json.loads(subprocess.check_output(['gh', 'api', f'repos/{REPO}/releases/tags/{tag}']))
+    if release['draft'] or release['tag_name'] != tag or release['prerelease'] != (kind != 'release'):
+        raise ValueError('Choose the matching published GitHub release')
+    return release, {a['name']: a for a in release['assets']}
+
+
+def publish(tag, directory, *, height=None, prepare=None):
     version = tag.removeprefix('v')
     kind = channel(version)
     if tag != 'v' + version or git('cat-file', '-t', 'refs/tags/' + tag) != 'tag':
@@ -121,18 +160,26 @@ def publish(tag, directory):
                  if '=' in line and not line.lstrip().startswith('#'))
     if props['mod_version'] != version or int(props['curseforgeProjectId']) != GAME:
         raise ValueError('The tag does not match the gameplay version and project')
-    release = json.loads(subprocess.check_output(['gh', 'api', f'repos/{REPO}/releases/tags/{tag}']))
-    if release['draft'] or release['tag_name'] != tag or release['prerelease'] != (kind != 'release'):
-        raise ValueError('Choose the matching published GitHub release')
-    assets = {a['name']: a for a in release['assets']}
+    release, assets = published_release(tag, kind)
     gameplay = load_json(directory, assets['curseforge-receipt.json'])
     if (gameplay['commit'] != commit or gameplay['version'] != version or gameplay['status'] != 'submitted'
             or gameplay['files']['main']['project_id'] != GAME or gameplay['files']['main']['file_id'] <= 0):
         raise ValueError('The gameplay publisher has not confirmed this release')
-    artifact = assets[f'CosmicVideos-{version}.jar']
+    suffix = candidate_suffix(height)
+    stem = f'CosmicVideos-{version}{suffix}'
+    journal = {key: f'cosmicvideos-curseforge-{key}{suffix}.json' for key in ('attempt', 'accepted', 'rejected')}
+    pair = (stem + '.jar', stem + '-receipt.json')
+    if prepare and not any(name in assets for name in (*pair, *journal.values())):
+        prepare(directory, commit, version, height, stem)
+        refreshed, assets = published_release(tag, kind)
+        if release['id'] != refreshed['id']:
+            raise ValueError('Release identity changed during packaging')
+    if not all(name in assets for name in pair):
+        raise ValueError('Missing or incomplete CosmicVideos release assets. Inspect before retrying.')
+    artifact = assets[pair[0]]
     if not 0 < artifact['size'] < LIMIT or artifact['state'] != 'uploaded':
         raise ValueError('The GitHub JAR is incomplete or exceeds the size limit')
-    source_asset = assets[f'CosmicVideos-{version}-receipt.json']
+    source_asset = assets[pair[1]]
     source = load_json(directory, source_asset)
     source_commit = source.get('code_revision') or source['git_sha']
     if not re.fullmatch('[a-f0-9]{40}', source_commit):
@@ -146,8 +193,12 @@ def publish(tag, directory):
                     media_receipt_digest=source_asset['digest'], gameplay_file_id=gameplay['files']['main']['file_id'])
     if artifact['digest'] != 'sha256:' + identity['sha256']:
         raise ValueError('GitHub asset digest disagrees with the packaging receipt')
-    journal = {key: f'cosmicvideos-curseforge-{key}.json' for key in ('attempt', 'accepted')}
     saved = {key: load_json(directory, assets[name]) if name in assets else None for key, name in journal.items()}
+    if saved['rejected'] is not None:
+        if (height is None or saved['accepted'] is not None or saved['attempt'] != {'identity': identity}
+                or saved['rejected'].get('identity') != identity or not size_rejection(saved['rejected']['reason'])):
+            raise ValueError('Conflicting or unverified CosmicVideos size rejection')
+        return False
 
     def checkpoint(key, document):
         path = directory / journal[key]
@@ -157,22 +208,35 @@ def publish(tag, directory):
 
     if saved['attempt'] is None and saved['accepted'] is None:
         jar = download_asset(directory, artifact)
-        verify_package(jar, source, artifact, version)
+        verify_package(jar, source, artifact, version, height)
         token = os.environ['CURSEFORGE_API_TOKEN']
         versions = game_version_names(request('/game/versions', token), props['minecraft_version'], client_only=True)
         metadata = dict(displayName=f'CosmicVideos {version}', releaseType=kind, changelogType='text',
-                        changelog='Plays the 4K opening cinematic inside Minecraft after accepting Tamsin Vane’s quest. '
+                        changelog='Plays the opening cinematic inside Minecraft after accepting Tamsin Vane’s quest. '
                                   'Each player can watch independently or skip with the button or Esc.',
                         isMarkedForManualRelease=False, gameVersionNames=versions,
                         relations={'projects': [{'slug': 'cosmic-dungeon', 'projectID': GAME, 'type': 'requiredDependency'}]})
         body = MultipartFile(metadata, jar)
 
-    def upload():
-        return request(f'/projects/{PROJECT}/upload-file', token, body, body.content_type,
-                       content_length=body.content_length)
+    class SizeRejected(Exception):
+        pass
 
-    file_id = upload_once(identity, saved['attempt'], saved['accepted'], checkpoint, upload)
-    print(f'CurseForge accepted CosmicVideos in project {PROJECT}, file {file_id}. Moderation is separate.')
+    def upload():
+        try:
+            return request(f'/projects/{PROJECT}/upload-file', token, body, body.content_type,
+                           content_length=body.content_length)
+        except RuntimeError as error:
+            if height is None or not size_rejection(str(error)):
+                raise
+            checkpoint('rejected', {'identity': identity, 'reason': str(error)})
+            raise SizeRejected from error
+
+    try:
+        file_id = upload_once(identity, saved['attempt'], saved['accepted'], checkpoint, upload)
+    except SizeRejected:
+        return False
+    print(f'CurseForge accepted {artifact["name"]} in project {PROJECT}, file {file_id}. Moderation is separate.')
+    return file_id
 
 
 if __name__ == '__main__':

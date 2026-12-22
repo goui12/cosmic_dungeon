@@ -11,3 +11,4 @@ plugins {
 }
 
 include 'cosmicvideos', 'cosmicminimap'
+include "cosmicconsole"

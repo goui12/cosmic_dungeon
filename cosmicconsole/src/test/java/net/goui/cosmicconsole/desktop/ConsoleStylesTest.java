@@ -1,4 +1,4 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -7,9 +7,8 @@ import java.util.List;
 import java.util.UUID;
 import javax.swing.text.DefaultStyledDocument;
 import javax.swing.text.StyleConstants;
-import net.goui.cosmicdungeon.console.Feed;
-import net.goui.cosmicdungeon.console.desktop.ConsoleText.Rule;
-import net.goui.cosmicdungeon.console.desktop.ConsoleText.Style;
+import net.goui.cosmicconsole.desktop.ConsoleText.Rule;
+import net.goui.cosmicconsole.desktop.ConsoleText.Style;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;

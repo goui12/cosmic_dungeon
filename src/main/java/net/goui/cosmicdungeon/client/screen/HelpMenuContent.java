@@ -172,7 +172,7 @@ public final class HelpMenuContent {
 
     public static final Page TELEPORT_VENDOR = page("vendor.teleport", "Dungeon Entry", true, List.of(
             HelpBlock.heading("Tamsin Vane"),
-            HelpBlock.bullet("Accepting Tamsin’s quest for the first time plays the 4K intro if you installed the optional CosmicVideos mod in your CurseForge profile. Use Skip or Esc to return to the map. Each party member controls their own playback."),
+            HelpBlock.bullet("Accepting Tamsin’s quest for the first time plays the intro if you installed the optional CosmicVideos mod in your CurseForge profile. Use Skip or Esc to return to the map. Each party member controls their own playback."),
             HelpBlock.paragraph("Tamsin Vane found a map pointing toward Base Camp and the initials JHW. Use her introduction, party and class flow; the information icon reopens the map/lore."),
             HelpBlock.bullet("Dungeon 1 entry is free. Meet your party at the class selector."),
             HelpBlock.bullet("A later eligible Tamsin Tax offer lets you review and confirm one recovered item. It is not a Trace entry fee."),
@@ -264,6 +264,7 @@ public final class HelpMenuContent {
 
     public static final Page REFERENCES = page("references", "References", true, List.of(
             HelpBlock.heading("Cosmic Console"),
+            HelpBlock.bullet("Install the optional Cosmic Console mod on your client to see these controls. It runs one local Java helper for desktop windows. Without the add-on, notices stay in chat or on your HUD and Spawner mob auras stays in Options."),
             HelpBlock.bullet("Options → Cosmic Dungeon → New Console opens a desktop window. Use the gear to rename it and choose Dungeoneer feeds. Repeat for more windows. Open windows return next session."),
             HelpBlock.bullet("Console Settings sets the default font, size and color. Under the gear, Appearance sets window overrides and Text Rules styles specific words. A rule for blaze changes just that word in This console or All consoles."),
             HelpBlock.bullet("Open Config Folder shows your profile. Close the game before copying its .windows and .properties files to the same folder on another PC."),

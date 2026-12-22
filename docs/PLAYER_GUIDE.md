@@ -14,6 +14,10 @@ Click your class name in inventory to open its guide. Class actions replace the 
 
 ## Cosmic Console
 
+Starting in 1.9.4 Beta 1, install **Cosmic Console** on your own client to enable desktop windows. Opening windows or global settings starts one shared local Java helper. It can restore saved windows automatically at startup. Closing all windows and their settings stops the helper. If it stops unexpectedly, undelivered gameplay notices return to chat or the HUD.
+
+Without the add-on, those notices stay in the game. The **Spawner mob auras** toggle appears directly under **Options → Cosmic Dungeon**. Keep the existing console folder if you plan to reinstall the add-on.
+
 Choose **Options → Cosmic Dungeon → New Console** for each desktop window. Drag a window to another monitor. Use its gear to rename it and choose which Dungeoneer events to show. Try **My damage to monsters** in one and incoming damage, healing and debuffs in another. Select pet hits and party contributions separately. A hit matching multiple filters appears once in each matching window.
 
 Selected gameplay notices move from Minecraft to matching windows. Chat, invitations and essential warnings stay in the game. Windows keep their names, positions, sizes and selections for your next session. Event text stays in memory. Closing Minecraft closes the shared helper.

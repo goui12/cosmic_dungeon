@@ -1,4 +1,4 @@
-"""Assemble the distributable client mod. The authored MP4 is copied byte-for-byte."""
+"""Assemble the distributable client mod. The selected distribution MP4 is stored byte-for-byte."""
 import argparse
 import hashlib
 import json
@@ -13,6 +13,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from arm64_libraries import resources as arm64_resources
+from distribution import PROFILES
 
 LIMIT = 2_000_000_000  # Conservative decimal interpretation of CurseForge's limit.
 MP4 = "cosmicvideos/media/intro.mp4"
@@ -22,7 +23,7 @@ BUFFER = 1024 * 1024
 FACADE = "net/goui/cosmicvideos/client/CosmicIntroPlayer.class"
 
 
-def probe_media(path, ffprobe, fixture=False):
+def probe_media(path, ffprobe, fixture=False, distribution_height=0):
     args = [ffprobe, "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(path)]
     info = json.loads(subprocess.run(args, check=True, capture_output=True).stdout)
     container = info["format"]
@@ -35,7 +36,11 @@ def probe_media(path, ffprobe, fixture=False):
     if not (video and audio):
         raise ValueError("The release export must have both a video stream and an audio stream")
     width, height = video["width"], video["height"]
-    if not fixture and (max(width, height) < 3840 or min(width, height) < 2160):
+    if distribution_height:
+        if (fixture or distribution_height not in PROFILES or height != distribution_height
+                or width != 2 * round(height * 8 / 9) or video["codec_name"] != "h264" or audio["codec_name"] != "aac"):
+            raise ValueError("Expected a matching 16:9 distribution copy with H.264 and AAC")
+    elif not fixture and (max(width, height) < 3840 or min(width, height) < 2160):
         raise ValueError(f"Expected the 4K export; got {width}x{height}")
     fps = video.get("avg_frame_rate")
     if fps in ("0/0", "0", None):
@@ -151,7 +156,7 @@ def verify_media(jar_path, source, fields):
             raise ValueError("Packaged MP4 and source SHA-256 do not match")
 
 
-def package(code, runtime, media, ffprobe, output, dependencies, fixture=False):
+def package(code, runtime, media, ffprobe, output, dependencies, fixture=False, distribution_height=0):
     if fixture and output.name != "CosmicVideos-fixture.jar":
         raise ValueError("Fixture output must be named CosmicVideos-fixture.jar")
     source = Path(media).resolve()
@@ -161,7 +166,7 @@ def package(code, runtime, media, ffprobe, output, dependencies, fixture=False):
         raise ValueError("Keep the MP4 outside the source checkout")
     if source.stat().st_size >= LIMIT:
         raise ValueError(f"Source is {source.stat().st_size:,} bytes; the unchanged MP4 cannot fit below 2 GB")
-    metadata = probe_media(source, ffprobe, fixture)
+    metadata = probe_media(source, ffprobe, fixture, distribution_height)
     check_runtime(runtime)
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(code) as template:
@@ -190,6 +195,7 @@ if __name__ == "__main__":
         parser.add_argument("--" + arg, type=Path, required=True)
     parser.add_argument("--ffprobe", default="ffprobe")
     parser.add_argument("--fixture", action="store_true")
+    parser.add_argument("--distribution-height", type=int, default=0)
     parser.add_argument("--media", required=True)
     parser.add_argument("--dependencies", type=Path, nargs="+", required=True)
     try:

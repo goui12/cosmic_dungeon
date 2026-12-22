@@ -1,4 +1,4 @@
-package net.goui.cosmicdungeon.console.desktop;
+package net.goui.cosmicconsole.desktop;
 
 import java.awt.Color;
 import java.awt.Font;

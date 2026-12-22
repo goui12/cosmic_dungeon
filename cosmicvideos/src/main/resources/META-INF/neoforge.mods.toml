@@ -7,7 +7,7 @@ modId="cosmicvideos"
 version="${version}"
 displayName="CosmicVideos"
 authors="${authors}"
-description="Plays the optional local 4K opening cinematic for Cosmic Dungeon."
+description="Plays the optional local opening cinematic for Cosmic Dungeon."
 
 [[dependencies.cosmicvideos]]
 modId="minecraft"
