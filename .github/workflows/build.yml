@@ -120,3 +120,43 @@ jobs:
             run/crash-reports/**
             runs/logs/**
             runs/crash-reports/**
+
+  # This approval is for PR 325 only. Subsequent main pushes cannot match its base
+  # and merge parents. The tag is never overwritten, including on a workflow rerun.
+  tag-approved-beta:
+    needs: build-and-gametests
+    if: >-
+      github.repository == 'goui12/cosmic_dungeon' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && github.event.before == '96b71e008d362941684f241f0f7cc2f6ef954f9b' &&
+      startsWith(github.event.head_commit.message, 'Merge pull request #325 from goui12/release/1.9.4-beta.1-console')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 3
+      - name: Tag only the validated 1.9.4 beta merge
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^1)" = "96b71e008d362941684f241f0f7cc2f6ef954f9b"
+          test "$(git rev-parse HEAD^2^1)" = "b02992d6f5b3c4daf0b4b9ba04c0e41ae4e8ceda"
+          git diff --exit-code HEAD^2 HEAD
+          git diff --exit-code HEAD^2^1 HEAD -- . ':!.github/workflows/build.yml' ':!.github/workflows/curseforge-release.yml'
+          grep -Fxq 'mod_version=1.9.4-beta.1' gradle.properties
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            tag -a v1.9.4-beta.1 "$GITHUB_SHA" -m 'Cosmic Dungeon 1.9.4 Beta 1'
+          git push origin refs/tags/v1.9.4-beta.1
+
+  # Tags created by the built-in Actions token do not start another push run.
+  # Invoke the same publisher, with the same validation and duplicate safeguards.
+  publish-approved-beta:
+    needs: tag-approved-beta
+    permissions:
+      contents: write
+    uses: ./.github/workflows/curseforge-release.yml
+    with:
+      tag: v1.9.4-beta.1
+    secrets:
+      CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}

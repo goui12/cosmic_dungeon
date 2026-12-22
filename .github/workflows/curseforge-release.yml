@@ -1,6 +1,17 @@
 name: CurseForge Release
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      cosmicvideos_only:
+        type: boolean
+        default: false
+    secrets:
+      CURSEFORGE_API_TOKEN:
+        required: true
   push:
     tags: ['v*']
   workflow_dispatch:
