@@ -26,6 +26,8 @@ Back up the world, player data and spawner presets together before upgrading. [R
 
 [Browse all offline guides](docs/README.md) · [Known limitations](docs/Known_Bugs.md) · [Release history](CHANGELOG.md)
 
+[Current batch list and open playtests](docs/ai/D1_REMAINING.md) · [Completed batches](docs/ai/D1_BATCH_HISTORY.md)
+
 ## Build from source
 
 Run `./gradlew build` on Linux or macOS, or `.\gradlew.bat build` in Windows PowerShell. The core and loading helper are built under `build/libs`. The minimap is under `cosmicminimap/build/libs` and Cosmic Console is under `cosmicconsole/build/libs`. The [video packaging step](docs/CURSEFORGE_RELEASES.md#cosmicvideos-distribution) uses an external master. Select the files matching `mod_version` in [gradle.properties](gradle.properties). The repository also contains a historical JAR.

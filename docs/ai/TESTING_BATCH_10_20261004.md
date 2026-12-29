@@ -2,7 +2,7 @@
 
 Base: Batch 9 / 1b9fb4b00e9a0623f6f81c36d06ed2cdcb377809 / draft PR208.
 Branch: feature/testing-fixes-batch10-20261004. Three approved action items implemented.
-One implementation batch (11) remains; cumulative licensed gameplay acceptance is separate.
+[Batch 11](TESTING_BATCH_11_20261004.md) subsequently completed the rollout. Gameplay acceptance remains separate.
 [Approved rollout](TESTING_ROLLOUT_20261003.md) | [Task card](tasks/testing-fixes-batch10-20261004.md).
 
 ## Behavior
@@ -108,10 +108,9 @@ path receipts before deployment. Active rollback backups and authoritative sourc
 
 Possible future improvement: add an authorized native death/reload GameTest fixture.
 
-## Remaining implementation batch
+## Follow-up
 
-11. Server-wide lifetime statistics; teal pause-menu entry; scrollable selectable leaderboards.
-This batch has not started. Cumulative gameplay QA for earlier batches remains pending testing.
+[Batch 11](TESTING_BATCH_11_20261004.md) added lifetime statistics, the teal pause-menu entry and scrollable leaderboards. See the [current playtests](D1_REMAINING.md).
 
 ## Exact files (20)
 

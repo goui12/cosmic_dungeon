@@ -1,8 +1,6 @@
 # Testing rollout — 2026-10-03
 
-Cameron has supplied the behavior decisions. Work proceeds in batches of 2–3 changes.
-The skill balance table is delegated for implementation without a further balance approval.
-Use the offline Docs repository for class weapons; do not require live Google authorization.
+**All 11 batches were implemented.** [Batch 11](TESTING_BATCH_11_20261004.md) completed the rollout. The skill balance decisions and offline class weapon references below belong to this series. See the [current batch list](D1_REMAINING.md) for open playtests.
 
 ## Numbered implementation batches
 
@@ -17,12 +15,6 @@ Use the offline Docs repository for class weapons; do not require live Google au
 9. **Implemented; gameplay QA pending:** Mercenary follow/teleport and ally-safe combat; chest/ingredient collection and automatic brewing; timed fallback healing.
 10. **Implemented; gameplay QA pending:** Mercenary HUD stacking; equipment-preserving no-drop death and ten-minute respawn.
 11. **Implemented; gameplay QA pending:** Server-wide lifetime statistics; teal pause-menu button and scrollable selectable leaderboards.
-
-Zero implementation batches remain after batch 11; cumulative licensed gameplay QA is separate.
-Pending gameplay checks are testing tasks, not questions or requests to reconfirm decisions.
-The order may be adjusted for a concrete dependency without expanding a batch's scope.
-Complete the current batch and hand off; the numbered queue is not permission to skip the
-2–3-change limit or a subsequent requested stop.
 
 ## Accepted behavior
 
