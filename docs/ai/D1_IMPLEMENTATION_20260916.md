@@ -1,9 +1,4 @@
-Latest checkpoint: **Batch35**, finalized2026-09-20 UTC, fixes native Sweeping Edge pricing,
-adds reviewed vendor conversion ceilings and preserves source/manual pricing references.
-**11,933 offline checks**, two config round trips,1,963 source JSON checks and Java21 build
-passed. Runtime remains untested. See [Batch35](D1_BATCH_35.md) and
-[three remaining batches](D1_REMAINING.md). Stop after the final local commit;36 awaits Cameron.
-Older notes below are historical and do not override this checkpoint.
+**Historical implementation record.** [Batch 35](D1_BATCH_35.md) covered native Sweeping Edge pricing and vendor conversion ceilings. Its 11,933 offline checks, two configuration round trips, 1,963 source JSON checks and Java 21 build passed. The series continued through [Batch 38](D1_BATCH_38.md). See the [current batch list](D1_REMAINING.md) for outstanding playtests.
 
 # Dungeon 1 implementation â€” 2026-09-16
 

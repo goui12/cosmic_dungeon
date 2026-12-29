@@ -1,6 +1,6 @@
 # Approved class-skills series — 2026-11-15
 
-Cameron's latest authorization: Batches 1–5 completed; execute Batch 6, finish the validated set and official release, then stop. Batches 1–5 are unpublished source betas; update development files and GitHub each time. Do not update TEST, local client, or CurseForge until Batch 6 is finished; release that completed set as an official stable build. Never launch or stop a game/server automatically.
+**Complete.** Batches 1–5 were source milestones. [Batch 6](CLASS_SKILLS_B6_20261117.md) integrated the set through [PR 282](https://github.com/goui12/cosmic_dungeon/pull/282) for the official 1.8.13 release. The [current batch list](../D1_REMAINING.md) tracks manual checks.
 
 The six cards below retain the settled design. Abilities and effects apply consistently to players and their class mercenaries; the latter use applicable abilities automatically. Preserve existing resurrection and utility behavior.
 

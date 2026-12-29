@@ -1,5 +1,7 @@
 # D1 canon and configurable gameplay
-Status: implementation in progress; not ready to deploy.
+
+**Archived.** This log covers the original Dungeon 1 work through [Batch 38](../D1_BATCH_38.md). Earlier stop points reflect their dates. See the [current batch list](../D1_REMAINING.md).
+
 Branch: feature/d1-canon-config-20260916.
 Baseline: 94e13b182bb8756935125af753940d1cbaee6b52.
 

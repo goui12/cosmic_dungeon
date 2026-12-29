@@ -1,6 +1,8 @@
-# Approved follow-up batches21–25
+# Follow-up batches 21–25 · October 12, 2026
 
-Cameron2026-10-12 authorized completion of20 followed by21–25. Source: Cosmic_Dungeon_Batches_21-25.md, created2026-10-12T12:19:45Z, approved by Cameron and read in full. These cards continue the current1.7 series; the archived15–26 queue remains complete. Finish20's corrective Alpha and merged-main1.8.0-beta.1/stopped TEST first.
+**Completed.** The five follow-ups to [Batch 20](BATCH_1_7_20_20261012.md) were integrated through [PR 270](https://github.com/goui12/cosmic_dungeon/pull/270) in 1.8.5-beta.1. The original cards below came from `Cosmic_Dungeon_Batches_21-25.md`, approved October 12. See the [current batch list](../D1_REMAINING.md).
+
+## Original scope and delivery plan
 
 One coordinator and one cooperative worker, disjoint writes; coordinator alone owns shared transactions/persistence/network/controller/releases. One focused task branch/PR per card. Preserve old formats/unknown data, registry IDs, authored chest contents and current resource/dependency budgets. Java21 local build, relevant regressions/JSON/diff and full clean/native CI including GameTests; no local game/client/GameTest/server launch. Implementation validation is automated; licensed manual play stays pending and outside this queue.
 
@@ -15,7 +17,7 @@ Likely: TradeTransactions/TradeCommitPlan/ChopTradeCustody/PlayerCurrencyData; S
 ### 22. Stay-mode performance
 Origin P2 PR258 r4243537947 at7040a9cc3d17450077a9d211a7862fa2a9bcec84. Measure repeated Stay target-goal traversal directly, then reduce redundant work through current mode/lifecycle foundations using transition invalidation/bounded equivalent guards. Preserve protection from native/external target writes while Stay is active.
 Accept: repeatable before/after counts for1/30/120 wolves explicitly include target-goal traversal; threat clearing/non-retaliation across Patrol/Stay, owner/run/epoch/reload; fresh incoming defense after Patrol, stale/allied targets rejected. No speculative cadence/heap/dependency/worker increase. If safe design retains necessary traversal, report that measured limitation honestly.
-Does not add outgoing owner-attack assistance. P1 PR262 r4244287961 at59b87afcdc13aaf836d01ed6c47c5c38e256d48c remains disputed/unimplemented; preserve incoming-defense behavior pending Cameron's separate choice.
+Batch 22 preserved incoming defense. [FixSet F3](FIXSET_F3_20261013.md) later implemented Patrol assistance for eligible outgoing attacks, resolving PR 262 review r4244287961.
 
 ### 23. Brewing ingredient tooltips
 Explain selected valid server-resolved brewing route ingredients alongside step/fuel cost, reusing bounded stock/quote snapshots. Distinguish existing potion inputs, consumed intermediate stages and newly required ingredients so multi-step routes are not double-counted; own/shared availability and actual debit rules agree.

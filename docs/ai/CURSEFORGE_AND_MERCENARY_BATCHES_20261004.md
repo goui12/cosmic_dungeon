@@ -1,11 +1,6 @@
 # Release and mercenary rollout, 2026-10-04
 
-Stage 1 and Batches 1-9 are validated, published and installed. Batch 9 is
-**1.5.12-alpha.1**, with resurrection unlocked at Positive Potions level 10.
-Licensed gameplay QA and companion app-delivery acceptance remain pending.
-**Batch 10 is in progress**, Tamsin lore/map replay and the completed-set
-**1.6.0-beta** release. Cameron authorized Batch 10 and then Batch 11 on October 6.
-Earlier D1 sets retain their cumulative licensed multiplayer QA.
+**Completed through Batch 10.** [PR 215](https://github.com/goui12/cosmic_dungeon/pull/215) delivered 1.5.2-beta.1. Batch 9 added resurrection at Positive Potions level 10. [PR 227](https://github.com/goui12/cosmic_dungeon/pull/227) included the Tamsin replay in 1.6.0-beta. [The next series](PARTY_SKILLS_BATCHES_20261006.md) also finished. These are the original requirements. See the [current batch list](D1_REMAINING.md) for open playtests.
 
 ## Stage 1: public 1.5.2 Beta and publishing
 
@@ -134,7 +129,7 @@ Earlier D1 sets retain their cumulative licensed multiplayer QA.
 - Mercenary resurrection cooldown is three minutes and appears in its group HUD hover
   once unlocked. Validate alive/same group/same instance/cooldown server-side on acceptance.
 
-## 10. Tamsin lore/map replay and 1.6.0-beta (planned)
+## 10. Tamsin lore/map replay and 1.6.0-beta (implemented)
 
 - Add an "i" button at the top right of the group selector, adjacent to Refresh/Close.
   Match the existing Refresh dimensions: 20x18. Tooltip: replay Tamsin's introduction.
@@ -160,7 +155,4 @@ Earlier D1 sets retain their cumulative licensed multiplayer QA.
 
 After all ten batches: verify multiplayer payments/donations, friendly fire and potion
 targeting, growth/reset/reload, wolf ownership, death-menu races, Tamsin replay, performance
-and both CurseForge client updates. Merge the completed source set into main and publish
-**1.6.0-beta**. Stable follows full licensed beta acceptance, which is a separate gate.
-The new round is recorded in [Party/Skills batches](PARTY_SKILLS_BATCHES_20261006.md); stop after authorized Batch 11. Batch 9 passed clean CI and all 33 GameTests;
-manual licensed acceptance remains pending.
+and both CurseForge client updates. Batch 9 passed clean CI and all 33 GameTests. See the [party and skills rollout](PARTY_SKILLS_BATCHES_20261006.md) for the subsequent series. Manual gameplay acceptance remains open.

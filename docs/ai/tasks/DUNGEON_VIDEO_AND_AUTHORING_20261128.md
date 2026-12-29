@@ -1,6 +1,6 @@
 # Dungeon authoring, combat and CosmicVideos
 
-The November 28 set starts at `6aafa3d4237c7dfa6c3dfc24865977b08fbdd2cc`. The eight scopes share one integration branch. Game builds and CI use GitHub source. Only the gameplay runtime belongs on the official server.
+**Completed.** [PR 287](https://github.com/goui12/cosmic_dungeon/pull/287) integrated the eight November 28 scopes from `6aafa3d4237c7dfa6c3dfc24865977b08fbdd2cc`. [PR 325](https://github.com/goui12/cosmic_dungeon/pull/325) later shipped the smaller 720p distribution. The packaging notes below describe the original version. See the [current installation guide](../../releases/1.9.4-beta.1.md) and [open playtests](../D1_REMAINING.md).
 
 | Batch | Acceptance |
 | --- | --- |
@@ -12,7 +12,7 @@ The November 28 set starts at `6aafa3d4237c7dfa6c3dfc24865977b08fbdd2cc`. The ei
 | 6 | Accept with two players independently. Check the map, duplicate notification, replay, missing add-on, failure, Skip, Esc and natural completion. Restore the live selector after a resize. |
 | 7 | Play with sound in a window and fullscreen. Verify aspect ratio, control responsiveness, cleanup and supported platform natives. A small synthetic clip exercises the decoder independently of the original export. |
 | 8 | Complete coding and verify the integrated game and optional player with generated 4K footage. Check artifact isolation, change-of-window geometry, cancellation, codec and desktop compatibility, and dedicated-server startup without the add-on. |
-| 8.5 | Packaged the supplied 4K export and verified the embedded MP4, decoder isolation and final JAR size. Licensed checks, CurseForge publication and the official server update remain open. |
+| 8.5 | Packaged the supplied 4K export and verified the embedded MP4, decoder isolation and final JAR size. The later 720p release cleared CurseForge review. In-game checks remain open. |
 
 The actual export, licensed in-game checks and publication receipts are independent evidence. Only claim a platform or scenario was played when that run has been observed.
 
@@ -29,4 +29,4 @@ The add-on is below the 2,000,000,000-byte CurseForge limit used by the packager
 
 To reproduce the production package on a build host with the original export, use `bash gradlew :cosmicvideos:releaseJar -PcosmicVideo=/absolute/path/to/CosmicIntro.mp4`. The [CosmicVideos workflow](../../../.github/workflows/cosmicvideos.yml) can also build from a numeric release asset ID for the source MP4 in this repository. That workflow produces the **CosmicVideos** artifact containing the JAR and its media receipt.
 
-The small `CosmicVideos-fixture.jar` contains generated footage for automated tests. Licensed in-game checks remain in TESTING. Check first acceptance with and without the add-on, failure and Continue, a server confirmation arriving after the dialog closes, duplicate confirmations, two independent viewers, audible playback, Skip, Esc and natural completion. Verify the picture in a window and fullscreen and the return to the post-acceptance flow. CurseForge publication and delivery of the gameplay runtime to the stopped official server remain pending.
+The small `CosmicVideos-fixture.jar` contains generated footage for automated tests. Licensed in-game checks remain in TESTING. Check first acceptance with and without the add-on, failure and Continue, a server confirmation arriving after the dialog closes, duplicate confirmations, two independent viewers, audible playback, Skip, Esc and natural completion. Verify the picture in a window and fullscreen and the return to the post-acceptance flow. CurseForge approved the [1.9.4-beta.1 video file](https://www.curseforge.com/minecraft/mc-mods/cosmicvideos/files/10515920).

@@ -1,6 +1,6 @@
 # Class-skills Batch 6 — party UI, final integration and official release
 
-Baseline: `88cf9ef3fb0467dbafe9ee0f5310dee13d54e2ed` (Batch5, PR281, exact full CI43944376697). Current task: `feature/class-skills-b6-20261117`, release **1.8.13**. Cameron authorized this final card and official publication; no licensed acceptance is inferred from that authorization.
+Baseline: `88cf9ef3fb0467dbafe9ee0f5310dee13d54e2ed` (Batch5, PR281, exact full CI43944376697). [PR 282](https://github.com/goui12/cosmic_dungeon/pull/282) merged `feature/class-skills-b6-20261117` for **1.8.13**. Cameron authorized this final card and official publication; no licensed acceptance is inferred from that authorization.
 
 ## Behavior and integration
 

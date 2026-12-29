@@ -1,24 +1,14 @@
-# New batch round - decisions updated 2026-10-06
+# Party skills and class systems · October 2026
 
-Status: Batches10-25 are implemented, validated and published; Batch25 runtime1.6.15-alpha.1 is installed on TEST.
-All original and follow-up questions are settled. Cameron resumed for Batch26 on2026-10-07; stop at26. Final Set C integration targets1.6.16-beta.1.
-Batch10 merged through PR227: main e57b27bb78e592fca521e05bc78e305f23c55c2f; exact1.6.0-beta published.
-Batch11 starts from that merged baseline on feature/party-trade-readiness-20261006; validated/published1.6.1-alpha.1. TEST deployment backlog was resolved before14; current delivery is CurseForge plus TEST sFTP; local client delivery is not a batch gate.
-Source: Cameron's original request, reviewed wolfpack mockup, and October6 08:16PDT clarification.
-This queue records requirements; implementation status is maintained in task reports and D1_REMAINING.
-Google source metadata refresh attempted2026-10-06T15:34:03Z: existing read-only authorization expired. Cached Tamsin/TamsinTax plus Cameron explicit settled corrections used; no fresh semantic audit claimed.
-All earlier questions below the latest DECISIONS checkpoint are historical; do not re-ask settled decisions.
+**Completed through Batch 26.** [PR 227](https://github.com/goui12/cosmic_dungeon/pull/227) delivered the Tamsin lore and map replay in 1.6.0-beta. Batch 11 followed on `feature/party-trade-readiness-20261006` with 1.6.1-alpha.1. [PR 244](https://github.com/goui12/cosmic_dungeon/pull/244) merged [Batch 26](tasks/set-c-integration-20261007.md) for 1.6.16-beta.1. See the [current batch list](D1_REMAINING.md) for manual checks.
 
 ## Numbering and release sequence
-Queued Batch10: Tamsin20x18 top-right lore/map replay i; preserve actual class/group/ready/progress.
-Support exact1.6.0-beta, validate, merge completed prior set via PR and publish both jars.
-Original round had16 batches11-26 plus queued10. Batches10-25 completed, including Sets A/B Beta and all Set C features through advanced wolf modes/performance. Batch26 integrates the complete set, validates the main merge and publishes the final Set C Beta. After its release/deployment,0 implementation batches remain. Stop at26; licensed Beta gameplay acceptance precedes stable.
-The independent generic Skills UI warrants its own Batch19; prior19-25 become20-26.
-SetA11-16 party/combat/HUD/death recovery; SetB17-18 mercenary roles; SetC19-26 UI/resources/classes/wolves.
-Alpha micro revisions between implementation batches; validated set main merge/Beta after each set.
-Do not reuse tags, preassign conflicting versions, merge test-builds or claim companion app verification without evidence.
-No automatic game/client/GameTest-server launch or restart. Current delivery is CurseForge plus stopped TEST sFTP only; no local-client copy or post-publication hashes.
-No unresolved gameplay questions remain. Batch16 and validated Set A Beta completed; Approach A remains narrowly approved.
+
+- Set A, 11–16, covered party combat, HUD and death recovery.
+- Set B, 17–18, covered mercenary roles.
+- Set C, 19–26, covered the Skills panel, resources, classes, wolves and integration. Adding the shared Skills UI at 19 shifted the original 19–25 to 20–26.
+
+The original decisions came from Cameron’s October 6 clarification, the wolfpack mockup and cached Tamsin material. The October 6 metadata refresh did not complete. Earlier questions and delivery steps are historical.
 
 ## Confirmed common rules
 - Recycling is1 tagged item=1 resource. Consume only headroom to600; never waste donor/self items at cap.
@@ -191,7 +181,7 @@ Licensed full beta gameplay verification remains required before stable.
 A. Packs end with the dungeon. No surviving-wolf preservation across resets; implement compatible lifecycle cleanup in23.
 B. Normal splash pool: night vision,invisibility,fire resistance,swiftness,healing,regeneration,strength,luck.
 Epic skill selects only real tierII variants from that list. No unresolved potion-pool question.
-Cameron explicitly authorized Batch13 on2026-10-06. Stop after13; prior conditional continuation is superseded.
+The October 6 stop after Batch 13 was superseded by the completed rollout through Batch 26.
 
 ## Automated/manual verification and planning receipt
 All actual code batches follow AGENTS: narrow task/PR, exclusive hotspot ownership, Java21 build, CI clean build/native GameTests,
@@ -199,4 +189,4 @@ relevant JSON/diff checks, server/client datagen only when required, review comm
 UI manual QA remains distinct from compilation; dedicated-server source must not import client-only panel code.
 Resource/request/resurrection tests: cap/concurrency/duplicates/death/disconnect/forfeit/latest death, no lost or generated items.
 Wolf tests: loaded-only regroup, dead exclusion, hostile/friendly effects, stand-ground under attack, mode change response and budget.
-This is the approved implementation queue. Each task records its actual validation and rollout separately.
+The individual task reports record the checks and delivery for this completed series.

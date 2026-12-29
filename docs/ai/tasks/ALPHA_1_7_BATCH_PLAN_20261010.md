@@ -1,8 +1,7 @@
 # Cosmic Dungeon 1.7 Alpha series and 1.8 Beta plan
 
 Approved design baseline: Cameron's October 10, 2026 requests and clarifications, through 20:09 PDT.
-Status: Batches1-19 completed. Batch20 audits all requirements and actual review notes; confirmed fixes require corrective1.7.20-alpha.1 before validated merged-main1.8.0-beta.1. Current task: BATCH_1_7_20_20261012.md. Stop after20. Licensed acceptance remains TESTING.
-The earlier 15-26 controller remains COMPLETE. Initialize a separately identified 1.7 series only after an implementation/start instruction; archive old receipts and never reuse their batch IDs as new evidence.
+**Completed.** [Batch 20](BATCH_1_7_20_20261012.md) finished the audit. The corrective build was 1.7.21-alpha.1. [PR 265](https://github.com/goui12/cosmic_dungeon/pull/265) merged the set for 1.8.0-beta.1. [Batches 21–25](FOLLOWUP_BATCHES_21_25_20261012.md) followed and also finished. See the [current batch list](../D1_REMAINING.md) for open playtests.
 
 ## Release and completion contract
 
