@@ -1,12 +1,12 @@
 **Historical implementation record.** [Batch 35](D1_BATCH_35.md) covered native Sweeping Edge pricing and vendor conversion ceilings. Its 11,933 offline checks, two configuration round trips, 1,963 source JSON checks and Java 21 build passed. The series continued through [Batch 38](D1_BATCH_38.md). See the [current batch list](D1_REMAINING.md) for outstanding playtests.
 
-# Dungeon 1 implementation â€” 2026-09-16
+# Dungeon 1 implementation · September 16, 2026
 
-Status: implementation candidate, not release-ready. No deployment or gameplay testing occurred.
+The original implementation candidate had no deployment or gameplay testing.
 Branch: feature/d1-canon-config-20260916; baseline 94e13b182bb8756935125af753940d1cbaee6b52.
 
-Current checkpoint: [Batch27](D1_BATCH_27.md), 2026-09-19. Inn/First Heart implementation and
-Chop travel recovery are complete in code; end-of-run inventory handoff and legacy review remain.
+At the [September 19 checkpoint](D1_BATCH_27.md), Batch 27 had completed Inn, First Heart and
+Chop travel recovery in code. End-of-run inventory handoff and legacy review were still open then.
 See [remaining work](D1_REMAINING.md) for current dispositions. Older sections retain implementation history.
 
 ## Authority and scope
@@ -50,7 +50,7 @@ Known container/alchemy conversions cannot create higher vendor value merely by 
 
 These paths have build/static/offline evidence only, not tested multiplayer acceptance.
 
-## Unfinished D1 work
+## Work still open at the September checkpoint
 
 Detailed source-backed TODOs: src/main/java/net/goui/cosmicdungeon/dungeon/d1/package-info.java
 and adjacent feature code. The register contains notes only and enables no deferred behavior.

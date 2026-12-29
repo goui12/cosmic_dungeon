@@ -32,4 +32,4 @@ Anti-farming dialogue: at 30 spawner kills, "I grow weary of fighting these mons
 
 Potion unlock broadcast: <player/merc_name> has a new understanding of potions. <italic><new potion name> unlocked</italic>. Judicator buff broadcast: <player/merc name> shares renewed strength for battle. <blue><italic><skill name></italic></blue>.
 
-Batches 2–5 each need their own beta version and exact source/CI receipts; distribution stays held. Batch 6 requires all six-class regression, completed-set review and an official stable release. Preserve all existing saved identities and counters.
+**Original release conditions.** Batches 2–5 each required a beta version and source and CI receipts. Distribution waited for Batch 6, which required regression checks for all six classes, review of the complete set and an official stable release. Existing saved identities and counters had to be preserved.
